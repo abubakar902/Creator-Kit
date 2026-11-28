@@ -409,7 +409,7 @@ function showStep(n){
     :"Your workspace is saved locally on this browser and device. AI recommendations are guidance, not guaranteed growth results.";
  buildButtons();
  const hideBrandReport=brandStage;
- $("resultTitle").textContent=meta.steps[step]+" Report";
+ $("resultTitle").textContent=active.mode==="new"&&step===3?(active.fields.firstVideoPlanReady?"Complete Video Script":"Video Title Recommendations"):meta.steps[step]+" Report";
  if(!hideBrandReport&&active.reports[step]){
   renderReport(active.reports[step]);
   $("result").classList.add("show");
@@ -797,7 +797,7 @@ async function generate(){
   setStatus(message,false);
   if(active.mode==="new"&&step===1&&$("channelDetailsPanel")&&!$("channelDetailsPanel").hidden)renderChannelDetails();
  }catch(e){setStatus(e.message||"AI request failed. Please try again.",true)}
- finally{busy=false;if(active&&active.mode==="new"&&step===1)syncIdentityContinue();if(active&&active.mode==="new"&&step===3)buildButtons()}
+ finally{busy=false;if(active&&active.mode==="new"&&step===1)syncIdentityContinue();if(active&&active.mode==="new"&&step===3){const ready=!!(active.fields.firstVideoTitlesReady&&Array.isArray(active.fields.firstVideoTitleOptions)&&active.fields.firstVideoTitleOptions.length);const titleSelect=$("field-firstVideoSelectedTitle"),customTitle=$("field-firstVideoCustomTitle");if(titleSelect)titleSelect.disabled=!ready;if(customTitle)customTitle.disabled=!ready;buildButtons()}}
 }
 
 async function prepareBrandPrompts(){
