@@ -202,6 +202,42 @@ async function accountAction(body, env, user, reply) {
   }
   if (a.startsWith("admin_")) {
     if (user.role!=="admin") return reply({error:"Admin permission required.",code:"ADMIN_REQUIRED"},403);
+    if (a==="admin_list_feedback") {
+      await env.TRIVEXA_DB.prepare(`CREATE TABLE IF NOT EXISTS feedback_submissions (
+        id TEXT PRIMARY KEY NOT NULL,
+        rating INTEGER NOT NULL,
+        feedback_type TEXT NOT NULL,
+        tool TEXT NOT NULL DEFAULT '',
+        issue_type TEXT NOT NULL DEFAULT '',
+        message TEXT NOT NULL,
+        page TEXT NOT NULL DEFAULT '',
+        status TEXT NOT NULL DEFAULT 'open',
+        created_at INTEGER NOT NULL,
+        updated_at INTEGER NOT NULL
+      )`).run();
+      const rows=await env.TRIVEXA_DB.prepare("SELECT id,rating,feedback_type,tool,issue_type,message,page,status,created_at,updated_at FROM feedback_submissions ORDER BY created_at DESC LIMIT 200").all();
+      return reply({reports:rows.results||[]});
+    }
+    if (a==="admin_update_feedback_status") {
+      const id=String(body.reportId||"").trim();
+      const status=String(body.status||"").trim();
+      if(!/^TXAI-[A-F0-9]{12}$/.test(id)||!["open","in_progress","resolved","closed"].includes(status))return reply({error:"Choose a valid report and status."},400);
+      await env.TRIVEXA_DB.prepare(`CREATE TABLE IF NOT EXISTS feedback_submissions (
+        id TEXT PRIMARY KEY NOT NULL,
+        rating INTEGER NOT NULL,
+        feedback_type TEXT NOT NULL,
+        tool TEXT NOT NULL DEFAULT '',
+        issue_type TEXT NOT NULL DEFAULT '',
+        message TEXT NOT NULL,
+        page TEXT NOT NULL DEFAULT '',
+        status TEXT NOT NULL DEFAULT 'open',
+        created_at INTEGER NOT NULL,
+        updated_at INTEGER NOT NULL
+      )`).run();
+      const result=await env.TRIVEXA_DB.prepare("UPDATE feedback_submissions SET status=?,updated_at=? WHERE id=?").bind(status,now,id).run();
+      if(!result.meta||result.meta.changes!==1)return reply({error:"Report not found."},404);
+      return reply({success:true});
+    }
     if (a==="admin_list_users") {
       const rows=await env.TRIVEXA_DB.prepare("SELECT uid,email,display_name,photo_url,role,status,advanced_access,created_at,last_seen_at FROM users ORDER BY created_at DESC LIMIT 200").all();
       return reply({users:(rows.results||[]).map(safeUser)});
@@ -2443,6 +2479,51 @@ export default {
   if(!allowed)return reply({error:"Website origin is not allowed.",code:"ORIGIN_NOT_ALLOWED"},403);
   if(request.method==="OPTIONS")return new Response(null,{status:204,headers:cors});
   if(request.method!=="POST")return reply({error:"Please send a POST request."},405);
+
+  // Public feedback intake is isolated from authenticated AI/account routes.
+  // It stores only the fields needed to triage a report and applies an IP-hash limit.
+  if(new URL(request.url).pathname.replace(/\\/+$/,"").endsWith("/feedback")){
+   if(!env.TRIVEXA_DB)return reply({error:"Feedback service is temporarily unavailable."},503);
+   let data;
+   try{data=await readJsonBodyLimited(request,12*1024);}catch(e){
+    return reply({error:e?.code==="REQUEST_TOO_LARGE"?"Feedback is too large.":"Send valid JSON."},e?.code==="REQUEST_TOO_LARGE"?413:400);
+   }
+   if(String(data.website||"").trim())return reply({success:true,reportId:""});
+   const rating=Number(data.rating), type=String(data.type||"").trim();
+   const message=String(data.message||"").trim();
+   const tool=String(data.tool||"").trim().slice(0,100);
+   const issueType=String(data.issueType||"").trim().slice(0,100);
+   const page=String(data.page||"TrivexaAI feedback page").trim().slice(0,500);
+   const allowedTypes=["General review","Report a problem","Suggest a new tool","Feature improvement"];
+   if(!Number.isInteger(rating)||rating<1||rating>5)return reply({error:"Choose a rating from 1 to 5."},400);
+   if(!allowedTypes.includes(type))return reply({error:"Choose a valid feedback category."},400);
+   if(message.length<5||message.length>2000)return reply({error:"Feedback must be between 5 and 2000 characters."},400);
+   if(type==="Report a problem"&&(!tool||!issueType))return reply({error:"Select the affected tool and problem type."},400);
+   try{
+    const ipHash=await shaHex(request.headers.get("CF-Connecting-IP")||"unknown");
+    if(!await consumeD1RateLimit(env,"feedback:"+ipHash,5,900))return reply({error:"Too many reports from this connection. Please wait 15 minutes and try again.",code:"FEEDBACK_RATE_LIMITED"},429);
+    await env.TRIVEXA_DB.prepare(`CREATE TABLE IF NOT EXISTS feedback_submissions (
+      id TEXT PRIMARY KEY NOT NULL,
+      rating INTEGER NOT NULL,
+      feedback_type TEXT NOT NULL,
+      tool TEXT NOT NULL DEFAULT '',
+      issue_type TEXT NOT NULL DEFAULT '',
+      message TEXT NOT NULL,
+      page TEXT NOT NULL DEFAULT '',
+      status TEXT NOT NULL DEFAULT 'open',
+      created_at INTEGER NOT NULL,
+      updated_at INTEGER NOT NULL
+    )`).run();
+    const reportId="TXAI-"+crypto.randomUUID().replace(/-/g,"").slice(0,12).toUpperCase();
+    const now=Math.floor(Date.now()/1000);
+    await env.TRIVEXA_DB.prepare("INSERT INTO feedback_submissions(id,rating,feedback_type,tool,issue_type,message,page,status,created_at,updated_at) VALUES(?,?,?,?,?,?,?,'open',?,?)")
+     .bind(reportId,rating,type,tool,issueType,message,page,now,now).run();
+    return reply({success:true,reportId});
+   }catch(e){
+    console.error("Feedback submission failed:",e);
+    return reply({error:"Your report could not be saved right now. Please try again later."},503);
+   }
+  }
   if(!env.TRIVEXA_DB||!env.FIREBASE_PROJECT_ID)return reply({error:"Authentication is not configured yet.",code:"AUTH_NOT_CONFIGURED"},503);
   const match=(request.headers.get("Authorization")||"").match(/^Bearer\s+(.+)$/i);
   if(!match)return reply({error:"Please sign in with Google.",code:"AUTH_REQUIRED"},401);
