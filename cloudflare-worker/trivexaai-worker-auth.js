@@ -348,7 +348,11 @@ const legacyWorker = {
       const toolKey = TRACKED_TOOL_ACTIONS.has(requestedAction) ? requestedAction : "other";
 
       // Voice-list lookup is lightweight and does not need a generation limit.
-      if (env.CREATOR_LIMITER && body.action !== "get_voices") {
+      // AI and other legacy operations fail closed if the rate-limit binding is unavailable.
+      if (body.action !== "get_voices") {
+        if (!env.CREATOR_LIMITER) {
+          return reply({ error: "Request protection is temporarily unavailable. Please try again later.", code: "RATE_LIMITER_UNAVAILABLE" }, 503);
+        }
         try {
           const { success } = await env.CREATOR_LIMITER.limit({
             key: `${rateLimitIdentity}:${toolKey}`
@@ -362,8 +366,8 @@ const legacyWorker = {
             }, 429);
           }
         } catch (limiterError) {
-          // A limiter binding issue should not make every AI tool unavailable.
           console.error("Rate limiter error:", limiterError);
+          return reply({ error: "Request protection is temporarily unavailable. Please try again later.", code: "RATE_LIMITER_UNAVAILABLE" }, 503);
         }
       }
 
@@ -2404,12 +2408,17 @@ export default {
   // Protect invite-code guessing and sensitive admin mutations. These routes
   // are handled before legacyWorker, so they need their own limiter check.
   const accountActionName=String(body.action||"").toLowerCase();
-  if(env.CREATOR_LIMITER&&(accountActionName==="auth_redeem_invite"||accountActionName==="dashboard_data"||accountActionName.startsWith("admin_"))){
+  const needsAccountRateLimit=accountActionName==="auth_redeem_invite"||accountActionName==="dashboard_data"||accountActionName.startsWith("admin_");
+  if(needsAccountRateLimit){
+   if(!env.CREATOR_LIMITER)return reply({error:"Request protection is temporarily unavailable. Please try again later.",code:"RATE_LIMITER_UNAVAILABLE"},503);
    const clientIP=request.headers.get("CF-Connecting-IP")||"unknown";
    try{
     const {success}=await env.CREATOR_LIMITER.limit({key:`auth:${clientIP}:${user.uid}:${accountActionName}`});
     if(!success)return reply({error:"Too many account requests. Please wait a minute and try again.",code:"ACCOUNT_RATE_LIMITED"},429);
-   }catch(e){console.error("Account rate limiter error:",e);}
+   }catch(e){
+    console.error("Account rate limiter error:",e);
+    return reply({error:"Request protection is temporarily unavailable. Please try again later.",code:"RATE_LIMITER_UNAVAILABLE"},503);
+   }
   }
   const accountResponse=await accountAction(body,env,user,reply);
   if(accountResponse)return accountResponse;
