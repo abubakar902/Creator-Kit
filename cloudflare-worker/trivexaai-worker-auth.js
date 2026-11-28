@@ -2482,7 +2482,7 @@ export default {
 
   // Public feedback intake is isolated from authenticated AI/account routes.
   // It stores only the fields needed to triage a report and applies an IP-hash limit.
-  if(new URL(request.url).pathname.replace(/\\/+$/,"").endsWith("/feedback")){
+  if(new URL(request.url).pathname.replace(/\/+$/,"").endsWith("/feedback")){
    if(!env.TRIVEXA_DB)return reply({error:"Feedback service is temporarily unavailable."},503);
    let data;
    try{data=await readJsonBodyLimited(request,12*1024);}catch(e){
