@@ -387,14 +387,34 @@ const legacyWorker = {
       const toolKey = TRACKED_TOOL_ACTIONS.has(requestedAction) ? requestedAction : "other";
 
       // Voice-list lookup is lightweight and does not need a generation limit.
-      // Apply both per-account and per-action limits using D1 atomic counters.
+      // Apply account-wide, per-action and hashed-IP limits using D1 atomic counters.
+      // Hash the IP before storage so the limiter table does not contain raw addresses.
       if (body.action !== "get_voices") {
         try {
+          const ipHash = await shaHex(clientIP);
           const globalAllowed = await consumeD1RateLimit(env, `${rateLimitIdentity}:all`, 60, 60);
-          const actionAllowed = globalAllowed
-            ? await consumeD1RateLimit(env, `${rateLimitIdentity}:${toolKey}`, 20, 60)
+          const ipAllowed = globalAllowed
+            ? await consumeD1RateLimit(env, `ip:${ipHash}:all`, 120, 60)
             : false;
-          if (!globalAllowed || !actionAllowed) {
+          const actionLimits = {
+            generate_image: 5,
+            generate_voice: 8,
+            transcribe_audio: 5,
+            shorts_analyze: 6,
+            shorts_caption: 10,
+            creator_intelligence_generate: 8,
+            photo_editor_prompt_writer: 12,
+            photo_editor_thumbnail_critic: 5,
+            video_studio_ai_assistant: 8,
+            ai_editing_assistant: 8,
+            ai_prompt_writer: 12,
+            video_studio_export: 3
+          };
+          const actionMax = actionLimits[requestedAction] || 20;
+          const actionAllowed = globalAllowed && ipAllowed
+            ? await consumeD1RateLimit(env, `${rateLimitIdentity}:${toolKey}`, actionMax, 60)
+            : false;
+          if (!globalAllowed || !ipAllowed || !actionAllowed) {
             return reply({
               error: "Too many requests. Please wait a minute and try again.",
               code: "TOOL_RATE_LIMITED",
@@ -407,7 +427,7 @@ const legacyWorker = {
         }
       }
 
-      // TEXT TO SPEECH
+            // TEXT TO SPEECH
       const auraVoices = [
         { voice_id: "angus", name: "Angus", category: "Aura-1" },
         { voice_id: "asteria", name: "Asteria", category: "Aura-1" },
@@ -2454,10 +2474,15 @@ export default {
   const needsAccountRateLimit=accountActionName==="auth_redeem_invite"||accountActionName==="dashboard_data"||accountActionName.startsWith("admin_");
   if(needsAccountRateLimit){
    try{
-    const allowed=await consumeD1RateLimit(env,`account:${user.uid}:${accountActionName}`,10,60);
-    if(!allowed)return reply({error:"Too many account requests. Please wait a minute and try again.",code:"ACCOUNT_RATE_LIMITED"},429);
+    const clientIP=request.headers.get("CF-Connecting-IP")||"unknown";
+    const ipHash=await shaHex(clientIP);
+    const userAllowed=await consumeD1RateLimit(env,`account:${user.uid}:${accountActionName}`,10,60);
+    const ipAllowed=userAllowed
+      ?await consumeD1RateLimit(env,`ip:${ipHash}:account:${accountActionName}`,30,60)
+      :false;
+    if(!userAllowed||!ipAllowed)return reply({error:"Too many account requests. Please wait a minute and try again.",code:"ACCOUNT_RATE_LIMITED"},429);
    }catch(e){
-    console.error("Account rate-limit database error:",e);
+    console.error("D1 rate-limit database error:",e);
     return reply({error:"Request protection is temporarily unavailable. Please try again later.",code:"RATE_LIMITER_UNAVAILABLE"},503);
    }
   }
