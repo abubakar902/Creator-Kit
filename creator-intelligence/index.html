@@ -48,7 +48,7 @@ input,textarea,select{width:100%;border:1px solid #4a385f;border-radius:10px;pad
 import {auth,authReady,workerRequest} from "../auth/auth-client.js";
 const $=id=>document.getElementById(id),KEY="trivexaai-creator-intelligence-v1",TOOL="creator-intelligence-studio";
 const modes={new:{name:"Start a New Channel",icon:"🌱",subtitle:"Build a channel identity from the ground up.",steps:["Creator Profile","Niche & Identity","Logo & Banner","First Video"]},build:{name:"Build My Channel",icon:"🧭",subtitle:"Turn your idea into a focused content system.",steps:["Channel Concept","Content Strategy","Thumbnail Lab","Action Plan"]},grow:{name:"Grow My Channel",icon:"📈",subtitle:"Find opportunities and improve your publishing strategy.",steps:["Channel Audit","Growth Ideas","Packaging Lab","30-Day Roadmap"]}};
-const copy={new:[["Tell us about your interests","Share your skills, audience and preferred video style so AI can suggest suitable niches."],["Choose your niche and channel identity","AI will recommend channel names, positioning, description and repeatable content pillars for your selected niche."],["Create your channel brand","Let AI prepare both prompts, then generate your logo and banner separately."],["Plan your first video","AI will choose a strong first topic for your niche, build the full video plan and suggest what to publish next."]],build:[["Describe your channel concept","Explain what your channel is about and who it serves."],["Build a repeatable content strategy","Find content pillars, original topics, series and title directions."],["Design stronger video packaging","Create a thumbnail concept that communicates one clear idea."],["Build your creator action plan","Turn your strategy into a realistic publishing and production plan."]],grow:[["Share your channel context","Add a channel URL or describe your content and recent uploads."],["Find growth opportunities","Identify potential gaps, topic directions and experiments worth testing."],["Improve titles and thumbnails","Build accurate, compelling packaging for upcoming uploads."],["Create a 30-day roadmap","Choose focused actions for your next month of publishing and learning."]]};
+const copy={new:[["Tell us about your interests","Share your skills, audience and preferred video style so AI can suggest suitable niches."],["Choose your niche and channel identity","AI will recommend channel names, positioning, description and repeatable content pillars for your selected niche."],["Create your channel brand","Let AI prepare both prompts, then generate your logo and banner separately."],["Choose your first video title","Get five title recommendations first. Choose one from the dropdown or paste your own title, then generate the complete video script."]],build:[["Describe your channel concept","Explain what your channel is about and who it serves."],["Build a repeatable content strategy","Find content pillars, original topics, series and title directions."],["Design stronger video packaging","Create a thumbnail concept that communicates one clear idea."],["Build your creator action plan","Turn your strategy into a realistic publishing and production plan."]],grow:[["Share your channel context","Add a channel URL or describe your content and recent uploads."],["Find growth opportunities","Identify potential gaps, topic directions and experiments worth testing."],["Improve titles and thumbnails","Build accurate, compelling packaging for upcoming uploads."],["Create a 30-day roadmap","Choose focused actions for your next month of publishing and learning."]]};
 const forms={
 new:[
 [["interests","Your interests and topics","textarea","Example: technology, football, education, gaming, storytelling…"],["skills","Your skills or experience","textarea","What do you know or enjoy doing?"],["audience","Who would you like to help or entertain?","text","Example: students, beginners, sports fans…"],["language","Main content language","select",["English","Urdu","Roman Urdu","Hindi","English and Urdu","Other / undecided"]],["format","Preferred video style","select",["On-camera videos","Faceless videos with voiceover","Screen recordings and tutorials","Animation or visual storytelling","Shorts and long-form mix","Not sure yet"]],["goal","Your main goal","select",["Teach and help people","Entertainment and storytelling","Build a personal brand","Build a business or community","Explore a creative passion"]]],
@@ -69,7 +69,7 @@ grow:[
 [["nextTopic","Which opportunity should your next upload target?","textarea","Choose an opportunity from your report or add your own."],["cadence","Sustainable upload cadence","select",["One video each week","Two videos each week","Three Shorts each week","One long video plus Shorts","Flexible monthly plan"]]]
 ]};
 let saved=[],active=null,step=0,busy=false;
-function blank(){return{interests:"",skills:"",audience:"",language:"English",format:"On-camera videos",goal:"Teach and help people",concept:"",channelName:"",challenge:"Finding fresh topics",chosenNiche:"",brandName:"",tagline:"",logoPrompt:"",bannerPrompt:"",brandPromptsReady:false,thumbnailPrompt:"",firstVideoTopic:"",videoLength:"6–8 minutes",videoStyle:"Talking to camera",nextTopic:"",cadence:"One video each week",channelUrl:"",channelDescription:"",niche:"",subscribers:"",views:"",frequency:"About once a week",recentVideos:"",priority:"Improve the whole channel strategy",focus:""}}
+function blank(){return{interests:"",skills:"",audience:"",language:"English",format:"On-camera videos",goal:"Teach and help people",concept:"",channelName:"",challenge:"Finding fresh topics",chosenNiche:"",brandName:"",tagline:"",logoPrompt:"",bannerPrompt:"",brandPromptsReady:false,thumbnailPrompt:"",firstVideoTopic:"",firstVideoTitlesReady:false,firstVideoTitleOptions:[],firstVideoSelectedTitle:"",firstVideoCustomTitle:"",firstVideoPlanReady:false,firstVideoPlanTitle:"",videoLength:"6–8 minutes",videoStyle:"Talking to camera",nextTopic:"",cadence:"One video each week",channelUrl:"",channelDescription:"",niche:"",subscribers:"",views:"",frequency:"About once a week",recentVideos:"",priority:"Improve the whole channel strategy",focus:""}}
 function make(mode){return{id:"ci-"+Date.now()+"-"+Math.random().toString(36).slice(2,6),mode,created:Date.now(),updated:Date.now(),fields:blank(),reports:{},images:{}}}
 let assetDBPromise=null;
 function openAssetDB(){
@@ -397,8 +397,11 @@ function showStep(n){
  forms[active.mode][step].forEach(cfg=>root.append(field(cfg)));
  const brandStage=active.mode==="new"&&step===2;
  if(brandStage)renderBrandPromptEditors(root);
+  if(active.mode==="new"&&step===3)renderFirstVideoTitleControls(root);
  $("stageNote").textContent=brandStage
   ?"Edit the two AI-generated prompts below before image generation. Generated logos and banners preview below and are also saved in Channel Details. Logo: 1024 × 1024 px. YouTube banner: 2560 × 1440 px."
+  :active.mode==="new"&&step===3
+   ?"First, generate title recommendations only. Then choose a recommended title or paste your own in Your Selected Title. The complete ready-to-record script is generated only after you select a title. Your logo and banner remain saved in Channel Details."
   :active.mode==="grow"&&step===0
    ?"V1 uses only information you provide. It does not claim to open your channel URL or read private YouTube Analytics."
    :step===2
@@ -428,23 +431,30 @@ function showStep(n){
 
 function addButton(root,text,kind,fn){const b=document.createElement("button");b.type="button";b.className="btn "+kind;b.textContent=text;b.addEventListener("click",fn);root.append(b);return b}
 function buildButtons(){
- const root=$("stageButtons");
- root.replaceChildren();
+ const root=$("stageButtons");root.replaceChildren();
  const brandStage=active.mode==="new"&&step===2;
- if(brandStage){
+ const firstVideoStage=active.mode==="new"&&step===3;
+ if(firstVideoStage){
+  const hasTitles=!!(active.fields.firstVideoTitlesReady&&Array.isArray(active.fields.firstVideoTitleOptions)&&active.fields.firstVideoTitleOptions.length);
+  const selected=firstVideoSelectedTitle();
+  const mainLabel=!hasTitles?"Generate 5 Title Ideas":selected?(active.fields.firstVideoPlanReady?"Regenerate Full Video Script":"Generate Full Video Script"):"Choose a title to continue";
+  const main=addButton(root,mainLabel,"primary",generate);
+  main.disabled=busy||(hasTitles&&!selected);
+  if(hasTitles){const refresh=addButton(root,"Regenerate Title Ideas","outline",regenerateFirstVideoTitles);refresh.disabled=busy}
+ }else if(brandStage){
   const ready=!!(active.fields.brandPromptsReady&&String(active.fields.logoPrompt||"").trim()&&String(active.fields.bannerPrompt||"").trim());
   const prepare=addButton(root,ready?"Re-prepare Logo & Banner Prompts":"Prepare Logo & Banner Prompts","primary",prepareBrandPrompts);
   prepare.disabled=busy;
   const logo=addButton(root,active.images.logo?"Regenerate Logo":"Generate Logo","outline",()=>makeImage("logo"));
   const banner=addButton(root,active.images.banner?"Regenerate Banner":"Generate Banner","outline",()=>makeImage("banner"));
-  logo.disabled=!ready||busy;
-  banner.disabled=!ready||!active.images.logo||busy;
+  logo.disabled=!ready||busy;banner.disabled=!ready||!active.images.logo||busy;
   banner.title=active.images.logo?"Generate a banner using your generated logo":"Generate the logo first to build a matching banner";
  }else{
-  addButton(root,step===0?"✦ Analyze my channel":"✦ Generate AI recommendations","primary",generate);
+  const primary=addButton(root,step===0?"✦ Analyze my channel":"✦ Generate AI recommendations","primary",generate);
+  primary.disabled=busy;
   if(step===2)addButton(root,"Generate thumbnail","outline",()=>makeImage("thumbnail"));
  }
- if(step===3)addButton(root,"Download complete plan","outline",downloadPlan);
+ if(step===3&&(!firstVideoStage||active.fields.firstVideoPlanReady))addButton(root,"Download complete plan","outline",downloadPlan);
  addButton(root,"Save workspace","outline",save);
 }
 function renderImages(){
@@ -454,7 +464,7 @@ function renderImages(){
  const target=root;
  if(target){
   const titles={logo:"YouTube Channel Logo",banner:"YouTube Channel Banner",thumbnail:"Generated Thumbnail"};
-  Object.entries(active.images||{}).filter(pair=>["logo","banner","thumbnail"].includes(pair[0])).forEach(pair=>{
+  Object.entries(active.images||{}).filter(pair=>["logo","banner","thumbnail"].includes(pair[0])&&!(active.mode==="new"&&step===3&&["logo","banner"].includes(pair[0]))).forEach(pair=>{
    const box=document.createElement("div");box.className="visual";
    const h=document.createElement("h4");h.textContent=titles[pair[0]]||("Generated "+pair[0]);
    const img=document.createElement("img");img.className="preview show";img.src=pair[1];img.alt=h.textContent;
@@ -579,74 +589,84 @@ function firstVideoText(value){
  if(value&&typeof value==="object")return String(value.title||value.text||value.name||value.value||"").trim();
  return "";
 }
-function normalizeFirstVideoBlueprint(obj){
- if(!obj||typeof obj!=="object"||Array.isArray(obj))throw new Error("The First Video AI response was incomplete. Please try again.");
- const rawTitles=Array.isArray(obj.title_options)?obj.title_options:[];
- const titles=rawTitles.map(item=>{
+function firstVideoSelectedTitle(){
+ const f=active&&active.fields||{};
+ return String(f.firstVideoCustomTitle||"").trim()||String(f.firstVideoSelectedTitle||"").trim();
+}
+function normalizeFirstVideoTitleIdeas(obj){
+ if(!obj||typeof obj!=="object"||Array.isArray(obj))throw new Error("The AI title response was incomplete. Please generate title ideas again.");
+ const raw=Array.isArray(obj.title_options)?obj.title_options:Array.isArray(obj.recommended_titles)?obj.recommended_titles:Array.isArray(obj.titles)?obj.titles:[];
+ const titles=raw.map(item=>{
   if(typeof item==="string")return {title:item.trim(),angle:""};
-  if(item&&typeof item==="object"){
-   const title=firstVideoText(item);
-   return title?Object.assign({},item,{title}):null;
-  }
+  if(item&&typeof item==="object"){const title=firstVideoText(item);return title?Object.assign({},item,{title}):null}
   return null;
  }).filter(Boolean).filter((item,index,list)=>list.findIndex(x=>x.title.toLowerCase()===item.title.toLowerCase())===index);
- let strongest=firstVideoText(obj.strongest_title||obj.recommended_title||obj.best_title||obj.primary_title||obj.video_title);
- if(!strongest)strongest=titles[0]?.title||"";
- if(!strongest)throw new Error("The First Video plan did not include a usable title. Please generate it again.");
+ let strongest=firstVideoText(obj.strongest_title||obj.recommended_title||obj.best_title||obj.primary_title);
+ if(!strongest)strongest=titles[0]&&titles[0].title||"";
+ if(!strongest)throw new Error("The AI did not return a usable YouTube title. Please try again.");
  if(!titles.some(item=>item.title.toLowerCase()===strongest.toLowerCase()))titles.unshift({title:strongest,angle:"AI-recommended title"});
- obj.strongest_title=strongest;
- obj.title_options=titles.slice(0,8);
- obj.recommended_first_topic=firstVideoText(obj.recommended_first_topic||obj.first_video_topic||obj.topic)||String(active.fields.firstVideoTopic||"").trim();
- if(!obj.recommended_first_topic)throw new Error("The AI did not choose a first-video topic. Please try again.");
- if(!Array.isArray(obj.alternative_topic_options))obj.alternative_topic_options=[];
- if(!Array.isArray(obj.next_three_videos))obj.next_three_videos=[];
- return obj;
+ obj.strongest_title=strongest;obj.title_options=titles.slice(0,8);return obj;
 }
-function renderStrongestFirstVideoTitle(root,obj){
- const title=firstVideoText(obj.strongest_title||obj.recommended_title||obj.best_title);
- if(!title)return;
- const section=document.createElement("section");section.className="result-section";
- const heading=document.createElement("h4");heading.textContent="AI-Recommended First Video Title";
- const value=document.createElement("p");value.textContent=title;value.style.fontWeight="850";value.style.fontSize="14px";value.style.color="var(--text)";
- section.append(heading,value);root.append(section);
+function normalizeFirstVideoScript(obj,selectedTitle){
+ if(!obj||typeof obj!=="object"||Array.isArray(obj))throw new Error("The full video script response was incomplete. Please try again.");
+ const script=obj.full_script||obj.video_script||obj.script;
+ const usable=typeof script==="string"?script.trim().length>=80:Array.isArray(script)&&script.length>0;
+ if(!usable)throw new Error("The AI did not return a complete ready-to-record script. Please regenerate the script.");
+ obj.selected_title=selectedTitle;obj.full_script=script;return obj;
 }
-function renderFirstVideoTopicPicker(root,obj){
- const recommended=String(obj.recommended_first_topic||"").trim();
- const raw=Array.isArray(obj.alternative_topic_options)?obj.alternative_topic_options:[];
- const next=Array.isArray(obj.next_three_videos)?obj.next_three_videos:[];
- const candidates=[];
- const add=(item,isRecommended=false)=>{
-  const topic=String(typeof item==="string"?item:item&&(item.topic||item.title||item.name)||"").trim();
-  if(topic&&!candidates.some(x=>x.topic.toLowerCase()===topic.toLowerCase())){
-   candidates.push({topic,detail:typeof item==="object"&&item?String(item.why_it_fits||item.angle||item.suggested_title||""):"",recommended:isRecommended});
-  }
- };
- if(recommended)add(recommended,true);
- raw.forEach(item=>add(item,false));
- next.forEach(item=>add(item,false));
- if(!candidates.length)return;
- const panel=document.createElement("section");panel.className="result-section topic-picker";
- const title=document.createElement("h4");title.textContent="AI-Recommended First Video Topic";
- const intro=document.createElement("p");intro.textContent="AI has selected a first topic for you. Keep it or choose another suggestion; the complete video plan will be rebuilt around your choice.";
- panel.append(title,intro);
- candidates.forEach(item=>{
-  const card=document.createElement("div");card.className="mini topic-option";
-  const name=document.createElement("b");name.textContent=item.topic;card.append(name);
-  if(item.recommended){const tag=document.createElement("span");tag.className="chip";tag.textContent="AI Recommended";card.append(tag)}
-  if(item.detail){const detail=document.createElement("p");detail.textContent=item.detail;card.append(detail)}
-  const selected=String(active.fields.firstVideoTopic||"").toLowerCase()===item.topic.toLowerCase();
-  const button=document.createElement("button");button.type="button";button.className="btn "+(selected?"primary":"outline");
-  button.textContent=selected?"Selected Topic":"Use This Topic & Rebuild Plan";
-  button.disabled=busy||selected;
-  button.addEventListener("click",()=>{
-   active.fields.firstVideoTopic=item.topic;
-   save();
-   setStatus("Rebuilding the first-video plan around your selected topic…",false);
-   generate();
-  });
-  card.append(button);panel.append(card);
+function clearFirstVideoPlanIfTitleChanged(){
+ const f=active.fields,selected=firstVideoSelectedTitle();
+ if(f.firstVideoPlanReady&&selected!==String(f.firstVideoPlanTitle||"")){
+  f.firstVideoPlanReady=false;f.firstVideoPlanTitle="";delete active.reports[3];
+  $("result").classList.remove("show");$("resultBody").replaceChildren();
+ }
+}
+function renderFirstVideoTitleControls(root){
+ const f=active.fields,hasTitles=!!(f.firstVideoTitlesReady&&Array.isArray(f.firstVideoTitleOptions)&&f.firstVideoTitleOptions.length);
+ const selectWrap=document.createElement("div");selectWrap.className="field full";
+ const selectLabel=document.createElement("label");selectLabel.textContent="Your Selected Title";selectLabel.htmlFor="field-firstVideoSelectedTitle";
+ const select=document.createElement("select");select.id="field-firstVideoSelectedTitle";
+ const placeholder=document.createElement("option");placeholder.value="";placeholder.textContent=hasTitles?"Choose one of the AI-recommended titles":"Generate title ideas to unlock your title choices";select.append(placeholder);
+ (Array.isArray(f.firstVideoTitleOptions)?f.firstVideoTitleOptions:[]).forEach((item,index)=>{
+  const title=firstVideoText(item);if(!title)return;
+  const option=document.createElement("option");option.value=title;option.textContent=(index+1)+". "+title;select.append(option);
  });
- root.append(panel);
+ select.value=String(f.firstVideoSelectedTitle||"");select.disabled=!hasTitles||busy;
+ select.addEventListener("change",()=>{
+  f.firstVideoSelectedTitle=select.value;f.firstVideoCustomTitle="";
+  const custom=$("field-firstVideoCustomTitle");if(custom)custom.value="";
+  clearFirstVideoPlanIfTitleChanged();save();buildButtons();
+ });
+ selectWrap.append(selectLabel,select);root.append(selectWrap);
+ const customWrap=document.createElement("div");customWrap.className="field full";
+ const customLabel=document.createElement("label");customLabel.textContent="Or Paste Your Own Title";customLabel.htmlFor="field-firstVideoCustomTitle";
+ const custom=document.createElement("input");custom.type="text";custom.id="field-firstVideoCustomTitle";custom.maxLength=180;custom.placeholder="Paste your exact YouTube video title here";custom.value=String(f.firstVideoCustomTitle||"");custom.disabled=!hasTitles||busy;
+ custom.addEventListener("input",()=>{
+  f.firstVideoCustomTitle=custom.value;clearFirstVideoPlanIfTitleChanged();save();buildButtons();
+ });
+ const hint=document.createElement("small");hint.className="prompt-meta";hint.textContent=hasTitles?"Choose a title above or paste your own. The script will use your exact selected title.":"AI title suggestions will appear here after you generate them.";
+ customWrap.append(customLabel,custom,hint);root.append(customWrap);
+}
+function renderFirstVideoTitleSuggestions(root,obj){
+ const titles=Array.isArray(obj.title_options)?obj.title_options:[];
+ const section=document.createElement("section");section.className="result-section";
+ const heading=document.createElement("h4");heading.textContent="AI Title Recommendations";
+ const intro=document.createElement("p");intro.textContent="AI has prepared title ideas only. Choose one in the Your Selected Title dropdown, or paste your own title below.";
+ section.append(heading,intro);
+ const strongest=firstVideoText(obj.strongest_title);
+ if(strongest){const best=document.createElement("div");best.className="mini";const tag=document.createElement("span");tag.className="chip";tag.textContent="AI Recommended";const title=document.createElement("b");title.textContent=strongest;best.append(tag,title);section.append(best)}
+ titles.forEach(item=>{
+  const title=firstVideoText(item);if(!title||title.toLowerCase()===strongest.toLowerCase())return;
+  const card=document.createElement("div");card.className="mini";const name=document.createElement("b");name.textContent=title;card.append(name);
+  const angle=String(item.angle||item.viewer_benefit||item.reason||"").trim();if(angle){const p=document.createElement("p");p.textContent=angle;card.append(p)}
+  section.append(card);
+ });
+ root.append(section);
+}
+function renderFirstVideoScriptReport(root,obj){
+ const title=firstVideoText(obj.selected_title||active.fields.firstVideoPlanTitle);
+ if(title){const section=document.createElement("section");section.className="result-section";const heading=document.createElement("h4");heading.textContent="Your Selected Video Title";const value=document.createElement("p");value.textContent=title;value.style.fontWeight="850";value.style.fontSize="14px";value.style.color="var(--text)";section.append(heading,value);root.append(section)}
+ const rest=Object.assign({},obj);delete rest.selected_title;delete rest.title_options;renderValue(root,rest);
 }
 function renderReport(text){
  const root=$("resultBody");
@@ -659,11 +679,8 @@ function renderReport(text){
    renderValue(root,rest);
    renderChannelNamePicker(root,obj);
   }else if(active&&active.mode==="new"&&step===3){
-   const rest=Object.assign({},obj);
-   delete rest.recommended_first_topic;delete rest.alternative_topic_options;delete rest.strongest_title;delete rest.recommended_title;delete rest.best_title;
-   renderStrongestFirstVideoTitle(root,obj);
-   renderValue(root,rest);
-   renderFirstVideoTopicPicker(root,obj);
+    if(active.fields.firstVideoPlanReady)renderFirstVideoScriptReport(root,obj);
+    else renderFirstVideoTitleSuggestions(root,obj);
   }else renderValue(root,obj);
  }else{
   const section=document.createElement("section");section.className="result-section";
@@ -673,6 +690,21 @@ function renderReport(text){
  $("result").classList.add("show");
 }
 
+function firstVideoTitlesPrompt(){
+ const f=active.fields;
+ const context="Channel name: "+(f.channelName||f.brandName||"not set")+". Niche: "+(f.chosenNiche||"not set")+". Audience: "+(f.audience||"not set")+". Main language: "+(f.language||"English")+". Video style: "+(f.videoStyle||"not set")+". Channel description: "+(f.channelDescription||"not set")+". Brand context: "+String(active.reports[1]||"").slice(0,450);
+ return ("You are an expert YouTube title strategist. Create exactly 5 distinct, accurate, engaging title options for this channel's FIRST video. Recommend titles only: do NOT write a script, outline, description, topic picker, or video plan yet. Titles must match the selected niche and audience, make a clear promise, sound natural, avoid misleading clickbait, and ideally be 45–70 characters. Return ONLY one valid JSON object with keys: strongest_title (exactly one of the titles), title_options (array of exactly 5 objects, each with title and angle). No extra keys or markdown. "+context).slice(0,3900);
+}
+function firstVideoScriptPrompt(selectedTitle){
+ const f=active.fields,duration=f.videoLength||"6–8 minutes",style=f.videoStyle||"Talking to camera",language=f.language||"English",audience=f.audience||"the channel's target audience",niche=f.chosenNiche||"the selected channel niche",context=String(active.reports[1]||"").slice(0,500);
+ return ("Create the first-video launch blueprint and write the COMPLETE, ready-to-record YouTube video script. The user's exact selected video title is: "+selectedTitle+". Use this exact title without rewriting it. Do not suggest a different title and do not ask the user to choose a topic. Infer the video's topic and angle directly from this title and the channel context. Return ONLY valid JSON with keys: selected_title, video_topic, target_duration, opening_hook, audience_promise, full_script (array of sections; each section must include title, time_range, visual_direction and spoken_script containing the actual complete words to say), recording_guide (array), editing_checklist (array), thumbnail_direction, video_description, pinned_comment, next_video_ideas (array of objects with topic and suggested_title). The script must be complete from opening to closing, not a summary, outline, sample, or placeholders. Include a natural introduction, clearly explained main points with examples, smooth transitions, and a proper ending/subscribe call-to-action. Match this duration: "+duration+". Production style: "+style+". Write the spoken script in this channel language: "+language+". Make it easy for a beginner to record. For a 3–5 minute video aim for roughly 400–600 spoken words; for 6–8 minutes roughly 800–1,050 words; for 8–12 minutes roughly 1,100–1,500 words; for 12–18 minutes roughly 1,600–2,200 words; for Shorts under 60 seconds write about 100–140 words. Channel name: "+(f.channelName||f.brandName||"not set")+". Niche: "+niche+". Audience: "+audience+". Channel description: "+(f.channelDescription||"not set")+". Brand identity context: "+context).slice(0,3900);
+}
+function regenerateFirstVideoTitles(){
+ if(busy)return;
+ const f=active.fields;
+ f.firstVideoTitlesReady=false;f.firstVideoTitleOptions=[];f.firstVideoSelectedTitle="";f.firstVideoCustomTitle="";f.firstVideoPlanReady=false;f.firstVideoPlanTitle="";
+ delete active.reports[3];save();drawWorkspace();generate();
+}
 function promptForStep(){const f=active.fields,context=JSON.stringify(f).slice(0,2050),common="You are TrivexaAI Creator Intelligence Studio, a practical YouTube channel strategist and production guide. Give original, realistic, specific recommendations. Never promise virality, views, subscribers, rankings or revenue. Do not invent channel statistics or claim external research. Respect the creator's skills and time. Return ONLY valid JSON. ";
 const tasks={
 new:["Suggest 3 to 5 suitable YouTube niches for this first-time creator. Focus ONLY on niche discovery and selection. Do NOT suggest channel names, brand names, logos or banners in this stage. Evaluate fit, sustainable content supply, differentiation and practical competition. Give each niche a clear name, audience, fit explanation, differentiation, competition level, content opportunities and sample video ideas. JSON keys: creator_fit_summary, recommended_niche, niches array (name, audience, why_it_fits, differentiation, competition_level, content_opportunities array, sample_video_ideas array), watch_out_for array, first_30_days array.",
@@ -723,57 +755,51 @@ async function completeBrandIdentityCopy(obj){
 }
 async function generate(){
  if(busy)return;
- const f=active.fields;
- if(step===0&&active.mode==="new"&&!f.interests.trim()){setStatus("Add a few interests first.",true);return}
- if(step===0&&active.mode==="build"&&!f.concept.trim()){setStatus("Describe your channel concept first.",true);return}
- if(step===0&&active.mode==="grow"&&!f.channelDescription.trim()&&!f.channelUrl.trim()){setStatus("Add your channel URL or a short description first.",true);return}
+ const f=active.fields,firstVideoStage=active.mode==="new"&&step===3;
+ const hasFirstVideoTitles=!!(f.firstVideoTitlesReady&&Array.isArray(f.firstVideoTitleOptions)&&f.firstVideoTitleOptions.length);
+ const selectedTitle=firstVideoSelectedTitle();
+ if(step===0&&active.mode==="new"&&!String(f.interests||"").trim()){setStatus("Add a few interests first.",true);return}
+ if(step===0&&active.mode==="build"&&!String(f.concept||"").trim()){setStatus("Describe your channel concept first.",true);return}
+ if(step===0&&active.mode==="grow"&&!String(f.channelDescription||"").trim()&&!String(f.channelUrl||"").trim()){setStatus("Add your channel URL or a short description first.",true);return}
+ if(firstVideoStage&&hasFirstVideoTitles&&!selectedTitle){setStatus("Choose one of the recommended titles or paste your own title before generating the script.",true);return}
  busy=true;
  const b=$("stageButtons").querySelector(".primary");
- if(b){b.disabled=true;b.textContent="Preparing your AI report…"}
- setStatus("Analyzing your information and preparing recommendations…");
+ if(b){b.disabled=true;b.textContent=firstVideoStage?(hasFirstVideoTitles?"Writing your complete video script…":"Generating title recommendations…"):"Preparing your AI report…"}
+ setStatus(firstVideoStage?(hasFirstVideoTitles?"Writing a complete script for your selected title…":"Finding the best title ideas for your channel…"):"Analyzing your information and preparing recommendations…",false);
  try{
-  const text=await ai(promptForStep());
-  let obj=parseJson(text);
-  if(active.mode==="new"&&step===1){
-   if(!obj)throw new Error("Brand Identity returned an unreadable response. Please retry.");
-   obj=await completeBrandIdentityCopy(obj);
-   active.reports[step]=JSON.stringify(obj);
-   const recommended=String(obj.recommended_name||obj.channel_name||"").trim();
-   if(recommended){
-    active.fields.brandName=active.fields.channelName||recommended;
-    active.fields.channelName=active.fields.channelName||recommended;
-   }
-   active.fields.channelDescription=String(obj.channel_description||obj.description||"").trim();
-   active.fields.tagline=String(obj.tagline||"").trim();
-   clearGeneratedBranding();
-   save();
-  }else if(active.mode==="new"&&step===3){
-   if(!obj)throw new Error("The First Video response was incomplete or invalid. Please try again.");
-   obj=normalizeFirstVideoBlueprint(obj);
-   active.reports[step]=JSON.stringify(obj);
+  let text="",obj=null;
+  if(firstVideoStage&&!hasFirstVideoTitles){
+   text=await ai(firstVideoTitlesPrompt());obj=normalizeFirstVideoTitleIdeas(parseJson(text));
+   f.firstVideoTitleOptions=obj.title_options;f.firstVideoTitlesReady=true;f.firstVideoSelectedTitle="";f.firstVideoCustomTitle="";f.firstVideoPlanReady=false;f.firstVideoPlanTitle="";
+   active.reports[3]=JSON.stringify(obj);
+  }else if(firstVideoStage){
+   text=await ai(firstVideoScriptPrompt(selectedTitle));obj=normalizeFirstVideoScript(parseJson(text),selectedTitle);
+   f.firstVideoPlanReady=true;f.firstVideoPlanTitle=selectedTitle;active.reports[3]=JSON.stringify(obj);
   }else{
-   active.reports[step]=text;
+   text=await ai(promptForStep());obj=parseJson(text);
+   if(active.mode==="new"&&step===1){
+    if(!obj)throw new Error("Brand Identity returned an unreadable response. Please retry.");
+    obj=await completeBrandIdentityCopy(obj);active.reports[step]=JSON.stringify(obj);
+    const recommended=String(obj.recommended_name||obj.channel_name||"").trim();
+    if(recommended){active.fields.brandName=active.fields.channelName||recommended;active.fields.channelName=active.fields.channelName||recommended}
+    active.fields.channelDescription=String(obj.channel_description||obj.description||"").trim();
+    active.fields.tagline=String(obj.tagline||"").trim();clearGeneratedBranding();save();
+   }else{active.reports[step]=text}
   }
-  if(active.mode==="new"&&step===3&&obj&&obj.recommended_first_topic&&!active.fields.firstVideoTopic)active.fields.firstVideoTopic=String(obj.recommended_first_topic);
-  if(active.mode==="new"&&step===2&&obj){
-   if(obj.logo_prompt)active.fields.logoPrompt=String(obj.logo_prompt);
-   if(obj.banner_prompt)active.fields.bannerPrompt=String(obj.banner_prompt);
-  }
-  if(active.mode!=="new"&&step===2&&obj){
-   const list=obj.thumbnail_concepts||obj.title_options||[];
-   if(list[0]&&list[0].image_prompt)active.fields.thumbnailPrompt=String(list[0].image_prompt);
-  }
-  save();
-  drawWorkspace();
-  setStatus(active.mode==="new"&&step===1?"Brand Identity saved. Your channel name, tagline and description are now available in Channel Details.":"Your AI report is ready. Review the recommendations and continue when ready.");
+  if(active.mode==="new"&&step===2&&obj){if(obj.logo_prompt)active.fields.logoPrompt=String(obj.logo_prompt);if(obj.banner_prompt)active.fields.bannerPrompt=String(obj.banner_prompt)}
+  if(active.mode!=="new"&&step===2&&obj){const list=obj.thumbnail_concepts||obj.title_options||[];if(list[0]&&list[0].image_prompt)active.fields.thumbnailPrompt=String(list[0].image_prompt)}
+  save();drawWorkspace();
+  const message=firstVideoStage
+   ?(f.firstVideoPlanReady?"Complete script generated for your exact selected title. Review the script and production guide below.":"Five title ideas are ready. Choose one from Your Selected Title or paste your own title to continue.")
+   :active.mode==="new"&&step===1
+    ?"Brand Identity saved. Your channel name, tagline and description are now available in Channel Details."
+    :"Your AI report is ready. Review the recommendations and continue when ready.";
+  setStatus(message,false);
   if(active.mode==="new"&&step===1&&$("channelDetailsPanel")&&!$("channelDetailsPanel").hidden)renderChannelDetails();
- }catch(e){
-  setStatus(e.message||"AI request failed. Please try again.",true);
- }finally{
-  busy=false;
-  if(active&&active.mode==="new"&&step===1)syncIdentityContinue();
- }
+ }catch(e){setStatus(e.message||"AI request failed. Please try again.",true)}
+ finally{busy=false;if(active&&active.mode==="new"&&step===1)syncIdentityContinue();if(active&&active.mode==="new"&&step===3)buildButtons()}
 }
+
 async function prepareBrandPrompts(){
  if(busy)return;
  busy=true;
