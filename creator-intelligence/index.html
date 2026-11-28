@@ -394,6 +394,7 @@ function showStep(n){
  $("stageIntro").textContent=c[1];
  const root=$("fields");
  root.replaceChildren();
+ if(active.mode==="new"&&step===3)renderVideoSetupHeading(root);
  forms[active.mode][step].forEach(cfg=>root.append(field(cfg)));
  const brandStage=active.mode==="new"&&step===2;
  if(brandStage)renderBrandPromptEditors(root);
@@ -584,6 +585,12 @@ function renderChannelNamePicker(root,obj){
  });
  if(candidates.length)root.append(panel);
 }
+function renderVideoSetupHeading(root){
+ const group=document.createElement("div");group.className="field full";
+ const title=document.createElement("label");title.textContent="VIDEO SETUP";
+ const hint=document.createElement("small");hint.className="prompt-meta";hint.textContent="Choose your video length and production style before generating title ideas.";
+ group.append(title,hint);root.append(group);
+}
 function firstVideoText(value){
  if(typeof value==="string")return value.trim();
  if(value&&typeof value==="object")return String(value.title||value.text||value.name||value.value||"").trim();
@@ -623,7 +630,12 @@ function clearFirstVideoPlanIfTitleChanged(){
 }
 function renderFirstVideoTitleControls(root){
  const f=active.fields,hasTitles=!!(f.firstVideoTitlesReady&&Array.isArray(f.firstVideoTitleOptions)&&f.firstVideoTitleOptions.length);
- const selectWrap=document.createElement("div");selectWrap.className="field full";
+ const customValue=String(f.firstVideoCustomTitle||"").trim();
+ const selectedValue=String(f.firstVideoSelectedTitle||"").trim();
+ const usingOwnTitle=!!customValue;
+ const usingDropdownTitle=!!selectedValue&&!usingOwnTitle;
+
+ const selectWrap=document.createElement("div");selectWrap.className="field full";selectWrap.hidden=usingOwnTitle;
  const selectLabel=document.createElement("label");selectLabel.textContent="Your Selected Title";selectLabel.htmlFor="field-firstVideoSelectedTitle";
  const select=document.createElement("select");select.id="field-firstVideoSelectedTitle";
  const placeholder=document.createElement("option");placeholder.value="";placeholder.textContent=hasTitles?"Choose one of the AI-recommended titles":"Generate title ideas to unlock your title choices";select.append(placeholder);
@@ -631,20 +643,24 @@ function renderFirstVideoTitleControls(root){
   const title=firstVideoText(item);if(!title)return;
   const option=document.createElement("option");option.value=title;option.textContent=(index+1)+". "+title;select.append(option);
  });
- select.value=String(f.firstVideoSelectedTitle||"");select.disabled=!hasTitles||busy;
+ select.value=usingOwnTitle?"":selectedValue;select.disabled=!hasTitles||busy;
  select.addEventListener("change",()=>{
-  f.firstVideoSelectedTitle=select.value;f.firstVideoCustomTitle="";
-  const custom=$("field-firstVideoCustomTitle");if(custom)custom.value="";
+  f.firstVideoSelectedTitle=select.value;f.firstVideoCustomTitle="";custom.value="";
+  customWrap.hidden=!!select.value;selectWrap.hidden=false;
   clearFirstVideoPlanIfTitleChanged();save();buildButtons();
  });
  selectWrap.append(selectLabel,select);root.append(selectWrap);
- const customWrap=document.createElement("div");customWrap.className="field full";
+
+ const customWrap=document.createElement("div");customWrap.className="field full";customWrap.hidden=usingDropdownTitle;
  const customLabel=document.createElement("label");customLabel.textContent="Or Paste Your Own Title";customLabel.htmlFor="field-firstVideoCustomTitle";
  const custom=document.createElement("input");custom.type="text";custom.id="field-firstVideoCustomTitle";custom.maxLength=180;custom.placeholder="Paste your exact YouTube video title here";custom.value=String(f.firstVideoCustomTitle||"");custom.disabled=!hasTitles||busy;
  custom.addEventListener("input",()=>{
-  f.firstVideoCustomTitle=custom.value;clearFirstVideoPlanIfTitleChanged();save();buildButtons();
+  f.firstVideoCustomTitle=custom.value;
+  if(String(custom.value||"").trim()){f.firstVideoSelectedTitle="";select.value="";selectWrap.hidden=true;customWrap.hidden=false}
+  else{selectWrap.hidden=false;customWrap.hidden=false}
+  clearFirstVideoPlanIfTitleChanged();save();buildButtons();
  });
- const hint=document.createElement("small");hint.className="prompt-meta";hint.textContent=hasTitles?"Choose a title above or paste your own. The script will use your exact selected title.":"AI title suggestions will appear here after you generate them.";
+ const hint=document.createElement("small");hint.className="prompt-meta";hint.textContent=hasTitles?"Use the dropdown OR paste your own title. Only the active choice is shown and sent to the AI.":"AI title suggestions will appear here after you generate them.";
  customWrap.append(customLabel,custom,hint);root.append(customWrap);
 }
 function renderFirstVideoTitleSuggestions(root,obj){
@@ -665,8 +681,37 @@ function renderFirstVideoTitleSuggestions(root,obj){
 }
 function renderFirstVideoScriptReport(root,obj){
  const title=firstVideoText(obj.selected_title||active.fields.firstVideoPlanTitle);
- if(title){const section=document.createElement("section");section.className="result-section";const heading=document.createElement("h4");heading.textContent="Your Selected Video Title";const value=document.createElement("p");value.textContent=title;value.style.fontWeight="850";value.style.fontSize="14px";value.style.color="var(--text)";section.append(heading,value);root.append(section)}
- const rest=Object.assign({},obj);delete rest.selected_title;delete rest.title_options;renderValue(root,rest);
+ if(title){
+  const heading=document.createElement("section");heading.className="result-section";
+  const label=document.createElement("h4");label.textContent="Your Selected Video Title";
+  const value=document.createElement("p");value.textContent=title;value.style.fontWeight="850";value.style.fontSize="14px";value.style.color="var(--text)";
+  heading.append(label,value);root.append(heading);
+ }
+ const scriptSection=document.createElement("section");scriptSection.className="result-section complete-video-script";
+ const scriptHeading=document.createElement("h4");scriptHeading.textContent="Complete Video Script";
+ const scriptIntro=document.createElement("p");scriptIntro.textContent="One continuous script for this video. Each numbered step is the next part of the same recording—not a separate video title.";
+ scriptSection.append(scriptHeading,scriptIntro);
+ const script=obj.full_script||obj.video_script||obj.script;
+ const parts=Array.isArray(script)?script:[{title:"Full Script",spoken_script:typeof script==="string"?script:String(script||"")}];
+ parts.forEach((part,index)=>{
+  const item=part&&typeof part==="object"?part:{spoken_script:String(part||"")};
+  const step=document.createElement("div");step.className="script-step";
+  step.style.marginTop="12px";step.style.paddingTop="11px";step.style.borderTop="1px solid var(--line)";
+  const stepHeading=document.createElement("b");stepHeading.style.display="block";stepHeading.style.fontSize="11px";stepHeading.style.color="#eadfff";
+  const segmentName=String(item.title||item.section||item.name||"").trim();
+  stepHeading.textContent="STEP "+String(index+1).padStart(2,"0")+(segmentName?" · "+segmentName.toUpperCase():"");
+  step.append(stepHeading);
+  if(item.time_range||item.duration){const time=document.createElement("small");time.className="prompt-meta";time.textContent=String(item.time_range||item.duration);step.append(time)}
+  const spoken=item.spoken_script||item.script||item.dialogue||item.narration||item.text||"";
+  const spokenLabel=document.createElement("small");spokenLabel.className="prompt-meta";spokenLabel.style.display="block";spokenLabel.style.marginTop="7px";spokenLabel.textContent="WHAT TO SAY";
+  const words=document.createElement("p");words.textContent=typeof spoken==="string"?spoken:JSON.stringify(spoken);words.style.whiteSpace="pre-wrap";words.style.marginTop="5px";words.style.lineHeight="1.85";
+  step.append(spokenLabel,words);
+  if(item.visual_direction||item.visuals||item.on_screen){const visual=document.createElement("p");visual.style.marginTop="7px";visual.textContent="Visual direction: "+String(item.visual_direction||item.visuals||item.on_screen);step.append(visual)}
+  scriptSection.append(step);
+ });
+ root.append(scriptSection);
+ const rest=Object.assign({},obj);delete rest.selected_title;delete rest.title_options;delete rest.full_script;delete rest.video_script;delete rest.script;
+ if(Object.keys(rest).length)renderValue(root,rest);
 }
 function renderReport(text){
  const root=$("resultBody");
