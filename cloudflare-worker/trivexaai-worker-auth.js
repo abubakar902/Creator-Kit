@@ -2488,6 +2488,7 @@ export default {
    try{data=await readJsonBodyLimited(request,12*1024);}catch(e){
     return reply({error:e?.code==="REQUEST_TOO_LARGE"?"Feedback is too large.":"Send valid JSON."},e?.code==="REQUEST_TOO_LARGE"?413:400);
    }
+   if(!data||typeof data!=="object"||Array.isArray(data))return reply({error:"Send a valid feedback object."},400);
    if(String(data.website||"").trim())return reply({success:true,reportId:""});
    const rating=Number(data.rating), type=String(data.type||"").trim();
    const message=String(data.message||"").trim();
