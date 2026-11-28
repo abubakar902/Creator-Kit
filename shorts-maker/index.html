@@ -505,10 +505,10 @@ button.primary,.clip-create{box-shadow:0 8px 24px rgba(139,92,246,.2)}
       <div class="field"><label for="facecamY">Facecam source — Top <output id="facecamYValue">7%</output></label><input id="facecamY" type="range" min="0" max="70" value="7"></div>
       <div class="field"><label for="facecamW">Facecam source — Width <output id="facecamWValue">96%</output></label><input id="facecamW" type="range" min="20" max="100" value="96"></div>
       <div class="field"><label for="facecamH">Facecam source — Height <output id="facecamHValue">40%</output></label><input id="facecamH" type="range" min="10" max="90" value="40"></div>
-      <div class="field"><label for="facecamOutputWidth">Overlay width <output id="facecamOutputWidthValue">90%</output></label><input id="facecamOutputWidth" type="range" min="45" max="100" value="90"></div>
-      <div class="field"><label for="facecamOutputTop">Overlay top position <output id="facecamOutputTopValue">5%</output></label><input id="facecamOutputTop" type="range" min="0" max="35" value="5"></div>
+      <div class="field"><label for="facecamOutputWidth">Overlay width <output id="facecamOutputWidthValue">96%</output></label><input id="facecamOutputWidth" type="range" min="45" max="100" value="96"></div>
+      <div class="field"><label for="facecamOutputTop">Overlay top position <output id="facecamOutputTopValue">7%</output></label><input id="facecamOutputTop" type="range" min="0" max="35" value="7"></div>
      </div>
-     <div class="hint">Tip: adjust Left, Top, Width and Height until the preview crop contains only your webcam. Overlay width and top position control where it appears in the Short.</div>
+     <div class="hint">Tip: adjust Left, Top, Width and Height until the selected crop contains only your webcam. Overlay width and top position control where it appears in the Short.</div>
     </div>
     <label class="checkrow"><input id="subtitles" type="checkbox" checked><span><b>Burn subtitles into each Short</b><small>Show readable captions inside the final vertical video.</small></span></label>
     <div id="captionPreferences" class="caption-preferences">
@@ -736,7 +736,7 @@ async function createShortClip(item,index,card,button){
      if(seg){
       if(currentProject.videoLayout==='facecam-gameplay'){
        const crop=currentProject.facecamCrop||{},sourceW=Math.max(1,Math.min(100,Number(crop.w??96)))/100*vw,sourceH=Math.max(1,Math.min(90,Number(crop.h??40)))/100*vh;
-       const overlayW=width*Math.max(.45,Math.min(1,Number(crop.outputWidth??90)/100)),overlayH=overlayW/(sourceW/sourceH),overlayY=height*Math.max(0,Math.min(.35,Number(crop.outputTop??5)/100));
+       let overlayW=width*Math.max(.45,Math.min(1,Number(crop.outputWidth??96)/100)),overlayH=overlayW/(sourceW/sourceH);const maxOverlayH=height*.43;if(overlayH>maxOverlayH){overlayW*=maxOverlayH/overlayH;overlayH=maxOverlayH;}const overlayY=height*Math.max(0,Math.min(.35,Number(crop.outputTop??7)/100));
        const captionTop=Math.min(height-120,overlayY+overlayH+22),captionHeight=Math.max(120,height-captionTop);
        ctx.save();ctx.beginPath();ctx.rect(0,captionTop,width,captionHeight);ctx.clip();ctx.translate(0,captionTop);
        drawStyledSubtitles(ctx,String(seg.text).trim().slice(0,150),width,captionHeight,currentProject.captionStyle||'classic',currentProject.captionPosition||'bottom',currentProject.captionSize||'medium');ctx.restore();
@@ -806,7 +806,7 @@ async function createShortClip(item,index,card,button){
  }
 }
 
-const FACECAM_DEFAULTS={x:2,y:7,w:96,h:40,outputWidth:90,outputTop:5};
+const FACECAM_DEFAULTS={x:2,y:7,w:96,h:40,outputWidth:96,outputTop:7};
 function getFacecamCropSettings(){
  const keys={x:'facecamX',y:'facecamY',w:'facecamW',h:'facecamH',outputWidth:'facecamOutputWidth',outputTop:'facecamOutputTop'};
  const values={};
