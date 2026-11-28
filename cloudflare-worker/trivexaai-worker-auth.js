@@ -41,6 +41,38 @@ async function getSigningKey(kid, refresh = false) {
   if (!jwk) throw new Error("Firebase signing key not found.");
   return crypto.subtle.importKey("jwk", jwk, {name:"RSASSA-PKCS1-v1_5",hash:"SHA-256"}, false, ["verify"]);
 }
+async function readJsonBodyLimited(request, maxBytes = 8 * 1024 * 1024) {
+  const declaredLength = Number(request.headers.get("Content-Length") || 0);
+  if (Number.isFinite(declaredLength) && declaredLength > maxBytes) {
+    throw Object.assign(new Error("Request body is too large."), { code: "REQUEST_TOO_LARGE" });
+  }
+  const reader = request.body?.getReader();
+  if (!reader) throw Object.assign(new Error("Request body is empty."), { code: "INVALID_JSON" });
+  const chunks = [];
+  let total = 0;
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.byteLength;
+    if (total > maxBytes) {
+      try { await reader.cancel(); } catch (error) {}
+      throw Object.assign(new Error("Request body is too large."), { code: "REQUEST_TOO_LARGE" });
+    }
+    chunks.push(value);
+  }
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  try {
+    return JSON.parse(new TextDecoder().decode(bytes));
+  } catch (error) {
+    throw Object.assign(new Error("Send a valid JSON request."), { code: "INVALID_JSON" });
+  }
+}
+
 async function verifyIdToken(token, env) {
   if (!env.FIREBASE_PROJECT_ID) throw new Error("Firebase project not configured.");
   if (typeof token !== "string" || token.length < 100 || token.length > 10000) throw new Error("Invalid token.");
@@ -2354,13 +2386,16 @@ export default {
   if(!allowed)return reply({error:"Website origin is not allowed.",code:"ORIGIN_NOT_ALLOWED"},403);
   if(request.method==="OPTIONS")return new Response(null,{status:204,headers:cors});
   if(request.method!=="POST")return reply({error:"Please send a POST request."},405);
-  let body;
-  try{body=await request.json();}catch{return reply({error:"Send valid JSON."},400);}
   if(!env.TRIVEXA_DB||!env.FIREBASE_PROJECT_ID)return reply({error:"Authentication is not configured yet.",code:"AUTH_NOT_CONFIGURED"},503);
   const match=(request.headers.get("Authorization")||"").match(/^Bearer\s+(.+)$/i);
   if(!match)return reply({error:"Please sign in with Google.",code:"AUTH_REQUIRED"},401);
   let claims;
   try{claims=await verifyIdToken(match[1],env);}catch(e){console.warn("Auth rejected:",e?.message);return reply({error:"Google sign-in could not be verified. Please sign in again.",code:"AUTH_INVALID"},401);}
+  let body;
+  try{body=await readJsonBodyLimited(request);}catch(e){
+    if(e?.code==="REQUEST_TOO_LARGE")return reply({error:"Request body exceeds the 8 MB limit.",code:"REQUEST_TOO_LARGE"},413);
+    return reply({error:"Send valid JSON."},400);
+  }
   let user;
   try{user=await getUser(env,claims);}catch(e){console.error("Account database error:",e);return reply({error:"Could not load your TrivexaAI account.",code:"ACCOUNT_UNAVAILABLE"},503);}
   if(!user)return reply({error:"Account unavailable."},503);
