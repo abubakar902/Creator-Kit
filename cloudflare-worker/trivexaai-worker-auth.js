@@ -17,7 +17,8 @@ const TRACKED_TOOL_IDS = new Set([
 const ADVANCED_ACTIONS = new Set([
   "generate_image", "generate_voice", "video_studio", "video_studio_create",
   "video_studio_export", "video_studio_ai_assistant", "transcribe_audio", "shorts_analyze", "shorts_caption", "ai_editing_assistant", "ai_prompt_writer",
-  "advanced_feature", "creator_intelligence_generate"
+  "advanced_feature", "creator_intelligence_generate",
+  "photo_editor_prompt_writer", "photo_editor_thumbnail_critic"
 ]);
 function b64u(s) {
   const b = s.replace(/-/g, "+").replace(/_/g, "/");
