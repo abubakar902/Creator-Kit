@@ -302,26 +302,16 @@ const legacyWorker = {
         throw lastError || new Error("OpenRouter could not complete the request.");
       };
 
-      // PER-TOOL RATE LIMITING
-      // The frontend can send toolId, tool, toolName, or tool_name.
-      // If none is supplied, requests are separated by their Worker action.
+      // RATE LIMIT BY SERVER-RECOGNIZED ACTION, NEVER BY CLIENT-SUPPLIED TOOL IDs.
+      // toolId/tool/toolName are user-controlled and can be changed on every request.
+      // A fixed action bucket prevents callers from creating unlimited rate-limit keys.
       const clientIP = request.headers.get("CF-Connecting-IP") || "unknown";
       // This header is set by the outer Worker only after Firebase token verification.
-      // Users on a shared IP must not consume one another's per-tool request allowance.
+      // Users on a shared IP must not consume one another's request allowance.
       const verifiedAccountId = String(request.headers.get("X-Trivexa-Verified-Account") || "").trim();
       const rateLimitIdentity = verifiedAccountId ? `account:${verifiedAccountId}` : `ip:${clientIP}`;
-      const rawToolKey =
-        body.toolId ||
-        body.tool ||
-        body.toolName ||
-        body.tool_name ||
-        body.action ||
-        (typeof body.prompt === "string" ? "gemini-text" : "other");
-
-      const toolKey = String(rawToolKey)
-        .toLowerCase()
-        .replace(/[^a-z0-9_-]/g, "-")
-        .slice(0, 80) || "other";
+      const requestedAction = String(body.action || "generate_text").trim().toLowerCase();
+      const toolKey = TRACKED_TOOL_ACTIONS.has(requestedAction) ? requestedAction : "other";
 
       // Voice-list lookup is lightweight and does not need a generation limit.
       if (env.CREATOR_LIMITER && body.action !== "get_voices") {
