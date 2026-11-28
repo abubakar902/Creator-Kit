@@ -2415,13 +2415,20 @@ export default {
   try{requestOrigin=origin?new URL(origin).origin:"";}catch(error){}
   const allowed=!origin||origins.has(requestOrigin);
   const requestedHeaders=request.headers.get("Access-Control-Request-Headers");
+  const securityHeaders={
+   "X-Content-Type-Options":"nosniff",
+   "X-Frame-Options":"DENY",
+   "Referrer-Policy":"no-referrer",
+   "Permissions-Policy":"camera=(), microphone=(), geolocation=()"
+  };
   const cors={
    ...(origin&&allowed?{"Access-Control-Allow-Origin":requestOrigin}:{}),
    "Access-Control-Allow-Methods":"POST, OPTIONS",
    "Access-Control-Allow-Headers":requestedHeaders||"Content-Type, Authorization",
    "Access-Control-Max-Age":"86400",
    "Access-Control-Expose-Headers":"Content-Disposition",
-   "Vary":"Origin","Cache-Control":"no-store"
+   "Vary":"Origin","Cache-Control":"no-store",
+   ...securityHeaders
   };
   const reply=(data,status=200)=>Response.json(data,{status,headers:cors});
   if(!allowed)return reply({error:"Website origin is not allowed.",code:"ORIGIN_NOT_ALLOWED"},403);
@@ -2476,6 +2483,7 @@ export default {
   }
   const headers=new Headers(response.headers);
   headers.set("Cache-Control","no-store");
+  for(const [name,value] of Object.entries(securityHeaders))headers.set(name,value);
   if(origin)headers.set("Access-Control-Allow-Origin",origin);
   headers.set("Access-Control-Allow-Headers","Content-Type, Authorization");
   headers.set("Access-Control-Allow-Methods","POST, OPTIONS");
