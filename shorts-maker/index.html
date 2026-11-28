@@ -731,8 +731,8 @@ async function createShortClip(item,index,card,button){
      ctx.fillStyle='#090812';ctx.fillRect(0,0,width,height);
      ctx.save();ctx.filter='contrast(1.035) saturate(1.04)';
      const mb=(currentProject.sourceBoxes||sourceBoxes).main;let mx=mb.x/100*vw,my=mb.y/100*vh,mw=mb.w/100*vw,mh=mb.h/100*vh;const ar=width/height;if(mw/mh>ar)mw=mh*ar;else{const nh=mw/ar;my+=(mh-nh)/2;mh=nh;}ctx.drawImage(media,mx,my,mw,mh,0,0,width,height);ctx.restore();
-     const crop=currentProject.facecamCrop||{},sx=Math.max(0,Math.min(70,Number(crop.x??2)))/100*vw,sy=Math.max(0,Math.min(70,Number(crop.y??7)))/100*vh;
-     const sw=Math.max(1,Math.min(100,Number(crop.w??96)))/100*vw,sh=Math.max(1,Math.min(90,Number(crop.h??40)))/100*vh;
+     const crop=currentProject.facecamCrop||{},fb=(currentProject.sourceBoxes||sourceBoxes).facecam||crop,sx=Math.max(0,Math.min(99,Number(fb.x??2)))/100*vw,sy=Math.max(0,Math.min(99,Number(fb.y??7)))/100*vh;
+     const sw=Math.max(1,Math.min(100-Number(fb.x??2),Number(fb.w??40)))/100*vw,sh=Math.max(1,Math.min(100-Number(fb.y??7),Number(fb.h??30)))/100*vh;
      const sourceX=Math.min(sx,Math.max(0,vw-sw)),sourceY=Math.min(sy,Math.max(0,vh-sh)),sourceW=Math.min(sw,vw-sourceX),sourceH=Math.min(sh,vh-sourceY);
      const overlayW=width*Math.max(.45,Math.min(1,Number(crop.outputWidth??90)/100));
      const overlayH=overlayW/(sourceW/sourceH),overlayX=(width-overlayW)/2,overlayY=height*Math.max(0,Math.min(.35,Number(crop.outputTop??5)/100));
