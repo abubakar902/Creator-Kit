@@ -116,6 +116,45 @@ async function shaHex(s) {
   const b = await crypto.subtle.digest("SHA-256",new TextEncoder().encode(s));
   return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("");
 }
+let rateLimitSchemaReady = false;
+let lastRateLimitCleanupAt = 0;
+async function consumeD1RateLimit(env, key, maxRequests = 20, periodSeconds = 60) {
+  const db = env.TRIVEXA_DB;
+  if (!db) throw new Error("Rate-limit database is unavailable.");
+  if (!rateLimitSchemaReady) {
+    await db.prepare(`CREATE TABLE IF NOT EXISTS api_rate_limits (
+      rate_key TEXT NOT NULL,
+      window_start INTEGER NOT NULL,
+      request_count INTEGER NOT NULL DEFAULT 0,
+      PRIMARY KEY (rate_key, window_start)
+    )`).run();
+    await db.prepare("CREATE INDEX IF NOT EXISTS idx_api_rate_limits_window ON api_rate_limits(window_start)").run();
+    rateLimitSchemaReady = true;
+  }
+  const now = Math.floor(Date.now() / 1000);
+  const windowStart = Math.floor(now / periodSeconds) * periodSeconds;
+  const row = await db.prepare(`
+    INSERT INTO api_rate_limits (rate_key, window_start, request_count)
+    VALUES (?, ?, 1)
+    ON CONFLICT(rate_key, window_start) DO UPDATE
+    SET request_count = api_rate_limits.request_count + 1
+    WHERE api_rate_limits.request_count < ?
+    RETURNING request_count
+  `).bind(key, windowStart, maxRequests).first();
+
+  // Keep only a small recent history. Cleanup is best-effort and runs at most
+  // once per Worker isolate every ten minutes; the rate check itself is atomic.
+  const cleanupNow = Date.now();
+  if (cleanupNow - lastRateLimitCleanupAt > 600000) {
+    lastRateLimitCleanupAt = cleanupNow;
+    try {
+      await db.prepare("DELETE FROM api_rate_limits WHERE window_start < ?").bind(windowStart - 600).run();
+    } catch (error) {
+      console.warn("Rate-limit cleanup skipped:", error?.message || error);
+    }
+  }
+  return !!row;
+}
 function inviteCode() {
   const b = crypto.getRandomValues(new Uint8Array(8));
   const h = [...b].map(x=>x.toString(16).padStart(2,"0")).join("").toUpperCase();
@@ -348,25 +387,22 @@ const legacyWorker = {
       const toolKey = TRACKED_TOOL_ACTIONS.has(requestedAction) ? requestedAction : "other";
 
       // Voice-list lookup is lightweight and does not need a generation limit.
-      // AI and other legacy operations fail closed if the rate-limit binding is unavailable.
+      // Apply both per-account and per-action limits using D1 atomic counters.
       if (body.action !== "get_voices") {
-        if (!env.CREATOR_LIMITER) {
-          return reply({ error: "Request protection is temporarily unavailable. Please try again later.", code: "RATE_LIMITER_UNAVAILABLE" }, 503);
-        }
         try {
-          const { success } = await env.CREATOR_LIMITER.limit({
-            key: `${rateLimitIdentity}:${toolKey}`
-          });
-
-          if (!success) {
+          const globalAllowed = await consumeD1RateLimit(env, `${rateLimitIdentity}:all`, 60, 60);
+          const actionAllowed = globalAllowed
+            ? await consumeD1RateLimit(env, `${rateLimitIdentity}:${toolKey}`, 20, 60)
+            : false;
+          if (!globalAllowed || !actionAllowed) {
             return reply({
-              error: "Too many requests for this tool. Please wait a minute and try again.",
+              error: "Too many requests. Please wait a minute and try again.",
               code: "TOOL_RATE_LIMITED",
               tool: toolKey
             }, 429);
           }
         } catch (limiterError) {
-          console.error("Rate limiter error:", limiterError);
+          console.error("D1 rate limiter error:", limiterError);
           return reply({ error: "Request protection is temporarily unavailable. Please try again later.", code: "RATE_LIMITER_UNAVAILABLE" }, 503);
         }
       }
@@ -2410,13 +2446,11 @@ export default {
   const accountActionName=String(body.action||"").toLowerCase();
   const needsAccountRateLimit=accountActionName==="auth_redeem_invite"||accountActionName==="dashboard_data"||accountActionName.startsWith("admin_");
   if(needsAccountRateLimit){
-   if(!env.CREATOR_LIMITER)return reply({error:"Request protection is temporarily unavailable. Please try again later.",code:"RATE_LIMITER_UNAVAILABLE"},503);
-   const clientIP=request.headers.get("CF-Connecting-IP")||"unknown";
    try{
-    const {success}=await env.CREATOR_LIMITER.limit({key:`auth:${clientIP}:${user.uid}:${accountActionName}`});
-    if(!success)return reply({error:"Too many account requests. Please wait a minute and try again.",code:"ACCOUNT_RATE_LIMITED"},429);
+    const allowed=await consumeD1RateLimit(env,`account:${user.uid}:${accountActionName}`,10,60);
+    if(!allowed)return reply({error:"Too many account requests. Please wait a minute and try again.",code:"ACCOUNT_RATE_LIMITED"},429);
    }catch(e){
-    console.error("Account rate limiter error:",e);
+    console.error("Account rate-limit database error:",e);
     return reply({error:"Request protection is temporarily unavailable. Please try again later.",code:"RATE_LIMITER_UNAVAILABLE"},503);
    }
   }
