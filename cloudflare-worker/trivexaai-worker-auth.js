@@ -117,49 +117,38 @@ async function shaHex(s) {
   return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("");
 }
 let rateLimitSchemaReady = false;
-let lastRateLimitCleanupAt = 0;
 async function consumeD1RateLimit(env, key, maxRequests = 20, periodSeconds = 60) {
   const db = env.TRIVEXA_DB;
   if (!db) throw new Error("Rate-limit database is unavailable.");
   if (!rateLimitSchemaReady) {
-    await db.prepare(`CREATE TABLE IF NOT EXISTS api_rate_limits (
-      rate_key TEXT NOT NULL,
+    await db.prepare(`CREATE TABLE IF NOT EXISTS api_rate_limits_v2 (
+      rate_key TEXT PRIMARY KEY NOT NULL,
       window_start INTEGER NOT NULL,
-      request_count INTEGER NOT NULL DEFAULT 0,
-      PRIMARY KEY (rate_key, window_start)
+      request_count INTEGER NOT NULL DEFAULT 0
     )`).run();
-    await db.prepare("CREATE INDEX IF NOT EXISTS idx_api_rate_limits_window ON api_rate_limits(window_start)").run();
     rateLimitSchemaReady = true;
   }
   const now = Math.floor(Date.now() / 1000);
   const windowStart = Math.floor(now / periodSeconds) * periodSeconds;
   const row = await db.prepare(`
-    INSERT INTO api_rate_limits (rate_key, window_start, request_count)
+    INSERT INTO api_rate_limits_v2 (rate_key, window_start, request_count)
     VALUES (?, ?, 1)
-    ON CONFLICT(rate_key, window_start) DO UPDATE
-    SET request_count = api_rate_limits.request_count + 1
-    WHERE api_rate_limits.request_count < ?
+    ON CONFLICT(rate_key) DO UPDATE SET
+      window_start = CASE
+        WHEN api_rate_limits_v2.window_start < excluded.window_start THEN excluded.window_start
+        ELSE api_rate_limits_v2.window_start
+      END,
+      request_count = CASE
+        WHEN api_rate_limits_v2.window_start < excluded.window_start THEN 1
+        ELSE api_rate_limits_v2.request_count + 1
+      END
+    WHERE api_rate_limits_v2.window_start < excluded.window_start
+       OR api_rate_limits_v2.request_count < ?
     RETURNING request_count
   `).bind(key, windowStart, maxRequests).first();
-
-  // Keep only a small recent history. Cleanup is best-effort and runs at most
-  // once per Worker isolate every ten minutes; the rate check itself is atomic.
-  const cleanupNow = Date.now();
-  if (cleanupNow - lastRateLimitCleanupAt > 600000) {
-    lastRateLimitCleanupAt = cleanupNow;
-    try {
-      await db.prepare("DELETE FROM api_rate_limits WHERE window_start < ?").bind(windowStart - 600).run();
-    } catch (error) {
-      console.warn("Rate-limit cleanup skipped:", error?.message || error);
-    }
-  }
   return !!row;
 }
-function inviteCode() {
-  const b = crypto.getRandomValues(new Uint8Array(8));
-  const h = [...b].map(x=>x.toString(16).padStart(2,"0")).join("").toUpperCase();
-  return "TRI-"+h.slice(0,8)+"-"+h.slice(8);
-}
+
 async function accountAction(body, env, user, reply) {
   const now = Math.floor(Date.now()/1000), a = String(body.action||"");
   if (a === "creator_intelligence_workspace_access") {
