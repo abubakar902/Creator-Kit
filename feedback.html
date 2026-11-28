@@ -106,8 +106,7 @@
     <p class="footer">© 2026 TrivexaAI · Thank you for helping us improve.</p>
   </main>
   <script>
-    // Add your deployed Google Apps Script Web App URL here after completing the setup guide.
-    const GOOGLE_SHEETS_ENDPOINT = "https://script.google.com/macros/s/AKfycby0vGxBLQDtYSrOhfYGpoH6-Er5IkfU1mcrtRMeJuBVJKx5yC2WuQI4jvXKDiTtaMZg/exec";
+    const FEEDBACK_ENDPOINT = "https://creatorkit-ai.abubakar647648.workers.dev/feedback";
     const form = document.getElementById("feedbackForm");
     const stars = [...document.querySelectorAll(".star")];
     const ratingLabel = document.getElementById("ratingLabel");
@@ -180,37 +179,37 @@
       statusBox.className="status";
       if(!selectedRating){showStatus("Please choose a star rating first.","error");return;}
       if(!form.reportValidity())return;
-      currentReportId=isBugReport()?"TXAI-"+Date.now().toString(36).toUpperCase()+"-"+Math.random().toString(36).slice(2,6).toUpperCase():"";
+      currentReportId="";
       const reportMessage=buildReportMessage();
       if(reportMessage.length>2000){showStatus("Your report is too long. Please shorten the details so the total stays under 2,000 characters.","error");return;}
-      if(GOOGLE_SHEETS_ENDPOINT.includes("PASTE_YOUR_")){
-        showStatus("The feedback page is ready. The owner still needs to connect the Google Sheet before submissions can be received.","error");return;
-      }
       submitButton.disabled=true;
       submitButton.textContent="Sending...";
       const selectedTool=toolSelect.value?toolSelect.selectedOptions[0].textContent:"";
-      const pageInfo=[selectedTool,document.referrer||"TrivexaAI feedback page"].filter(Boolean).join(" | ");
-      const payload=new URLSearchParams({
-        rating:String(selectedRating),
+      const pageInfo=[selectedTool,location.href,document.referrer].filter(Boolean).join(" | ").slice(0,500);
+      const payload={
+        rating:selectedRating,
         type:typeSelect.value,
+        tool:toolSelect.value,
+        issueType:issueSelect.value,
         message:reportMessage,
         page:pageInfo,
         website:document.getElementById("website").value
-      });
-      let requestTimedOut=false;
+      };
       let timeoutId;
       try{
-        const request=fetch(GOOGLE_SHEETS_ENDPOINT,{method:"POST",mode:"no-cors",body:payload});
-        const timeout=new Promise((_,reject)=>{
-          timeoutId=setTimeout(()=>{
-            requestTimedOut=true;
-            reject(new Error("Feedback request timed out"));
-          },15000);
-        });
-        await Promise.race([request,timeout]);
-        showStatus("Thank you! Your feedback has been sent.","success");
+        const request=fetch(FEEDBACK_ENDPOINT,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload),cache:"no-store"});
+        const timeout=new Promise((_,reject)=>{timeoutId=setTimeout(()=>reject(new Error("Feedback request timed out")),15000);});
+        const response=await Promise.race([request,timeout]);
+        let result={};
+        try{result=await response.json();}catch(error){}
+        if(!response.ok||!result.success)throw new Error(result.error||"The report could not be saved.");
+        showStatus(result.reportId?"Report received successfully. Reference: "+result.reportId:"Thank you! Your feedback has been received.","success");
+        form.reset();
+        chooseRating(0);
+        currentReportId="";
+        updateFeedbackFields();
       }catch(error){
-        showStatus("Form not submitted. Please try again.","error");
+        showStatus(error.message||"Form not submitted. Please try again.","error");
       }finally{
         if(timeoutId)clearTimeout(timeoutId);
         submitButton.disabled=false;
