@@ -7,7 +7,8 @@ const TRACKED_TOOL_ACTIONS = new Set([
   "generate_text", "generate_image", "generate_voice", "video_studio",
   "video_studio_create", "video_studio_export", "video_studio_ai_assistant",
   "transcribe_audio", "shorts_analyze", "shorts_caption",
-  "ai_editing_assistant", "ai_prompt_writer", "creator_intelligence_generate"
+  "ai_editing_assistant", "ai_prompt_writer", "creator_intelligence_generate",
+  "photo_editor_prompt_writer", "photo_editor_thumbnail_critic"
 ]);
 const TRACKED_TOOL_IDS = new Set([
   "titles", "caption", "hashtags", "description", "hooks", "script",
