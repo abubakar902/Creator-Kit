@@ -678,21 +678,7 @@ async function createShortClip(item,index,card,button){
    recorder.onerror=e=>reject(e.error||new Error('Video recording failed.'));
    recorder.onstop=()=>resolve(new Blob(chunks,{type:recorder.mimeType||chosen.mime}));
   });
-  // One-time low-resolution backdrop preparation: light on CPU, smooth even for low-quality input.
-  const backdropCanvas=document.createElement('canvas');backdropCanvas.width=width;backdropCanvas.height=height;
-  const backdropCtx=backdropCanvas.getContext('2d',{alpha:false,desynchronized:true});
-  const sampleCanvas=document.createElement('canvas');sampleCanvas.width=72;sampleCanvas.height=128;
-  const sampleCtx=sampleCanvas.getContext('2d');
-  if(!backdropCtx||!sampleCtx)throw new Error('Could not prepare the lightweight background.');
-  sampleCtx.imageSmoothingEnabled=true;sampleCtx.imageSmoothingQuality='high';
-  const sourceWidth=media.videoWidth||width,sourceHeight=media.videoHeight||height;
-  const sampleScale=Math.max(sampleCanvas.width/sourceWidth,sampleCanvas.height/sourceHeight);
-  const sampleWidth=sampleCanvas.width/sampleScale,sampleHeight=sampleCanvas.height/sampleScale;
-  sampleCtx.drawImage(media,(sourceWidth-sampleWidth)/2,(sourceHeight-sampleHeight)/2,sampleWidth,sampleHeight,0,0,sampleCanvas.width,sampleCanvas.height);
-  backdropCtx.imageSmoothingEnabled=true;backdropCtx.imageSmoothingQuality='high';
-  backdropCtx.fillStyle='#11101a';backdropCtx.fillRect(0,0,width,height);
-  backdropCtx.save();backdropCtx.filter='blur(24px) saturate(1.18) brightness(.64)';backdropCtx.drawImage(sampleCanvas,0,0,width,height);backdropCtx.restore();
-  const tone=backdropCtx.createLinearGradient(0,0,0,height);tone.addColorStop(0,'rgba(13,10,24,.13)');tone.addColorStop(.52,'rgba(10,8,18,.21)');tone.addColorStop(1,'rgba(8,7,15,.36)');backdropCtx.fillStyle=tone;backdropCtx.fillRect(0,0,width,height);
+  let backdropCanvas=null;
   let lastDraw=0;
   const draw=now=>{
    if(!media||finished)return;
@@ -715,6 +701,21 @@ async function createShortClip(item,index,card,button){
    raf=requestAnimationFrame(draw);
   };
   await seekMedia(media,start);
+  // Build the soft backdrop from the actual first frame of this selected clip.
+  backdropCanvas=document.createElement('canvas');backdropCanvas.width=width;backdropCanvas.height=height;
+  const backdropCtx=backdropCanvas.getContext('2d',{alpha:false,desynchronized:true});
+  const sampleCanvas=document.createElement('canvas');sampleCanvas.width=72;sampleCanvas.height=128;
+  const sampleCtx=sampleCanvas.getContext('2d');
+  if(!backdropCtx||!sampleCtx)throw new Error('Could not prepare the lightweight background.');
+  sampleCtx.imageSmoothingEnabled=true;sampleCtx.imageSmoothingQuality='high';
+  const sourceWidth=media.videoWidth||width,sourceHeight=media.videoHeight||height;
+  const sampleScale=Math.max(sampleCanvas.width/sourceWidth,sampleCanvas.height/sourceHeight);
+  const sampleWidth=sampleCanvas.width/sampleScale,sampleHeight=sampleCanvas.height/sampleScale;
+  sampleCtx.drawImage(media,(sourceWidth-sampleWidth)/2,(sourceHeight-sampleHeight)/2,sampleWidth,sampleHeight,0,0,sampleCanvas.width,sampleCanvas.height);
+  backdropCtx.imageSmoothingEnabled=true;backdropCtx.imageSmoothingQuality='high';
+  backdropCtx.fillStyle='#11101a';backdropCtx.fillRect(0,0,width,height);
+  backdropCtx.save();backdropCtx.filter='blur(24px) saturate(1.18) brightness(.64)';backdropCtx.drawImage(sampleCanvas,0,0,width,height);backdropCtx.restore();
+  const tone=backdropCtx.createLinearGradient(0,0,0,height);tone.addColorStop(0,'rgba(13,10,24,.13)');tone.addColorStop(.52,'rgba(10,8,18,.21)');tone.addColorStop(1,'rgba(8,7,15,.36)');backdropCtx.fillStyle=tone;backdropCtx.fillRect(0,0,width,height);
   // Follow presented video frames where supported to reduce visual/audio timing drift.
   draw(performance.now());
   // Emit data every second rather than holding one large recording chunk.
