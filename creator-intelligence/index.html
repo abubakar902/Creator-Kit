@@ -54,7 +54,7 @@ new:[
 [["interests","Your interests and topics","textarea","Example: technology, football, education, gaming, storytelling…"],["skills","Your skills or experience","textarea","What do you know or enjoy doing?"],["audience","Who would you like to help or entertain?","text","Example: students, beginners, sports fans…"],["language","Main content language","select",["English","Urdu","Roman Urdu","Hindi","English and Urdu","Other / undecided"]],["format","Preferred video style","select",["On-camera videos","Faceless videos with voiceover","Screen recordings and tutorials","Animation or visual storytelling","Shorts and long-form mix","Not sure yet"]],["goal","Your main goal","select",["Teach and help people","Entertainment and storytelling","Build a personal brand","Build a business or community","Explore a creative passion"]]],
 [["chosenNiche","Your selected niche","text","The niche you selected in the previous step"]],
 [] ,
-[["videoLength","Preferred video length","select",["3–5 minutes","6–8 minutes","8–12 minutes","12–18 minutes","Shorts under 60 seconds"]],["videoStyle","Production style","select",["Talking to camera","Voiceover with visuals","Screen recording tutorial","Animation or story format","Short-form vertical video"]]]
+[["videoStyle","Production Type","select",["Talking to camera","Voiceover with visuals","Screen recording tutorial","Animation or story format","Short-form vertical video"]],["videoLength","Video Length","select",["3–5 minutes","6–8 minutes","8–12 minutes","12–18 minutes","Shorts under 60 seconds"]]]
 ],
 build:[
 [["concept","Describe your channel concept","textarea","What is your channel about and what makes it different?"],["channelName","Current channel name (optional)","text","Your channel name"],["audience","Who is your target audience?","text","Example: beginner creators aged 16–25"],["format","Main content format","select",["Long-form videos","YouTube Shorts","Both Shorts and long-form","Live streams and clips","Mixed formats"]],["challenge","What is your biggest challenge?","select",["Finding fresh topics","Getting clicks on videos","Keeping viewers watching","Building a consistent plan","Standing out from similar channels","All of these"]]],
@@ -199,6 +199,17 @@ function fieldChange(e){
   renderImages();
  }
  save();
+ if(active.mode==="new"&&step===3&&(key==="videoStyle"||key==="videoLength")){
+  if(active.fields.firstVideoTitlesReady||active.fields.firstVideoPlanReady){
+   active.fields.firstVideoTitlesReady=false;active.fields.firstVideoTitleOptions=[];
+   active.fields.firstVideoSelectedTitle="";active.fields.firstVideoCustomTitle="";
+   active.fields.firstVideoPlanReady=false;active.fields.firstVideoPlanTitle="";
+   delete active.reports[3];
+   $("result").classList.remove("show");$("resultBody").replaceChildren();
+   setStatus("Production settings changed. Generate fresh title ideas for these settings.",false);
+  }
+  save();buildButtons();
+ }
  if(key==="tagline"&&e.type==="change"&&active.images.bannerSource)refreshSavedBannerTypography();
  if(active.mode==="new"&&step===1)syncIdentityContinue();
  if(active.mode==="new"&&step===2){buildButtons();syncBrandContinue()}
@@ -398,11 +409,11 @@ function showStep(n){
  forms[active.mode][step].forEach(cfg=>root.append(field(cfg)));
  const brandStage=active.mode==="new"&&step===2;
  if(brandStage)renderBrandPromptEditors(root);
-  if(active.mode==="new"&&step===3)renderFirstVideoTitleControls(root);
+ 
  $("stageNote").textContent=brandStage
   ?"Edit the two AI-generated prompts below before image generation. Generated logos and banners preview below and are also saved in Channel Details. Logo: 1024 × 1024 px. YouTube banner: 2560 × 1440 px."
   :active.mode==="new"&&step===3
-   ?"First, generate title recommendations only. Then choose a recommended title or paste your own in Your Selected Title. The complete ready-to-record script is generated only after you select a title. Your logo and banner remain saved in Channel Details."
+   ?"Start with Production Type and Video Length. Generate title ideas, review the results, then choose a title from the dropdown or paste your own and press Continue to create the full script and summary. Your logo and banner remain saved in Channel Details."
   :active.mode==="grow"&&step===0
    ?"V1 uses only information you provide. It does not claim to open your channel URL or read private YouTube Analytics."
    :step===2
@@ -437,11 +448,13 @@ function buildButtons(){
  const firstVideoStage=active.mode==="new"&&step===3;
  if(firstVideoStage){
   const hasTitles=!!(active.fields.firstVideoTitlesReady&&Array.isArray(active.fields.firstVideoTitleOptions)&&active.fields.firstVideoTitleOptions.length);
-  const selected=firstVideoSelectedTitle();
-  const mainLabel=!hasTitles?"Generate 5 Title Ideas":selected?(active.fields.firstVideoPlanReady?"Regenerate Full Video Script":"Generate Full Video Script"):"Choose a title to continue";
-  const main=addButton(root,mainLabel,"primary",generate);
-  main.disabled=busy||(hasTitles&&!selected);
-  if(hasTitles){const refresh=addButton(root,"Regenerate Title Ideas","outline",regenerateFirstVideoTitles);refresh.disabled=busy}
+  if(!hasTitles){
+   const main=addButton(root,"Generate 5 Title Ideas","primary",generate);
+   main.disabled=busy;
+  }else{
+   const refresh=addButton(root,"Regenerate Title Ideas","outline",regenerateFirstVideoTitles);
+   refresh.disabled=busy;
+  }
  }else if(brandStage){
   const ready=!!(active.fields.brandPromptsReady&&String(active.fields.logoPrompt||"").trim()&&String(active.fields.bannerPrompt||"").trim());
   const prepare=addButton(root,ready?"Re-prepare Logo & Banner Prompts":"Prepare Logo & Banner Prompts","primary",prepareBrandPrompts);
@@ -619,6 +632,15 @@ function normalizeFirstVideoScript(obj,selectedTitle){
  const script=obj.full_script||obj.video_script||obj.script;
  const usable=typeof script==="string"?script.trim().length>=80:Array.isArray(script)&&script.length>0;
  if(!usable)throw new Error("The AI did not return a complete ready-to-record script. Please regenerate the script.");
+ let summary=firstVideoText(obj.script_summary||obj.video_summary||obj.summary);
+ if(!summary){
+  summary=[obj.video_topic,obj.audience_promise,obj.opening_hook].map(firstVideoText).filter(Boolean).join(" ");
+  if(!summary){
+   const spoken=Array.isArray(script)?script.map(part=>firstVideoText(part&&typeof part==="object"?(part.spoken_script||part.script||part.text):part)).filter(Boolean).join(" "):String(script||"");
+   summary=spoken.replace(/\\s+/g," ").slice(0,650);
+  }
+ }
+ obj.script_summary=summary||"Your selected title has been turned into a complete, ready-to-record video script.";
  obj.selected_title=selectedTitle;obj.full_script=script;return obj;
 }
 function clearFirstVideoPlanIfTitleChanged(){
@@ -630,6 +652,7 @@ function clearFirstVideoPlanIfTitleChanged(){
 }
 function renderFirstVideoTitleControls(root){
  const f=active.fields,hasTitles=!!(f.firstVideoTitlesReady&&Array.isArray(f.firstVideoTitleOptions)&&f.firstVideoTitleOptions.length);
+ if(!hasTitles)return;
  const customValue=String(f.firstVideoCustomTitle||"").trim();
  const selectedValue=String(f.firstVideoSelectedTitle||"").trim();
  const usingOwnTitle=!!customValue;
@@ -638,36 +661,41 @@ function renderFirstVideoTitleControls(root){
  const selectWrap=document.createElement("div");selectWrap.className="field full";selectWrap.hidden=usingOwnTitle;
  const selectLabel=document.createElement("label");selectLabel.textContent="Your Selected Title";selectLabel.htmlFor="field-firstVideoSelectedTitle";
  const select=document.createElement("select");select.id="field-firstVideoSelectedTitle";
- const placeholder=document.createElement("option");placeholder.value="";placeholder.textContent=hasTitles?"Choose one of the AI-recommended titles":"Generate title ideas to unlock your title choices";select.append(placeholder);
- (Array.isArray(f.firstVideoTitleOptions)?f.firstVideoTitleOptions:[]).forEach((item,index)=>{
+ const placeholder=document.createElement("option");placeholder.value="";placeholder.textContent="Choose one of the AI-recommended titles";select.append(placeholder);
+ f.firstVideoTitleOptions.forEach((item,index)=>{
   const title=firstVideoText(item);if(!title)return;
   const option=document.createElement("option");option.value=title;option.textContent=(index+1)+". "+title;select.append(option);
  });
- select.value=usingOwnTitle?"":selectedValue;select.disabled=!hasTitles||busy;
- select.addEventListener("change",()=>{
-  f.firstVideoSelectedTitle=select.value;f.firstVideoCustomTitle="";custom.value="";
-  customWrap.hidden=!!select.value;selectWrap.hidden=false;
-  clearFirstVideoPlanIfTitleChanged();save();buildButtons();
- });
- selectWrap.append(selectLabel,select);root.append(selectWrap);
-
+ select.value=usingOwnTitle?"":selectedValue;select.disabled=busy;
  const customWrap=document.createElement("div");customWrap.className="field full";customWrap.hidden=usingDropdownTitle;
  const customLabel=document.createElement("label");customLabel.textContent="Or Paste Your Own Title";customLabel.htmlFor="field-firstVideoCustomTitle";
- const custom=document.createElement("input");custom.type="text";custom.id="field-firstVideoCustomTitle";custom.maxLength=180;custom.placeholder="Paste your exact YouTube video title here";custom.value=String(f.firstVideoCustomTitle||"");custom.disabled=!hasTitles||busy;
+ const custom=document.createElement("input");custom.type="text";custom.id="field-firstVideoCustomTitle";custom.maxLength=180;custom.placeholder="Paste your exact YouTube video title here";custom.value=String(f.firstVideoCustomTitle||"");custom.disabled=busy;
+
+ const continueRow=document.createElement("div");continueRow.className="btnrow";
+ const continueButton=addButton(continueRow,"Continue →","primary",generate);continueButton.id="firstVideoContinue";
+ function syncContinue(){continueButton.disabled=busy||!firstVideoSelectedTitle()}
+ select.addEventListener("change",()=>{
+  f.firstVideoSelectedTitle=select.value;f.firstVideoCustomTitle="";custom.value="";
+  selectWrap.hidden=false;customWrap.hidden=!!select.value;
+  clearFirstVideoPlanIfTitleChanged();save();syncContinue();
+ });
  custom.addEventListener("input",()=>{
   f.firstVideoCustomTitle=custom.value;
   if(String(custom.value||"").trim()){f.firstVideoSelectedTitle="";select.value="";selectWrap.hidden=true;customWrap.hidden=false}
   else{selectWrap.hidden=false;customWrap.hidden=false}
-  clearFirstVideoPlanIfTitleChanged();save();buildButtons();
+  clearFirstVideoPlanIfTitleChanged();save();syncContinue();
  });
- const hint=document.createElement("small");hint.className="prompt-meta";hint.textContent=hasTitles?"Use the dropdown OR paste your own title. Only the active choice is shown and sent to the AI.":"AI title suggestions will appear here after you generate them.";
- customWrap.append(customLabel,custom,hint);root.append(customWrap);
+ const hint=document.createElement("small");hint.className="prompt-meta";hint.textContent="Choose one recommended title OR paste your own. Continue will generate the complete script using only your selected title.";
+ selectWrap.append(selectLabel,select);
+ customWrap.append(customLabel,custom,hint);
+ root.append(selectWrap,customWrap,continueRow);
+ syncContinue();
 }
 function renderFirstVideoTitleSuggestions(root,obj){
  const titles=Array.isArray(obj.title_options)?obj.title_options:[];
  const section=document.createElement("section");section.className="result-section";
  const heading=document.createElement("h4");heading.textContent="AI Title Recommendations";
- const intro=document.createElement("p");intro.textContent="AI has prepared title ideas only. Choose one in the Your Selected Title dropdown, or paste your own title below.";
+ const intro=document.createElement("p");intro.textContent="Review these title ideas first. After the results, choose your preferred title or paste your own.";
  section.append(heading,intro);
  const strongest=firstVideoText(obj.strongest_title);
  if(strongest){const best=document.createElement("div");best.className="mini";const tag=document.createElement("span");tag.className="chip";tag.textContent="AI Recommended";const title=document.createElement("b");title.textContent=strongest;best.append(tag,title);section.append(best)}
@@ -678,6 +706,7 @@ function renderFirstVideoTitleSuggestions(root,obj){
   section.append(card);
  });
  root.append(section);
+ renderFirstVideoTitleControls(root);
 }
 function renderFirstVideoScriptReport(root,obj){
  const title=firstVideoText(obj.selected_title||active.fields.firstVideoPlanTitle);
@@ -710,8 +739,16 @@ function renderFirstVideoScriptReport(root,obj){
   scriptSection.append(step);
  });
  root.append(scriptSection);
- const rest=Object.assign({},obj);delete rest.selected_title;delete rest.title_options;delete rest.full_script;delete rest.video_script;delete rest.script;
+ const rest=Object.assign({},obj);delete rest.selected_title;delete rest.title_options;delete rest.full_script;delete rest.video_script;delete rest.script;delete rest.script_summary;delete rest.video_summary;delete rest.summary;
  if(Object.keys(rest).length)renderValue(root,rest);
+ const summary=document.createElement("section");summary.className="result-section";
+ const summaryHeading=document.createElement("h4");summaryHeading.textContent="Script Summary";
+ const summaryText=document.createElement("p");summaryText.textContent=firstVideoText(obj.script_summary||obj.video_summary||obj.summary)||"Your complete video script is ready to record.";
+ summary.append(summaryHeading,summaryText);root.append(summary);
+ const thanks=document.createElement("section");thanks.className="result-section";
+ const thanksHeading=document.createElement("h4");thanksHeading.textContent="Thank You";
+ const thanksText=document.createElement("p");thanksText.textContent="Thank you for using TrivexaAI Creator Intelligence Studio. Your first-video script and summary are ready. You can now continue with the next step of your creator journey.";
+ thanks.append(thanksHeading,thanksText);root.append(thanks);
 }
 function renderReport(text){
  const root=$("resultBody");
@@ -723,6 +760,10 @@ function renderReport(text){
    delete rest.recommended_name;delete rest.channel_name;delete rest.name_options;delete rest.tagline;delete rest.channel_description;delete rest.description;
    renderValue(root,rest);
    renderChannelNamePicker(root,obj);
+   const thanks=document.createElement("section");thanks.className="result-section";
+   const thanksHeading=document.createElement("h4");thanksHeading.textContent="Thank You";
+   const thanksText=document.createElement("p");thanksText.textContent="Thank you! Your channel identity is ready and saved. Continue to Step 3: Logo & Banner to create your channel visuals.";
+   thanks.append(thanksHeading,thanksText);root.append(thanks);
   }else if(active&&active.mode==="new"&&step===3){
     if(active.fields.firstVideoPlanReady)renderFirstVideoScriptReport(root,obj);
     else renderFirstVideoTitleSuggestions(root,obj);
@@ -737,12 +778,12 @@ function renderReport(text){
 
 function firstVideoTitlesPrompt(){
  const f=active.fields;
- const context="Channel name: "+(f.channelName||f.brandName||"not set")+". Niche: "+(f.chosenNiche||"not set")+". Audience: "+(f.audience||"not set")+". Main language: "+(f.language||"English")+". Video style: "+(f.videoStyle||"not set")+". Channel description: "+(f.channelDescription||"not set")+". Brand context: "+String(active.reports[1]||"").slice(0,450);
+ const context="Channel name: "+(f.channelName||f.brandName||"not set")+". Niche: "+(f.chosenNiche||"not set")+". Audience: "+(f.audience||"not set")+". Main language: "+(f.language||"English")+". Production type: "+(f.videoStyle||"not set")+". Video length: "+(f.videoLength||"not set")+". Channel description: "+(f.channelDescription||"not set")+". Brand context: "+String(active.reports[1]||"").slice(0,450);
  return ("You are an expert YouTube title strategist. Create exactly 5 distinct, accurate, engaging title options for this channel's FIRST video. Recommend titles only: do NOT write a script, outline, description, topic picker, or video plan yet. Titles must match the selected niche and audience, make a clear promise, sound natural, avoid misleading clickbait, and ideally be 45–70 characters. Return ONLY one valid JSON object with keys: strongest_title (exactly one of the titles), title_options (array of exactly 5 objects, each with title and angle). No extra keys or markdown. "+context).slice(0,3900);
 }
 function firstVideoScriptPrompt(selectedTitle){
  const f=active.fields,duration=f.videoLength||"6–8 minutes",style=f.videoStyle||"Talking to camera",language=f.language||"English",audience=f.audience||"the channel's target audience",niche=f.chosenNiche||"the selected channel niche",context=String(active.reports[1]||"").slice(0,500);
- return ("Create the first-video launch blueprint and write the COMPLETE, ready-to-record YouTube video script. The user's exact selected video title is: "+selectedTitle+". Use this exact title without rewriting it. Do not suggest a different title and do not ask the user to choose a topic. Infer the video's topic and angle directly from this title and the channel context. Return ONLY valid JSON with keys: selected_title, video_topic, target_duration, opening_hook, audience_promise, full_script (array of sections; each section must include title, time_range, visual_direction and spoken_script containing the actual complete words to say), recording_guide (array), editing_checklist (array), thumbnail_direction, video_description, pinned_comment, next_video_ideas (array of objects with topic and suggested_title). The script must be complete from opening to closing, not a summary, outline, sample, or placeholders. Include a natural introduction, clearly explained main points with examples, smooth transitions, and a proper ending/subscribe call-to-action. Match this duration: "+duration+". Production style: "+style+". Write the spoken script in this channel language: "+language+". Make it easy for a beginner to record. For a 3–5 minute video aim for roughly 400–600 spoken words; for 6–8 minutes roughly 800–1,050 words; for 8–12 minutes roughly 1,100–1,500 words; for 12–18 minutes roughly 1,600–2,200 words; for Shorts under 60 seconds write about 100–140 words. Channel name: "+(f.channelName||f.brandName||"not set")+". Niche: "+niche+". Audience: "+audience+". Channel description: "+(f.channelDescription||"not set")+". Brand identity context: "+context).slice(0,3900);
+ return ("Create the first-video launch blueprint and write the COMPLETE, ready-to-record YouTube video script. The user's exact selected video title is: "+selectedTitle+". Use this exact title without rewriting it. Do not suggest a different title and do not ask the user to choose a topic. Infer the video's topic and angle directly from this title and the channel context. Return ONLY valid JSON with keys: selected_title, video_topic, target_duration, opening_hook, audience_promise, full_script (array of sections; each section must include title, time_range, visual_direction and spoken_script containing the actual complete words to say), script_summary (a clear, useful 2–4 sentence summary of the completed script, written for the creator), recording_guide (array), editing_checklist (array), thumbnail_direction, video_description, pinned_comment, next_video_ideas (array of objects with topic and suggested_title). The script must be complete from opening to closing, not a summary, outline, sample, or placeholders. Include a natural introduction, clearly explained main points with examples, smooth transitions, and a proper ending/subscribe call-to-action. Match this duration: "+duration+". Production style: "+style+". Write the spoken script in this channel language: "+language+". Make it easy for a beginner to record. For a 3–5 minute video aim for roughly 400–600 spoken words; for 6–8 minutes roughly 800–1,050 words; for 8–12 minutes roughly 1,100–1,500 words; for 12–18 minutes roughly 1,600–2,200 words; for Shorts under 60 seconds write about 100–140 words. Channel name: "+(f.channelName||f.brandName||"not set")+". Niche: "+niche+". Audience: "+audience+". Channel description: "+(f.channelDescription||"not set")+". Brand identity context: "+context).slice(0,3900);
 }
 function regenerateFirstVideoTitles(){
  if(busy)return;
@@ -835,14 +876,14 @@ async function generate(){
   if(active.mode!=="new"&&step===2&&obj){const list=obj.thumbnail_concepts||obj.title_options||[];if(list[0]&&list[0].image_prompt)active.fields.thumbnailPrompt=String(list[0].image_prompt)}
   save();drawWorkspace();
   const message=firstVideoStage
-   ?(f.firstVideoPlanReady?"Complete script generated for your exact selected title. Review the script and production guide below.":"Five title ideas are ready. Choose one from Your Selected Title or paste your own title to continue.")
+   ?(f.firstVideoPlanReady?"Your complete script, script summary and production guide are ready. Review them below.":"Five title ideas are ready. Review them, choose one in Your Selected Title or paste your own, then press Continue.")
    :active.mode==="new"&&step===1
     ?"Brand Identity saved. Your channel name, tagline and description are now available in Channel Details."
     :"Your AI report is ready. Review the recommendations and continue when ready.";
   setStatus(message,false);
   if(active.mode==="new"&&step===1&&$("channelDetailsPanel")&&!$("channelDetailsPanel").hidden)renderChannelDetails();
  }catch(e){setStatus(e.message||"AI request failed. Please try again.",true)}
- finally{busy=false;if(active&&active.mode==="new"&&step===1)syncIdentityContinue();if(active&&active.mode==="new"&&step===3){const ready=!!(active.fields.firstVideoTitlesReady&&Array.isArray(active.fields.firstVideoTitleOptions)&&active.fields.firstVideoTitleOptions.length);const titleSelect=$("field-firstVideoSelectedTitle"),customTitle=$("field-firstVideoCustomTitle");if(titleSelect)titleSelect.disabled=!ready;if(customTitle)customTitle.disabled=!ready;buildButtons()}}
+ finally{busy=false;if(active&&active.mode==="new"&&step===1)syncIdentityContinue();if(active&&active.mode==="new"&&step===3){const ready=!!(active.fields.firstVideoTitlesReady&&Array.isArray(active.fields.firstVideoTitleOptions)&&active.fields.firstVideoTitleOptions.length);const titleSelect=$("field-firstVideoSelectedTitle"),customTitle=$("field-firstVideoCustomTitle"),continueButton=$("firstVideoContinue");if(titleSelect)titleSelect.disabled=!ready;if(customTitle)customTitle.disabled=!ready;if(continueButton)continueButton.disabled=busy||!firstVideoSelectedTitle();buildButtons()}}
 }
 
 async function prepareBrandPrompts(){
