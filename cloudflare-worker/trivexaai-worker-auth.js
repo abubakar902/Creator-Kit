@@ -446,21 +446,24 @@ async function accountAction(body, env, user, reply) {
         const periodDays=[1,7,30].includes(requestedDays)?requestedDays:1;
         const since=now-periodDays*86400;
         const eventsCte=`WITH events AS (
-          SELECT uid,action,1 AS successful,0 AS rejected,created_at
+          SELECT uid,action,1 AS successful,0 AS rejected,0 AS rate_limited,created_at
           FROM user_activity WHERE created_at>=?
           UNION ALL
-          SELECT uid,action,0 AS successful,1 AS rejected,created_at
+          SELECT uid,action,0 AS successful,1 AS rejected,
+            CASE WHEN status_code=429 THEN 1 ELSE 0 END AS rate_limited,created_at
           FROM tool_usage_rejections WHERE created_at>=?
         ) `;
         const [summary,tools,users,tracking] = await Promise.all([
           env.TRIVEXA_DB.prepare(eventsCte+`SELECT COUNT(*) AS total,
             COALESCE(SUM(successful),0) AS successful,
             COALESCE(SUM(rejected),0) AS rejected,
+            COALESCE(SUM(rate_limited),0) AS rate_limited,
             COUNT(DISTINCT uid) AS active_users
             FROM events`).bind(since,since).first(),
           env.TRIVEXA_DB.prepare(eventsCte+`SELECT action,
             COALESCE(SUM(successful),0) AS successful,
             COALESCE(SUM(rejected),0) AS rejected,
+            COALESCE(SUM(rate_limited),0) AS rate_limited,
             COUNT(*) AS total,COUNT(DISTINCT uid) AS users
             FROM events GROUP BY action ORDER BY total DESC,action ASC LIMIT 20`).bind(since,since).all(),
           env.TRIVEXA_DB.prepare(eventsCte+`SELECT e.uid,
@@ -468,9 +471,10 @@ async function accountAction(body, env, user, reply) {
             COALESCE(MAX(u.email),'') AS email,
             COALESCE(SUM(e.successful),0) AS successful,
             COALESCE(SUM(e.rejected),0) AS rejected,
+            COALESCE(SUM(e.rate_limited),0) AS rate_limited,
             COUNT(*) AS total
             FROM events e LEFT JOIN users u ON u.uid=e.uid
-            GROUP BY e.uid ORDER BY total DESC,e.uid ASC LIMIT 20`).bind(since,since).all(),
+            GROUP BY e.uid ORDER BY rate_limited DESC,total DESC,e.uid ASC LIMIT 20`).bind(since,since).all(),
           env.TRIVEXA_DB.prepare("SELECT MIN(created_at) AS first_rejection FROM tool_usage_rejections").first()
         ]);
         return reply({
@@ -480,6 +484,7 @@ async function accountAction(body, env, user, reply) {
             total:Number(summary?.total||0),
             successful:Number(summary?.successful||0),
             rejected:Number(summary?.rejected||0),
+            rateLimited:Number(summary?.rate_limited||0),
             activeUsers:Number(summary?.active_users||0)
           },
           tools:tools.results||[],
