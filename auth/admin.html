@@ -105,7 +105,7 @@
   .feedback-message{white-space:pre-wrap;overflow-wrap:anywhere;padding:12px;border-radius:10px;background:rgba(5,7,22,.5);border:1px solid rgba(141,119,210,.2);font-size:12px}
   .feedback-controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:12px}
   .feedback-controls select{min-height:36px;padding:7px 10px;border:1px solid #51467e;border-radius:9px;background:#0d112d;color:#fff}
-  .feedback-empty{padding:28px 14px;text-align:center;border:1px dashed rgba(141,119,210,.4);border-radius:13px;color:var(--muted);font-size:12px}
+  .feedback-empty{padding:28px 14px;text-align:center;border:1px dashed rgba(141,119,210,.4);border-radius:13px;color:var(--muted);font-size:12px}\n  .support-layout{display:grid;grid-template-columns:minmax(220px,.7fr) minmax(0,1.3fr);gap:12px;margin-top:12px}.support-list{display:grid;gap:8px;max-height:520px;overflow:auto}.support-item{width:100%;text-align:left;padding:11px;border:1px solid rgba(141,119,210,.3);border-radius:11px;background:#10112b;color:#fff;cursor:pointer}.support-item.active{border-color:#a78bfa;background:#21183d}.support-item strong{display:block;font-size:12px}.support-item small{display:block;color:var(--muted);font-size:10px;margin-top:4px}.support-thread{border:1px solid rgba(141,119,210,.25);border-radius:12px;padding:12px;min-width:0}.support-messages{display:grid;gap:9px;max-height:360px;overflow:auto;margin:12px 0}.support-message{padding:10px;border:1px solid rgba(141,119,210,.25);border-radius:10px;background:#10112b;white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px}.support-message.admin{background:#251b43}.support-message small{display:block;color:var(--muted);font-size:9px;margin-top:5px}.support-thread textarea{width:100%;min-height:85px;background:#0d1028;color:#fff;border:1px solid #51467e;border-radius:9px;padding:10px;font:inherit;font-size:12px}.support-controls{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0}.support-controls select{min-height:36px;padding:7px 10px;border:1px solid #51467e;border-radius:9px;background:#0d112d;color:#fff}\n  @media(max-width:760px){.support-layout{grid-template-columns:1fr}}
   @media(prefers-reduced-motion:reduce){button,.btn{transition:none}}
 
   </style>
@@ -151,7 +151,7 @@
       <p id="status" role="status" aria-live="polite"></p>
     </section>
 
-    <section class="panel" id="feedbackPanel">
+    <section class="panel" id="supportPanel"><div class="row"><div><h2>Tasks to Admin</h2><p class="muted" style="margin:6px 0 0;font-size:12px">Private user conversations. Read history, reply and manage status.</p></div><button id="refreshSupport" type="button">↻ Refresh tasks</button></div><p id="supportStatus" role="status" aria-live="polite" class="muted" style="font-size:12px;margin:12px 0">Loading support requests…</p><div class="support-layout"><div id="supportTasks" class="support-list"></div><div class="support-thread"><div id="supportThreadEmpty" class="feedback-empty">Select a task to view its conversation.</div><div id="supportThread" hidden><h3 id="supportSubject" style="margin:0 0 4px;font-size:15px"></h3><div id="supportMeta" class="feedback-meta"></div><div class="support-controls"><label for="supportTaskStatus">Status</label><select id="supportTaskStatus"><option value="open">Open</option><option value="in_progress">In Progress</option><option value="waiting_for_user">Waiting for User</option><option value="resolved">Resolved</option><option value="closed">Closed</option></select><button id="saveSupportStatus" type="button">Save status</button></div><div id="supportMessages" class="support-messages"></div><form id="supportReplyForm"><label for="supportReplyText" style="display:block;margin:8px 0;font-size:11px">Reply to user</label><textarea id="supportReplyText" minlength="2" maxlength="2000" required placeholder="Write a clear and respectful response…"></textarea><button id="sendSupportReply" class="primary" type="submit" style="margin-top:9px">Send Reply ↗</button></form></div></div></div></section>\n    <section class="panel" id="feedbackPanel">
       <div class="row">
         <div><h2>Bug Reports &amp; Feedback</h2><p class="muted" style="margin:6px 0 0;font-size:12px">Review user reports, check details and update their status.</p></div>
         <button id="refreshFeedback" type="button">↻ Refresh reports</button>
@@ -223,7 +223,7 @@
         $("adminGate").hidden=true;
         $("adminApp").hidden=false;
         $("status").textContent="Admin verified. Loading accounts…";
-        await refresh();
+        await refresh();\n        await Promise.allSettled([loadFeedback(),loadSupportTasks()]);
       }catch(error){
         showGate("Admin verification failed","Dashboard remains locked. "+(error.message||"Could not verify administrator access.")+" Please retry after checking the connection.");
       }finally{
@@ -335,23 +335,10 @@
           const card=document.createElement("article");card.className="feedback-card";
           const head=document.createElement("div");head.className="feedback-head";
           const info=document.createElement("div");
-          const id=document.createElement("div");id.className="feedback-id";id.textContent=report.id||"Report";
           const date=document.createElement("div");date.className="feedback-meta";
           const timestamp=Number(report.created_at||0)*1000;date.textContent=timestamp?new Date(timestamp).toLocaleString():"Date unavailable";
-          info.append(id,date);
-          const controls=document.createElement("div");controls.className="feedback-controls";
-          const select=document.createElement("select");
-          for(const [value,label] of [["open","Open"],["in_progress","In progress"],["resolved","Resolved"],["closed","Closed"]]){
-            const option=document.createElement("option");option.value=value;option.textContent=label;select.append(option);
-          }
-          select.value=report.status||"open";
-          const save=document.createElement("button");save.className="primary";save.type="button";save.textContent="Save status";
-          save.addEventListener("click",async()=>{
-            save.disabled=true;statusBox.textContent="Saving status for "+(report.id||"report")+"…";
-            try{await req({action:"admin_update_feedback_status",reportId:report.id,status:select.value});statusBox.textContent="Updated "+report.id+".";await loadFeedback();}
-            catch(error){statusBox.textContent=error.message||"Could not update report status.";save.disabled=false;}
-          });
-          controls.append(select,save);head.append(info,controls);card.append(head);
+          const type=document.createElement("div");type.className="feedback-id";type.textContent=report.feedback_type||"Feedback";
+          info.append(type,date);head.append(info);card.append(head);
           const tags=document.createElement("div");tags.className="feedback-tags";
           for(const label of [report.feedback_type,"Rating: "+(report.rating??"—")+"/5",report.tool?"Tool: "+report.tool:"",report.issue_type||""]){
             if(!label)continue;const tag=document.createElement("span");tag.className="feedback-tag";tag.textContent=label;tags.append(tag);
@@ -365,6 +352,14 @@
         list.replaceChildren();statusBox.textContent=(error.message||"Could not load reports.")+" — use Refresh reports to try again.";
       }finally{button.disabled=false;}
     }
+    let selectedSupportTask="";
+    const supportLabels={open:"Open",in_progress:"In Progress",waiting_for_user:"Waiting for User",resolved:"Resolved",closed:"Closed"};
+    const supportDate=value=>value?new Date(Number(value)*1000).toLocaleString():"Date unavailable";
+    async function loadSupportTasks(){const list=$("supportTasks"),status=$("supportStatus"),button=$("refreshSupport");button.disabled=true;status.textContent="Loading support requests…";try{const data=await req({action:"admin_list_support_tasks"},{safeRead:true});list.replaceChildren();const tasks=Array.isArray(data.tasks)?data.tasks:[];if(!tasks.length){const e=document.createElement("div");e.className="feedback-empty";e.textContent="No Task to Admin conversations yet.";list.append(e)}tasks.forEach(task=>{const item=document.createElement("button");item.type="button";item.className="support-item"+(task.id===selectedSupportTask?" active":"");const title=document.createElement("strong");title.textContent=task.subject||"Support request";const meta=document.createElement("small");meta.textContent=(task.display_name||task.email||"User")+" · "+task.id+" · "+supportDate(task.updated_at);const state=document.createElement("small");state.textContent="Status: "+(supportLabels[task.status]||task.status);item.append(title,meta,state);item.addEventListener("click",()=>openSupportTask(task.id));list.append(item)});status.textContent="Loaded "+tasks.length+" support request(s)."}catch(e){status.textContent=e.message||"Could not load support requests."}finally{button.disabled=false}}
+    async function openSupportTask(id){selectedSupportTask=id;try{const data=await req({action:"admin_get_support_thread",taskId:id},{safeRead:true});$("supportThreadEmpty").hidden=true;$("supportThread").hidden=false;$("supportSubject").textContent=data.task.subject;$("supportMeta").textContent=data.task.id+" · Created "+supportDate(data.task.created_at);$("supportTaskStatus").value=data.task.status;$("supportReplyForm").hidden=data.task.status==="closed";const box=$("supportMessages");box.replaceChildren();(data.messages||[]).forEach(m=>{const b=document.createElement("div");b.className="support-message"+(m.sender_role==="admin"?" admin":"");b.textContent=m.message;const meta=document.createElement("small");meta.textContent=(m.sender_role==="admin"?"Admin":"User")+" · "+supportDate(m.created_at);b.append(meta);box.append(b)});box.scrollTop=box.scrollHeight;await loadSupportTasks()}catch(e){$("supportStatus").textContent=e.message||"Could not open this conversation."}}
+    $("supportReplyForm").addEventListener("submit",async e=>{e.preventDefault();if(!selectedSupportTask)return;const b=$("sendSupportReply");b.disabled=true;try{await req({action:"admin_support_reply",taskId:selectedSupportTask,message:$("supportReplyText").value});$("supportReplyText").value="";$("supportStatus").textContent="Reply sent.";await openSupportTask(selectedSupportTask)}catch(e){$("supportStatus").textContent=e.message||"Could not send reply."}finally{b.disabled=false}});
+    $("saveSupportStatus").addEventListener("click",async()=>{if(!selectedSupportTask)return;const b=$("saveSupportStatus");b.disabled=true;try{await req({action:"admin_update_support_status",taskId:selectedSupportTask,status:$("supportTaskStatus").value});$("supportStatus").textContent="Status updated.";await openSupportTask(selectedSupportTask)}catch(e){$("supportStatus").textContent=e.message||"Could not update status."}finally{b.disabled=false}});
+    $("refreshSupport").addEventListener("click",loadSupportTasks);
     $("refreshFeedback").addEventListener("click",loadFeedback);
     $("refresh").addEventListener("click",()=>adminUid?refresh():load());
     load();
