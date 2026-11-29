@@ -34,7 +34,7 @@
     </section>
     <section class="card">
       <form id="feedbackForm">
-        <div class="field">
+        <div class="field" id="ratingField">
           <span class="field-title">Your overall rating <span class="required">*</span></span>
           <div class="stars" role="radiogroup" aria-label="Choose a rating from one to five stars">
             <button class="star" type="button" data-rating="1" aria-label="1 star" aria-checked="false" role="radio">★</button>
@@ -140,6 +140,7 @@
     function updateFeedbackFields(){
       const bug=isBugReport();
       const improvement=typeSelect.value==="Feature improvement";
+      document.getElementById("ratingField").hidden=bug;
       toolField.hidden=!(bug||improvement);
       issueField.hidden=!bug;
       toolSelect.required=bug;
@@ -180,7 +181,7 @@
     form.addEventListener("submit",async event=>{
       event.preventDefault();
       statusBox.className="status";
-      if(!selectedRating){showStatus("Please choose a star rating first.","error");return;}
+      if(!isBugReport()&&!selectedRating){showStatus("Please choose a star rating first.","error");return;}
       if(!form.reportValidity())return;
       currentReportId="";
       const reportMessage=buildReportMessage();
@@ -190,7 +191,7 @@
       const selectedTool=toolSelect.value?toolSelect.selectedOptions[0].textContent:"";
       const pageInfo=[selectedTool,location.href,document.referrer].filter(Boolean).join(" | ").slice(0,500);
       const payload={
-        rating:selectedRating,
+        rating:selectedRating||0,
         type:typeSelect.value,
         tool:toolSelect.value,
         issueType:issueSelect.value,
