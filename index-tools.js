@@ -543,6 +543,7 @@
         hideAllToolWorkspaces();
         document.querySelectorAll(".tool[data-tool], .website-guide-nav-trigger[data-tool]").forEach(item => item.classList.remove("active"));
         selectedTool = null;
+        window.dispatchEvent(new CustomEvent("trivexaai-activity-tool-change"));
       });
     });
 
@@ -555,6 +556,7 @@
           document.querySelectorAll(".tool[data-tool], .website-guide-nav-trigger[data-tool]").forEach(item => item.classList.remove("active"));
           selectedTool = null;
           hideAllToolWorkspaces();
+          window.dispatchEvent(new CustomEvent("trivexaai-activity-tool-change"));
           return;
         }
 
@@ -567,6 +569,7 @@
         });
         selectedTool = null;
         hideAllToolWorkspaces();
+        window.dispatchEvent(new CustomEvent("trivexaai-activity-tool-change"));
 
         if (toolName === "logo") {
           logoWorkspace.style.display = "block";
