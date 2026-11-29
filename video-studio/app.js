@@ -1,0 +1,167 @@
+import {authReady,auth,getAccountProfile} from "../auth/auth-client.js";
+const $=id=>document.getElementById(id);
+const storageKey="trivexaai_video_studio_projects_v1";
+let selectedRatio="16:9",projects=[];
+function toast(message){const el=$("toast");el.textContent=message;el.classList.add("show");clearTimeout(window.__studioToast);window.__studioToast=setTimeout(()=>el.classList.remove("show"),3800);}
+function readProjects(){try{const data=JSON.parse(localStorage.getItem(storageKey)||"[]");return Array.isArray(data)?data:[]}catch{return[]}}
+let pendingDeleteProjectId=null,deleteReturnFocus=null,deletePreviousOverflow="";
+function openStudioDatabase(){
+ return new Promise((resolve,reject)=>{
+  const request=indexedDB.open("trivexaai-video-studio",1);
+  request.onupgradeneeded=()=>{
+   const database=request.result;
+   if(!database.objectStoreNames.contains("projects"))database.createObjectStore("projects",{keyPath:"id"});
+   if(!database.objectStoreNames.contains("assets"))database.createObjectStore("assets",{keyPath:"id"});
+  };
+  request.onsuccess=()=>resolve(request.result);
+  request.onerror=()=>reject(request.error||new Error("Could not open project storage."));
+  request.onblocked=()=>reject(new Error("Project storage is busy. Please close other Video Studio tabs and try again."));
+ });
+}
+async function deleteProjectData(projectId){
+ const database=await openStudioDatabase();
+ try{
+  await new Promise((resolve,reject)=>{
+   let transaction;
+   try{
+    transaction=database.transaction(["projects","assets"],"readwrite");
+    const projectStore=transaction.objectStore("projects");
+    const assetStore=transaction.objectStore("assets");
+    projectStore.delete(projectId);
+    const request=assetStore.getAll();
+    request.onsuccess=()=>{
+     for(const asset of request.result||[]){
+      if(asset.projectId===projectId)assetStore.delete(asset.id);
+     }
+    };
+    request.onerror=()=>reject(request.error||new Error("Could not read project media."));
+    transaction.oncomplete=()=>resolve();
+    transaction.onerror=()=>reject(transaction.error||new Error("Project deletion failed."));
+    transaction.onabort=()=>reject(transaction.error||new Error("Project deletion was cancelled."));
+   }catch(error){reject(error);}
+  });
+ }finally{database.close();}
+}
+function closeProjectDeleteModal(){
+ const modal=$("projectDeleteModal");
+ if(modal)modal.hidden=true;
+ document.body.style.overflow=deletePreviousOverflow;
+ pendingDeleteProjectId=null;
+ const target=deleteReturnFocus;
+ deleteReturnFocus=null;
+ if(target&&target.isConnected)target.focus();
+}
+function askDeleteProject(projectId,sourceButton){
+ const item=readProjects().find(p=>p.id===projectId);
+ if(!item)return;
+ pendingDeleteProjectId=projectId;
+ deleteReturnFocus=sourceButton||null;
+ deletePreviousOverflow=document.body.style.overflow;
+ $("projectDeleteName").textContent=item.name||"Untitled project";
+ $("projectDeleteModal").hidden=false;
+ document.body.style.overflow="hidden";
+ $("cancelDeleteProject").focus();
+}
+async function confirmProjectDeletion(){
+ const projectId=pendingDeleteProjectId;
+ if(!projectId)return;
+ const button=$("confirmDeleteProject");
+ const originalLabel=button.textContent;
+ const previousProjects=readProjects();
+ const remaining=previousProjects.filter(p=>p.id!==projectId);
+ button.disabled=true;button.textContent="Deleting…";
+ let listUpdated=false;
+ try{
+  localStorage.setItem(storageKey,JSON.stringify(remaining));
+  listUpdated=true;
+  await deleteProjectData(projectId);
+  pendingDeleteProjectId=null;
+  const target=deleteReturnFocus;deleteReturnFocus=null;
+  $("projectDeleteModal").hidden=true;
+  document.body.style.overflow=deletePreviousOverflow;
+  projects=remaining;renderProjects();
+  toast("Project and its saved media were deleted from this device.");
+  const focusTarget=$("projectList").querySelector("[data-open]")||$("createProject");
+  if(target&&target.isConnected)target.focus();else focusTarget?.focus();
+ }catch(error){
+  if(listUpdated){try{localStorage.setItem(storageKey,JSON.stringify(previousProjects));}catch(rollbackError){}}
+  toast("Could not delete this project. Your saved project has been kept. "+(error?.message||"Please try again."));
+ }finally{
+  button.disabled=false;button.textContent=originalLabel;
+ }
+}
+function openProjectEditor(projectId){
+ const screen=$("editorLaunchLoading");
+ const message=$("editorLaunchMessage");
+ if(screen){
+  if(message)message.textContent="Opening your project and preparing the editor…";
+  screen.hidden=false;
+  screen.style.display="grid";
+  document.body.style.overflow="hidden";
+ }
+ const destination="editor.html?id="+encodeURIComponent(projectId)+"&v=20261120-loader4";
+ requestAnimationFrame(()=>requestAnimationFrame(()=>setTimeout(()=>{location.assign(destination);},650)));
+}
+function renderProjects(){
+ projects=readProjects();const list=$("projectList");
+ if(!projects.length){list.innerHTML='<div class="empty">No projects yet. Create your first video project above.</div>';return;}
+ list.innerHTML=projects.slice().reverse().map(p=>{
+  const id=escapeHtml(p.id),name=escapeHtml(p.name||"Untitled project");
+  const details=escapeHtml(p.ratioLabel||"")+' · '+escapeHtml(p.resolutionLabel||"")+' · '+escapeHtml(String(p.fps||30))+' FPS';
+  return '<div class="project-item" role="listitem"><div><strong>'+name+'</strong><small>'+details+'</small></div><div class="project-item-actions"><button type="button" data-open="'+id+'">Open Editor</button><button type="button" class="project-delete-button" data-delete="'+id+'" aria-label="Delete project '+name+'">Delete</button></div></div>';
+ }).join("");
+ list.querySelectorAll("[data-open]").forEach(button=>button.addEventListener("click",()=>{
+  const item=projects.find(p=>p.id===button.dataset.open);if(item)openProjectEditor(item.id);
+ }));
+ list.querySelectorAll("[data-delete]").forEach(button=>button.addEventListener("click",()=>askDeleteProject(button.dataset.delete,button)));
+}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function setRatio(r){selectedRatio=r;document.querySelectorAll(".ratio").forEach(b=>{const on=b.dataset.ratio===r;b.classList.toggle("selected",on);b.setAttribute("aria-pressed",String(on));});$("customFields").classList.toggle("show",r==="custom");const size={"9:16":"1080x1920","4:5":"1080x1350","1:1":"1080x1080","16:9":"1920x1080"}[r];if(size){let option=[...$("resolution").options].find(o=>o.value===size);if(!option){option=document.createElement("option");option.value=size;option.textContent=size.replace("x"," × ")+" (Aspect preset)";$("resolution").append(option);}$("resolution").value=size;}}
+document.querySelectorAll(".ratio").forEach(b=>b.addEventListener("click",()=>setRatio(b.dataset.ratio)));
+const presets={youtube:{ratio:"16:9",resolution:"1920x1080",fps:"30"},shorts:{ratio:"9:16",resolution:"1080x1920",fps:"30"},square:{ratio:"1:1",resolution:"1080x1080",fps:"30"},portrait:{ratio:"4:5",resolution:"1080x1350",fps:"30"}};
+function applyPreset(key){const p=presets[key];setRatio(p.ratio);const option=[...$("resolution").options].find(o=>o.value===p.resolution);if(option)$("resolution").value=p.resolution;else{const o=document.createElement("option");o.value=p.resolution;o.textContent=p.resolution.replace("x"," × ")+" (Preset)";$("resolution").append(o);$("resolution").value=p.resolution;}$("fps").value=p.fps;toast("Preset applied. You can adjust any setting.");}
+document.querySelectorAll("[data-preset]").forEach(b=>b.addEventListener("click",()=>applyPreset(b.dataset.preset)));
+$("quickPreset").addEventListener("click",()=>applyPreset("youtube"));
+$("createProject").addEventListener("click",()=>{const name=$("projectName").value.trim();if(!name){toast("Please enter a project name.");$("projectName").focus();return;}let resolution=$("resolution").value;if(selectedRatio==="custom"){const w=Number($("customWidth").value),h=Number($("customHeight").value);if(!Number.isInteger(w)||!Number.isInteger(h)||w<240||h<240||w>3840||h>3840){toast("Custom width and height must be between 240 and 3840 pixels.");return;}resolution=w+"x"+h;}const [w,h]=resolution.split("x").map(Number);const ratioLabel=selectedRatio==="custom"?"Custom ("+w+":"+h+")":selectedRatio;const project={id:crypto.randomUUID?crypto.randomUUID():String(Date.now()),name,ratio:selectedRatio,ratioLabel,resolution,resolutionLabel:w+" × "+h,fps:Number($("fps").value),createdAt:new Date().toISOString(),updatedAt:new Date().toISOString()};projects=readProjects();projects.push(project);try{localStorage.setItem(storageKey,JSON.stringify(projects));renderProjects();openProjectEditor(project.id);}catch(e){toast("Could not save this project in your browser. Check available storage.");}});
+$("cancelDeleteProject").addEventListener("click",closeProjectDeleteModal);
+$("confirmDeleteProject").addEventListener("click",confirmProjectDeletion);
+$("projectDeleteModal").addEventListener("click",event=>{if(event.target===$("projectDeleteModal"))closeProjectDeleteModal();});
+window.addEventListener("keydown",event=>{if(event.key==="Escape"&&!$("projectDeleteModal").hidden&&!$("confirmDeleteProject").disabled){event.preventDefault();closeProjectDeleteModal();}});
+function setStudioStartupMessage(message){if(typeof window.__setStudioStartupMessage==="function")window.__setStudioStartupMessage(message);}
+function hideStudioStartupLoading(){if(typeof window.__hideStudioStartupLoading==="function")window.__hideStudioStartupLoading();}
+async function start(){
+ try{
+  setStudioStartupMessage("Checking your TrivexaAI account…");
+  await authReady;
+  if(!auth?.currentUser){const next=location.href;location.replace("../auth/login.html?next="+encodeURIComponent(next));return;}
+  setStudioStartupMessage("Verifying Video Studio access…");
+  const profile=await getAccountProfile();
+  if(!profile?.access?.videoStudio){
+   $("locked").hidden=false;
+   hideStudioStartupLoading();
+   return;
+  }
+  setStudioStartupMessage("Preparing your projects and creative workspace…");
+  renderProjects();
+  $("app").hidden=false;
+  hideStudioStartupLoading();
+  const aiDeleteProjectId=new URLSearchParams(location.search).get("aiDeleteProject");
+  if(aiDeleteProjectId){
+   const target=readProjects().find(item=>item.id===aiDeleteProjectId);
+   try{history.replaceState(null,"",location.pathname+location.hash);}catch(error){}
+   if(target)requestAnimationFrame(()=>askDeleteProject(aiDeleteProjectId,null));
+   else toast("The project requested by AI is no longer available. Nothing was deleted.");
+  }
+ }catch(e){
+  if(e.status===401){location.replace("../auth/login.html?next="+encodeURIComponent(location.href));return;}
+  if(e.status===403||e.code==="ADVANCED_ACCESS_REQUIRED"||e.code==="VIDEO_STUDIO_ACCESS_REQUIRED"){
+   $("locked").hidden=false;
+   hideStudioStartupLoading();
+   return;
+  }
+  $("locked").hidden=false;
+  $("locked").querySelector("p").textContent="We could not verify your Video Studio access. Please refresh the page or contact support. ("+e.message+")";
+  hideStudioStartupLoading();
+ }
+}
+start();
