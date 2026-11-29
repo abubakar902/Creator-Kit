@@ -254,7 +254,7 @@
       <div class="live-stats" aria-live="polite">
         <div class="live-stat"><strong class="live-stat-value" id="usageTotal">—</strong><span class="live-stat-label">Total tool actions</span></div>
         <div class="live-stat"><strong class="live-stat-value usage-success" id="usageSuccessful">—</strong><span class="live-stat-label">Successful</span></div>
-        <div class="live-stat"><strong class="live-stat-value usage-rejected" id="usageRejected">—</strong><span class="live-stat-label">Rejected requests</span></div>
+        <div class="live-stat"><strong class="live-stat-value usage-rejected" id="usageRejected">—</strong><span class="live-stat-label">Failed / rejected requests</span></div>
         <div class="live-stat"><strong class="live-stat-value" id="usageActiveUsers">—</strong><span class="live-stat-label">Active users</span></div>
       </div>
       <div class="usage-grid">
@@ -278,7 +278,7 @@
         </div>
       </div>
       <p id="usageInsightsStatus" role="status" aria-live="polite">Usage data will appear after the Worker update is deployed.</p>
-      <p id="usageInsightsNote">Successful actions include the existing activity history. Rejected-request tracking starts after the updated Worker is deployed. Only tool/action IDs, account IDs, status codes and timestamps are counted — prompts, generated content and uploaded files are not stored.</p>
+      <p id="usageInsightsNote">Successful actions include the existing activity history. Rejected-request tracking starts after the updated Worker is deployed and covers authenticated tool requests the Worker refuses or cannot complete. Only tool/action IDs, account IDs, status codes and timestamps are counted — prompts, generated content and uploaded files are not stored.</p>
     </section>
 
     <section class="panel">
