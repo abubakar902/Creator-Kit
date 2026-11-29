@@ -268,28 +268,8 @@ async function accountAction(body, env, user, reply) {
         created_at INTEGER NOT NULL,
         updated_at INTEGER NOT NULL
       )`).run();
-      const rows=await env.TRIVEXA_DB.prepare("SELECT id,rating,feedback_type,tool,issue_type,message,page,status,created_at,updated_at FROM feedback_submissions ORDER BY created_at DESC LIMIT 200").all();
+      const rows=await env.TRIVEXA_DB.prepare("SELECT id,rating,feedback_type,tool,issue_type,message,page,created_at,updated_at FROM feedback_submissions ORDER BY created_at DESC LIMIT 200").all();
       return reply({reports:rows.results||[]});
-    }
-    if (a==="admin_update_feedback_status") {
-      const id=String(body.reportId||"").trim();
-      const status=String(body.status||"").trim();
-      if(!/^TXAI-[A-F0-9]{12}$/.test(id)||!["open","in_progress","resolved","closed"].includes(status))return reply({error:"Choose a valid report and status."},400);
-      await env.TRIVEXA_DB.prepare(`CREATE TABLE IF NOT EXISTS feedback_submissions (
-        id TEXT PRIMARY KEY NOT NULL,
-        rating INTEGER NOT NULL,
-        feedback_type TEXT NOT NULL,
-        tool TEXT NOT NULL DEFAULT '',
-        issue_type TEXT NOT NULL DEFAULT '',
-        message TEXT NOT NULL,
-        page TEXT NOT NULL DEFAULT '',
-        status TEXT NOT NULL DEFAULT 'open',
-        created_at INTEGER NOT NULL,
-        updated_at INTEGER NOT NULL
-      )`).run();
-      const result=await env.TRIVEXA_DB.prepare("UPDATE feedback_submissions SET status=?,updated_at=? WHERE id=?").bind(status,now,id).run();
-      if(!result.meta||result.meta.changes!==1)return reply({error:"Report not found."},404);
-      return reply({success:true});
     }
     if (a==="admin_list_support_tasks" || a==="admin_get_support_thread" || a==="admin_support_reply" || a==="admin_update_support_status") {
       await env.TRIVEXA_DB.prepare(`CREATE TABLE IF NOT EXISTS support_tasks (
