@@ -110,7 +110,29 @@
   @media(max-width:760px){.support-layout{grid-template-columns:1fr}}
   @media(prefers-reduced-motion:reduce){button,.btn{transition:none}}
 
-  </style>
+  
+  /* Compact support workspace polish */
+  #supportPanel{padding:clamp(15px,2.4vw,21px);overflow:hidden}
+  #supportPanel>.row{align-items:center}#supportPanel h2{font-size:20px;letter-spacing:-.5px}
+  .support-layout{grid-template-columns:minmax(245px,310px) minmax(0,1fr);gap:14px;align-items:start}
+  .support-list{max-height:430px;overflow:auto;padding:2px 5px 2px 2px;align-content:start;scrollbar-width:thin;scrollbar-color:#7054b4 #11132e}
+  .support-item{min-height:0;padding:12px 13px;border:1px solid rgba(151,132,220,.23);border-radius:13px;background:linear-gradient(145deg,rgba(15,20,48,.96),rgba(20,17,48,.96));box-shadow:inset 0 1px rgba(255,255,255,.035);transition:border-color .18s,background .18s,transform .18s}
+  .support-item:hover{transform:translateY(-1px);border-color:rgba(177,143,255,.7);background:linear-gradient(145deg,#242052,#21183f)}
+  .support-item.active{border-color:#b28aff;background:linear-gradient(120deg,rgba(112,70,190,.34),rgba(33,37,83,.88));box-shadow:0 0 0 1px rgba(174,139,255,.15),0 8px 24px rgba(86,55,160,.16)}
+  .support-item strong{font-size:13px;line-height:1.4}.support-item small{line-height:1.45;overflow-wrap:anywhere}
+  .support-thread{min-height:0;padding:15px;border:1px solid rgba(151,132,220,.28);border-radius:15px;background:radial-gradient(ellipse at 100% 0,rgba(113,76,190,.13),transparent 55%),rgba(10,14,37,.62);box-shadow:inset 0 1px rgba(255,255,255,.035)}
+  .support-thread-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px;padding-bottom:12px;border-bottom:1px solid rgba(151,132,220,.18)}
+  .support-kicker{font-size:9px;font-weight:900;letter-spacing:1.5px;color:#bda5ff}
+  .support-deselect{min-height:32px;padding:6px 10px;border-radius:9px;font-size:10px;background:rgba(45,39,83,.75)}
+  .support-messages{max-height:390px;padding:3px 2px 8px;scrollbar-width:thin;scrollbar-color:#7054b4 #11132e}
+  .support-message{max-width:88%;padding:11px 13px;border-radius:13px;line-height:1.55;background:linear-gradient(145deg,#111632,#171633);border-color:rgba(142,128,207,.2)}
+  .support-message.admin{justify-self:end;background:linear-gradient(135deg,rgba(83,53,137,.65),rgba(36,34,83,.9));border-color:rgba(174,137,255,.35)}
+  .support-controls{padding:10px;border:1px solid rgba(151,132,220,.18);border-radius:12px;background:rgba(8,12,32,.4)}
+  .support-controls select{background:#11132e;border-color:#5a4b8c;border-radius:10px}
+  .support-thread textarea{min-height:78px;resize:vertical;background:#0c112b;border-color:#51477e;border-radius:12px}
+  #supportStatus{padding:8px 10px;border:1px solid rgba(151,132,220,.16);border-radius:10px;background:rgba(9,13,34,.38)}
+  @media(max-width:760px){.support-layout{grid-template-columns:minmax(0,1fr)}.support-list{max-height:250px}.support-thread{padding:12px}.support-message{max-width:96%}}
+</style>
 </head>
 <body>
   <main class="wrap" id="adminGate" aria-live="polite">
@@ -153,7 +175,7 @@
       <p id="status" role="status" aria-live="polite"></p>
     </section>
 
-    <section class="panel" id="supportPanel"><div class="row"><div><h2>Tasks to Admin</h2><p class="muted" style="margin:6px 0 0;font-size:12px">Private user conversations. Read history, reply and manage status.</p></div><button id="refreshSupport" type="button">↻ Refresh tasks</button></div><p id="supportStatus" role="status" aria-live="polite" class="muted" style="font-size:12px;margin:12px 0">Loading support requests…</p><div class="support-layout"><div id="supportTasks" class="support-list"></div><div class="support-thread"><div id="supportThreadEmpty" class="feedback-empty">Select a task to view its conversation.</div><div id="supportThread" hidden><h3 id="supportSubject" style="margin:0 0 4px;font-size:15px"></h3><div id="supportMeta" class="feedback-meta"></div><div class="support-controls"><label for="supportTaskStatus">Status</label><select id="supportTaskStatus"><option value="open">Open</option><option value="in_progress">In Progress</option><option value="waiting_for_user">Waiting for User</option><option value="resolved">Resolved</option><option value="closed">Closed</option></select><button id="saveSupportStatus" type="button">Save status</button></div><div id="supportMessages" class="support-messages"></div><form id="supportReplyForm"><label for="supportReplyText" style="display:block;margin:8px 0;font-size:11px">Reply to user</label><textarea id="supportReplyText" minlength="2" maxlength="2000" required placeholder="Write a clear and respectful response…"></textarea><button id="sendSupportReply" class="primary" type="submit" style="margin-top:9px">Send Reply ↗</button></form></div></div></div></section>
+    <section class="panel" id="supportPanel"><div class="row"><div><h2>Tasks to Admin</h2><p class="muted" style="margin:6px 0 0;font-size:12px">Private user conversations. Read history, reply and manage status.</p></div><button id="refreshSupport" type="button">↻ Refresh tasks</button></div><p id="supportStatus" role="status" aria-live="polite" class="muted" style="font-size:12px;margin:12px 0">Loading support requests…</p><div class="support-layout"><div id="supportTasks" class="support-list"></div><div class="support-thread"><div class="support-thread-toolbar"><div><span class="support-kicker">CONVERSATION</span><h3 id="supportSubject" style="margin:3px 0 4px;font-size:16px"></h3></div><button id="deselectSupport" type="button" class="support-deselect">Deselect ×</button></div><div id="supportThreadEmpty" class="feedback-empty">Choose a conversation to read and reply. Select Deselect to close this panel.</div><div id="supportThread" hidden><div id="supportMeta" class="feedback-meta"></div><div class="support-controls"><label for="supportTaskStatus">Status</label><select id="supportTaskStatus"><option value="open">Open</option><option value="in_progress">In Progress</option><option value="waiting_for_user">Waiting for User</option><option value="resolved">Resolved</option><option value="closed">Closed</option></select><button id="saveSupportStatus" type="button">Save status</button></div><div id="supportMessages" class="support-messages"></div><form id="supportReplyForm"><label for="supportReplyText" style="display:block;margin:8px 0;font-size:11px">Reply to user</label><textarea id="supportReplyText" minlength="2" maxlength="2000" required placeholder="Write a clear and respectful response…"></textarea><button id="sendSupportReply" class="primary" type="submit" style="margin-top:9px">Send Reply ↗</button></form></div></div></div></section>
     <section class="panel" id="feedbackPanel">
       <div class="row">
         <div><h2>Bug Reports &amp; Feedback</h2><p class="muted" style="margin:6px 0 0;font-size:12px">Read submitted bug reports and feedback. Conversations and statuses are managed separately in Tasks to Admin.</p></div>
@@ -363,6 +385,7 @@
     async function openSupportTask(id){selectedSupportTask=id;try{const data=await req({action:"admin_get_support_thread",taskId:id},{safeRead:true});$("supportThreadEmpty").hidden=true;$("supportThread").hidden=false;$("supportSubject").textContent=data.task.subject;$("supportMeta").textContent=data.task.id+" · Created "+supportDate(data.task.created_at);$("supportTaskStatus").value=data.task.status;$("supportReplyForm").hidden=data.task.status==="closed";const box=$("supportMessages");box.replaceChildren();(data.messages||[]).forEach(m=>{const b=document.createElement("div");b.className="support-message"+(m.sender_role==="admin"?" admin":"");b.textContent=m.message;const meta=document.createElement("small");meta.textContent=(m.sender_role==="admin"?"Admin":"User")+" · "+supportDate(m.created_at);b.append(meta);box.append(b)});box.scrollTop=box.scrollHeight;await loadSupportTasks()}catch(e){$("supportStatus").textContent=e.message||"Could not open this conversation."}}
     $("supportReplyForm").addEventListener("submit",async e=>{e.preventDefault();if(!selectedSupportTask)return;const b=$("sendSupportReply");b.disabled=true;try{await req({action:"admin_support_reply",taskId:selectedSupportTask,message:$("supportReplyText").value});$("supportReplyText").value="";$("supportStatus").textContent="Reply sent.";await openSupportTask(selectedSupportTask)}catch(e){$("supportStatus").textContent=e.message||"Could not send reply."}finally{b.disabled=false}});
     $("saveSupportStatus").addEventListener("click",async()=>{if(!selectedSupportTask)return;const b=$("saveSupportStatus");b.disabled=true;try{await req({action:"admin_update_support_status",taskId:selectedSupportTask,status:$("supportTaskStatus").value});$("supportStatus").textContent="Status updated.";await openSupportTask(selectedSupportTask)}catch(e){$("supportStatus").textContent=e.message||"Could not update status."}finally{b.disabled=false}});
+    function deselectSupportTask(){selectedSupportTask="";$("supportThread").hidden=true;$("supportThreadEmpty").hidden=false;$("supportThreadEmpty").textContent="Choose a conversation to read and reply. Select Deselect to close this panel.";loadSupportTasks()}$("deselectSupport").addEventListener("click",deselectSupportTask);
     $("refreshSupport").addEventListener("click",loadSupportTasks);
     $("refreshFeedback").addEventListener("click",loadFeedback);
     $("refresh").addEventListener("click",()=>adminUid?refresh():load());
