@@ -56,10 +56,14 @@ button{background:linear-gradient(105deg,#8d62f0,#d65be0);box-shadow:0 7px 20px 
 #sendReply:hover,#sendTask:hover{filter:brightness(1.1);transform:translateY(-1px)}
 .reply .hint{padding:8px 10px;border-radius:9px;background:rgba(132,104,202,.08)}
 @media(max-width:760px){.bubble{width:96%;max-width:96%}#messages{padding:13px 4px}.reply{padding:12px}}
+.support-nav{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.support-resource{display:inline-flex;align-items:center;justify-content:center;padding:9px 12px;border:1px solid rgba(153,130,220,.3);border-radius:11px;background:rgba(33,24,58,.68);color:#e8ddfa;text-decoration:none;font-size:11px;font-weight:800;transition:border-color .18s,transform .18s}
+.support-resource:hover{border-color:#b28aff;transform:translateY(-1px)}
+@media(max-width:480px){.support-nav{gap:5px}.support-resource{padding:8px 9px;font-size:10px}.account-nav{padding:8px 9px}}
 </style>
 </head>
 <body>
-<header><a class="brand" href="../">Trivexa<span>AI</span></a><a class="account-nav" href="./account.html"><span class="account-nav-icon">◉</span><span>My Account</span><span class="account-nav-arrow">↗</span></a></header>
+<header><a class="brand" href="../">Trivexa<span>AI</span></a><div class="support-nav"><a class="support-resource" href="../help-center.html">Help Center</a><a class="support-resource" href="../faq.html">FAQ</a><a class="account-nav" href="./account.html"><span class="account-nav-icon">◉</span><span>My Account</span><span class="account-nav-arrow">↗</span></a></div></header>
 <main>
 <section class="intro"><div class="eyebrow">PRIVATE SUPPORT</div><h1>Talk to Admin</h1><p class="muted">Send a request, follow the conversation and see every reply in one place.</p></section>
 <div class="layout">
