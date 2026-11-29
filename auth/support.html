@@ -15,6 +15,22 @@ input,textarea,button{font:inherit}input,textarea{width:100%;border:1px solid va
 #notice{margin:10px 0;color:var(--muted);font-size:12px;min-height:20px}.task-list{display:grid;gap:8px;margin-top:13px}.task-item{width:100%;text-align:left;border:1px solid var(--line);background:#120c22;color:var(--text);border-radius:11px;padding:11px;cursor:pointer}.task-item.active{border-color:var(--purple);background:#24183d}.task-item strong{display:block;font-size:12px}.task-item small{display:block;color:var(--muted);font-size:10px;margin-top:4px}.status{display:inline-block;border:1px solid #66518f;border-radius:99px;padding:3px 8px;font-size:9px;color:#dfd0ff;margin-top:7px}
 .thread-head{display:flex;justify-content:space-between;align-items:start;gap:10px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:12px}.thread-head h2{margin:0}.thread-head small{color:var(--muted);font-size:10px}.messages{display:grid;gap:10px;max-height:460px;overflow:auto;padding:14px 2px}.bubble{max-width:88%;padding:10px 12px;border-radius:12px;background:#120c22;border:1px solid var(--line);justify-self:start;white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px}.bubble.user{justify-self:end;background:#2a1b49;border-color:#63469a}.bubble small{display:block;color:var(--muted);font-size:9px;margin-top:6px}.reply{border-top:1px solid var(--line);padding-top:13px}.empty{padding:28px 12px;text-align:center;color:var(--muted);font-size:12px;border:1px dashed var(--line);border-radius:12px}.hint{font-size:10px;color:var(--muted);margin:8px 0}
 @media(max-width:760px){.layout{grid-template-columns:1fr}.messages{max-height:360px}}
+
+/* Refined private support workspace */
+:root{--line:rgba(153,130,220,.27)}
+body{background:radial-gradient(ellipse at 12% -8%,rgba(128,83,255,.24),transparent 38rem),radial-gradient(ellipse at 100% 10%,rgba(38,188,220,.10),transparent 32rem),linear-gradient(180deg,#0b0b20,#09091a)}
+header{max-width:1160px;padding:22px 24px}main{width:min(1160px,calc(100% - 36px));margin:20px auto 60px}
+.brand{letter-spacing:-.6px}.brand span{background:linear-gradient(100deg,#d7baff,#f078e7);-webkit-background-clip:text;background-clip:text;color:transparent}
+.intro{margin-bottom:18px}.eyebrow{letter-spacing:2px;color:#c5a9ff}.intro h1{background:linear-gradient(100deg,#fff,#d7c3ff 55%,#70e2f1);-webkit-background-clip:text;background-clip:text;color:transparent}
+.layout{grid-template-columns:minmax(260px,.72fr) minmax(0,1.45fr);gap:14px;align-items:start}
+.panel{padding:19px;border-radius:18px;border-color:rgba(142,124,208,.34);background:radial-gradient(ellipse at 100% 0,rgba(118,83,200,.12),transparent 50%),linear-gradient(145deg,rgba(26,25,62,.97),rgba(13,19,44,.98));box-shadow:0 16px 42px rgba(0,0,0,.23),inset 0 1px rgba(255,255,255,.045)}
+h2{letter-spacing:-.3px}.task-list{max-height:320px;overflow:auto;padding:2px;scrollbar-width:thin;scrollbar-color:#7054b4 #11132e}
+.task-item{border-color:rgba(151,132,220,.24);background:linear-gradient(145deg,#10152f,#171432);transition:transform .18s,border-color .18s}.task-item:hover{transform:translateY(-1px);border-color:#9876df}.task-item.active{border-color:#b28aff;background:linear-gradient(120deg,rgba(112,70,190,.35),rgba(33,37,83,.9));box-shadow:0 0 0 1px rgba(174,139,255,.13)}
+input,textarea{background:#0d122c;border-color:rgba(133,119,190,.4);border-radius:11px}input:focus,textarea:focus{border-color:#b28aff;box-shadow:0 0 0 3px rgba(155,108,255,.15)}
+button{background:linear-gradient(105deg,#8d62f0,#d65be0);box-shadow:0 7px 20px rgba(126,73,214,.22);transition:transform .18s,filter .18s}button:hover{filter:brightness(1.1);transform:translateY(-1px)}button.secondary{background:#211d43;border:1px solid #51477e;box-shadow:none}
+.thread-head{border-color:rgba(151,132,220,.2)}.messages{max-height:480px;scrollbar-width:thin;scrollbar-color:#7054b4 #11132e}.bubble{padding:11px 13px;border-radius:14px;background:linear-gradient(145deg,#10152f,#171633);border-color:rgba(142,128,207,.2);line-height:1.55}.bubble.user{background:linear-gradient(135deg,rgba(83,53,137,.65),rgba(36,34,83,.9));border-color:rgba(174,137,255,.35)}
+.reply{border-color:rgba(151,132,220,.2)}.status{background:rgba(128,94,210,.12);border-color:rgba(174,145,255,.35);color:#e4d7ff}
+@media(max-width:760px){header{padding:16px}main{width:calc(100% - 24px)}.layout{grid-template-columns:1fr}.task-list{max-height:230px}}
 </style>
 </head>
 <body>
