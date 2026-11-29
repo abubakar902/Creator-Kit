@@ -6,7 +6,7 @@ const workerOrigin=new URL(WORKER_URL).origin, nativeFetch=window.fetch.bind(win
 export const authConfigured=Boolean(firebaseConfig?.apiKey&&!firebaseConfig.apiKey.startsWith("PASTE_")&&firebaseConfig?.projectId&&!firebaseConfig.projectId.startsWith("YOUR_")&&firebaseConfig?.appId&&!firebaseConfig.appId.startsWith("PASTE_"));
 export let auth=null;let firstUser=null;let initError=null;let resolveReady;
 export const authReady=new Promise(resolve=>resolveReady=resolve);
-if(authConfigured){try{auth=getAuth(initializeApp(firebaseConfig));await setPersistence(auth,browserLocalPersistence);onAuthStateChanged(auth,u=>{firstUser=u;resolveReady(u);window.dispatchEvent(new CustomEvent("trivexaai-auth-state",{detail:{signedIn:!!u}}));});}catch(e){initError=e;resolveReady(null);console.error("TrivexaAI Firebase init:",e);}}else resolveReady(null);
+if(authConfigured){try{auth=getAuth(initializeApp(firebaseConfig));await setPersistence(auth,browserLocalPersistence);onAuthStateChanged(auth,u=>{firstUser=u;resolveReady(u);window.dispatchEvent(new CustomEvent("trivexaai-auth-state",{detail:{signedIn:!!u}}));if(u)startActivityHeartbeat();else stopActivityHeartbeat();});}catch(e){initError=e;resolveReady(null);console.error("TrivexaAI Firebase init:",e);}}else resolveReady(null);
 const provider=new GoogleAuthProvider();provider.setCustomParameters({prompt:"select_account"});
 function login(){const u=new URL("./login.html",import.meta.url);u.searchParams.set("next",location.href);location.assign(u.href);}
 export function getSafeNextUrl(){const candidate=new URLSearchParams(location.search).get("next");const fallback=new URL("../",import.meta.url);try{const u=new URL(candidate||fallback.href,fallback);return u.origin===location.origin&&u.pathname.startsWith(fallback.pathname)?u.href:fallback.href;}catch{return fallback.href;}}
@@ -15,6 +15,50 @@ export async function workerRequest(payload){if(!authConfigured||!auth)throw new
 export async function authenticatedFetch(input,init={}){if(!authConfigured||!auth)throw Object.assign(new Error("Google sign-in is not configured yet."),{code:"AUTH_NOT_CONFIGURED"});await authReady;const u=auth.currentUser||firstUser;if(!u){login();throw Object.assign(new Error("Please sign in with Google."),{code:"AUTH_REQUIRED"});}let token;try{token=await u.getIdToken();}catch(e){throw Object.assign(new Error("Your Google sign-in session could not be refreshed. Please sign in again."),{code:"AUTH_TOKEN_UNAVAILABLE"});}const headers=new Headers(input instanceof Request?input.headers:undefined);new Headers(init.headers||{}).forEach((v,k)=>headers.set(k,v));headers.set("Authorization","Bearer "+token);return nativeFetch(input,{...init,headers,cache:"no-store"});}
 export async function signInWithGoogle(){if(!authConfigured||!auth)throw new Error("Firebase has not been configured yet.");try{await signInWithPopup(auth,provider);}catch(e){if(e.code==="auth/popup-blocked"||e.code==="auth/operation-not-supported-in-this-environment"){await signInWithRedirect(auth,provider);return {redirecting:true};}throw e;}return workerRequest({action:"auth_me"});}
 export async function getAccountProfile(){return workerRequest({action:"auth_me"});}
+let activityHeartbeatTimer=null,activityHeartbeatBusy=false,activitySessionId="";
+function getActivitySessionId(){
+ if(activitySessionId)return activitySessionId;
+ const key="trivexaai_activity_session_v1";
+ try{
+  const saved=sessionStorage.getItem(key);
+  if(saved&&/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(saved)){activitySessionId=saved;return saved;}
+ }catch(error){}
+ const value=crypto.randomUUID?crypto.randomUUID():"xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g,c=>{const r=Math.random()*16|0;return(c==="x"?r:(r&3|8)).toString(16);});
+ activitySessionId=value;
+ try{sessionStorage.setItem(key,value);}catch(error){}
+ return value;
+}
+function getActivityToolId(){
+ const path=String(location.pathname||"").toLowerCase();
+ if(path.includes("/photo-editor/"))return "photo-editor";
+ if(path.includes("/video-studio/")&&/editor\.html$/.test(path))return "video-studio-editor";
+ if(path.includes("/video-studio/"))return "video-studio";
+ if(path.includes("/shorts-maker/"))return "shorts-maker";
+ if(path.includes("/creator-intelligence/"))return "creator-intelligence";
+ if(/\/auth\/admin\.html$/.test(path))return "admin-dashboard";
+ if(/\/auth\/account\.html$/.test(path))return "account";
+ if(/\/auth\/support\.html$/.test(path))return "support";
+ if(path.endsWith("/")||path.endsWith("/index.html"))return "homepage";
+ return "creator-tool";
+}
+async function sendActivityHeartbeat(){
+ if(activityHeartbeatBusy||document.visibilityState==="hidden"||!auth?.currentUser)return;
+ activityHeartbeatBusy=true;
+ try{await workerRequest({action:"activity_heartbeat",sessionId:getActivitySessionId(),toolId:getActivityToolId()});}
+ catch(error){/* Presence is best-effort and must never interrupt a creator workflow. */}
+ finally{activityHeartbeatBusy=false;}
+}
+function stopActivityHeartbeat(){
+ if(activityHeartbeatTimer!==null){clearInterval(activityHeartbeatTimer);activityHeartbeatTimer=null;}
+ activityHeartbeatBusy=false;
+}
+function startActivityHeartbeat(){
+ stopActivityHeartbeat();
+ void sendActivityHeartbeat();
+ activityHeartbeatTimer=setInterval(()=>void sendActivityHeartbeat(),30000);
+}
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&auth?.currentUser)void sendActivityHeartbeat();});
+
 export async function signOutTrivexaAI(){if(auth)await signOut(auth);}
 export function getInitializationError(){return initError;}
 if(authConfigured&&auth){
