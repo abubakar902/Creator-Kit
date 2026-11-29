@@ -95,6 +95,17 @@
   #gateRetry{margin-right:8px}
   @media(max-width:760px){.wrap{width:calc(100% - 24px);margin:17px auto 40px}.top{padding:12px;border-radius:16px}.brand{font-size:19px}.brand img{width:38px;height:38px}.panel>.row{align-items:flex-start}.panel>.row>div.row{width:100%;justify-content:flex-start}}
   @media(max-width:520px){.top{align-items:flex-start}.top .btn{font-size:10px;padding:8px 10px}.panel{border-radius:16px;padding:15px}.panel>.row>div.row{display:grid;grid-template-columns:1fr 1fr}.panel>.row>div.row label{min-width:0}.panel>.row>div.row label input{width:100%;margin-top:5px}.panel>.row>div.row button{grid-column:1/-1}#gateRetry{margin-bottom:8px}}
+  .feedback-list{display:grid;gap:12px;margin-top:12px}
+  .feedback-card{padding:15px;border:1px solid rgba(141,119,210,.35);border-radius:14px;background:rgba(8,12,31,.42)}
+  .feedback-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+  .feedback-id{font-size:11px;font-weight:900;color:#d8c4ff;letter-spacing:.4px}
+  .feedback-meta{font-size:11px;color:var(--muted);margin-top:4px}
+  .feedback-tags{display:flex;gap:7px;flex-wrap:wrap;margin:11px 0}
+  .feedback-tag{padding:4px 8px;border:1px solid rgba(181,158,255,.24);border-radius:99px;color:#e5d9ff;font-size:10px}
+  .feedback-message{white-space:pre-wrap;overflow-wrap:anywhere;padding:12px;border-radius:10px;background:rgba(5,7,22,.5);border:1px solid rgba(141,119,210,.2);font-size:12px}
+  .feedback-controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:12px}
+  .feedback-controls select{min-height:36px;padding:7px 10px;border:1px solid #51467e;border-radius:9px;background:#0d112d;color:#fff}
+  .feedback-empty{padding:28px 14px;text-align:center;border:1px dashed rgba(141,119,210,.4);border-radius:13px;color:var(--muted);font-size:12px}
   @media(prefers-reduced-motion:reduce){button,.btn{transition:none}}
 
   </style>
@@ -138,6 +149,15 @@
         </table>
       </div>
       <p id="status" role="status" aria-live="polite"></p>
+    </section>
+
+    <section class="panel" id="feedbackPanel">
+      <div class="row">
+        <div><h2>Bug Reports &amp; Feedback</h2><p class="muted" style="margin:6px 0 0;font-size:12px">Review user reports, check details and update their status.</p></div>
+        <button id="refreshFeedback" type="button">↻ Refresh reports</button>
+      </div>
+      <p id="feedbackStatus" role="status" aria-live="polite" class="muted" style="font-size:12px;margin:12px 0">Loading reports…</p>
+      <div id="feedbackReports" class="feedback-list"></div>
     </section>
   </main>
 
@@ -300,6 +320,52 @@
       }finally{button.disabled=false;}
     });
 
+    async function loadFeedback(){
+      const statusBox=$("feedbackStatus"),list=$("feedbackReports"),button=$("refreshFeedback");
+      button.disabled=true;
+      statusBox.textContent="Loading reports…";
+      try{
+        const data=await req({action:"admin_list_feedback"},{safeRead:true});
+        const reports=Array.isArray(data.reports)?data.reports:[];
+        list.replaceChildren();
+        if(!reports.length){
+          const empty=document.createElement("div");empty.className="feedback-empty";empty.textContent="No bug reports or feedback have been submitted yet.";list.append(empty);
+        }
+        for(const report of reports){
+          const card=document.createElement("article");card.className="feedback-card";
+          const head=document.createElement("div");head.className="feedback-head";
+          const info=document.createElement("div");
+          const id=document.createElement("div");id.className="feedback-id";id.textContent=report.id||"Report";
+          const date=document.createElement("div");date.className="feedback-meta";
+          const timestamp=Number(report.created_at||0)*1000;date.textContent=timestamp?new Date(timestamp).toLocaleString():"Date unavailable";
+          info.append(id,date);
+          const controls=document.createElement("div");controls.className="feedback-controls";
+          const select=document.createElement("select");
+          for(const [value,label] of [["open","Open"],["in_progress","In progress"],["resolved","Resolved"],["closed","Closed"]]){
+            const option=document.createElement("option");option.value=value;option.textContent=label;select.append(option);
+          }
+          select.value=report.status||"open";
+          const save=document.createElement("button");save.className="primary";save.type="button";save.textContent="Save status";
+          save.addEventListener("click",async()=>{
+            save.disabled=true;statusBox.textContent="Saving status for "+(report.id||"report")+"…";
+            try{await req({action:"admin_update_feedback_status",reportId:report.id,status:select.value});statusBox.textContent="Updated "+report.id+".";await loadFeedback();}
+            catch(error){statusBox.textContent=error.message||"Could not update report status.";save.disabled=false;}
+          });
+          controls.append(select,save);head.append(info,controls);card.append(head);
+          const tags=document.createElement("div");tags.className="feedback-tags";
+          for(const label of [report.feedback_type,"Rating: "+(report.rating??"—")+"/5",report.tool?"Tool: "+report.tool:"",report.issue_type||""]){
+            if(!label)continue;const tag=document.createElement("span");tag.className="feedback-tag";tag.textContent=label;tags.append(tag);
+          }
+          const message=document.createElement("div");message.className="feedback-message";message.textContent=report.message||"No message provided.";
+          const page=document.createElement("div");page.className="feedback-meta";page.style.marginTop="9px";page.textContent="Page: "+(report.page||"Not provided");
+          card.append(tags,message,page);list.append(card);
+        }
+        statusBox.textContent="Loaded "+reports.length+" report(s).";
+      }catch(error){
+        list.replaceChildren();statusBox.textContent=(error.message||"Could not load reports.")+" — use Refresh reports to try again.";
+      }finally{button.disabled=false;}
+    }
+    $("refreshFeedback").addEventListener("click",loadFeedback);
     $("refresh").addEventListener("click",()=>adminUid?refresh():load());
     load();
   </script>
