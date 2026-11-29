@@ -38,3 +38,16 @@ CREATE INDEX IF NOT EXISTS idx_user_activity_uid_action_created
  ON user_activity(uid, action, created_at DESC);
 
 CREATE INDEX IF NOT EXISTS idx_user_activity_created_at ON user_activity(created_at);
+
+-- Presence sessions use a random per-tab session ID; only tool labels and timestamps are stored.
+CREATE TABLE IF NOT EXISTS activity_sessions (
+ session_id TEXT PRIMARY KEY NOT NULL,
+ uid TEXT NOT NULL REFERENCES users(uid) ON DELETE CASCADE,
+ tool_id TEXT NOT NULL,
+ started_at INTEGER NOT NULL,
+ last_seen_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_activity_sessions_last_seen
+ ON activity_sessions(last_seen_at DESC);
+CREATE INDEX IF NOT EXISTS idx_activity_sessions_uid_last_seen
+ ON activity_sessions(uid,last_seen_at DESC);
