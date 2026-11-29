@@ -51,3 +51,19 @@ CREATE INDEX IF NOT EXISTS idx_activity_sessions_last_seen
  ON activity_sessions(last_seen_at DESC);
 CREATE INDEX IF NOT EXISTS idx_activity_sessions_uid_last_seen
  ON activity_sessions(uid,last_seen_at DESC);
+
+-- Minimal rejected tool request analytics. Store only account/action/status/time;
+-- never store prompts, generated output, uploaded media, or IP addresses.
+CREATE TABLE IF NOT EXISTS tool_usage_rejections (
+ id TEXT PRIMARY KEY NOT NULL,
+ uid TEXT NOT NULL REFERENCES users(uid) ON DELETE CASCADE,
+ action TEXT NOT NULL,
+ status_code INTEGER NOT NULL,
+ created_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_tool_usage_rejections_created
+ ON tool_usage_rejections(created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_tool_usage_rejections_uid_created
+ ON tool_usage_rejections(uid,created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_tool_usage_rejections_action_created
+ ON tool_usage_rejections(action,created_at DESC);
