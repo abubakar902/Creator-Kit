@@ -20,6 +20,34 @@ const ADVANCED_ACTIONS = new Set([
   "advanced_feature", "creator_intelligence_generate",
   "photo_editor_prompt_writer", "photo_editor_thumbnail_critic"
 ]);
+
+const ACTIVITY_TOOL_LABELS = Object.freeze({
+  "homepage": "Homepage",
+  "creator-tool": "Creator Tool",
+  "photo-editor": "Photo Editor",
+  "video-studio": "Video Studio",
+  "video-studio-editor": "Video Studio Editor",
+  "shorts-maker": "AI Shorts Maker",
+  "creator-intelligence": "Creator Intelligence Studio",
+  "admin-dashboard": "Admin Dashboard",
+  "account": "My Account",
+  "support": "Support Center"
+});
+let activitySessionSchemaReady = false;
+let activitySessionCleanupAt = 0;
+async function ensureActivitySessionSchema(env) {
+  if (activitySessionSchemaReady) return;
+  await env.TRIVEXA_DB.prepare(`CREATE TABLE IF NOT EXISTS activity_sessions (
+    session_id TEXT PRIMARY KEY NOT NULL,
+    uid TEXT NOT NULL REFERENCES users(uid) ON DELETE CASCADE,
+    tool_id TEXT NOT NULL,
+    started_at INTEGER NOT NULL,
+    last_seen_at INTEGER NOT NULL
+  )`).run();
+  await env.TRIVEXA_DB.prepare("CREATE INDEX IF NOT EXISTS idx_activity_sessions_last_seen ON activity_sessions(last_seen_at DESC)").run();
+  await env.TRIVEXA_DB.prepare("CREATE INDEX IF NOT EXISTS idx_activity_sessions_uid_last_seen ON activity_sessions(uid,last_seen_at DESC)").run();
+  activitySessionSchemaReady = true;
+}
 function b64u(s) {
   const b = s.replace(/-/g, "+").replace(/_/g, "/");
   const raw = atob(b + "=".repeat((4 - b.length % 4) % 4));
@@ -151,6 +179,29 @@ async function consumeD1RateLimit(env, key, maxRequests = 20, periodSeconds = 60
 
 async function accountAction(body, env, user, reply) {
   const now = Math.floor(Date.now()/1000), a = String(body.action||"");
+  if (a === "activity_heartbeat") {
+    const sessionId = String(body.sessionId || "").trim();
+    const toolId = String(body.toolId || "").trim().toLowerCase();
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(sessionId) ||
+        !Object.prototype.hasOwnProperty.call(ACTIVITY_TOOL_LABELS, toolId)) {
+      return reply({error:"Invalid activity session.",code:"INVALID_ACTIVITY_SESSION"},400);
+    }
+    try {
+      await ensureActivitySessionSchema(env);
+      await env.TRIVEXA_DB.prepare(`INSERT INTO activity_sessions(session_id,uid,tool_id,started_at,last_seen_at)
+        VALUES(?,?,?,?,?) ON CONFLICT(session_id) DO UPDATE SET
+        uid=excluded.uid,tool_id=excluded.tool_id,last_seen_at=excluded.last_seen_at`)
+        .bind(sessionId,user.uid,toolId,now,now).run();
+      if (now - activitySessionCleanupAt > 900) {
+        await env.TRIVEXA_DB.prepare("DELETE FROM activity_sessions WHERE last_seen_at < ?").bind(now - 86400).run();
+        activitySessionCleanupAt = now;
+      }
+      return reply({success:true,onlineWindowSeconds:90});
+    } catch (error) {
+      console.warn("Activity heartbeat could not be saved:",error?.message||error);
+      return reply({error:"Live activity is temporarily unavailable.",code:"ACTIVITY_UNAVAILABLE"},503);
+    }
+  }
   if (a === "creator_intelligence_workspace_access") {
     const allowed = user.status === "active" && (user.role === "admin" || user.advanced_access === "approved");
     if (!allowed) return reply({error:"Creator Intelligence Studio requires Advanced Access approval. Please request admin approval.",code:"ADVANCED_ACCESS_REQUIRED",allowed:false},403);
@@ -326,6 +377,50 @@ async function accountAction(body, env, user, reply) {
       }
       await env.TRIVEXA_DB.prepare("UPDATE support_tasks SET status=?,updated_at=? WHERE id=?").bind(status,now,taskId).run();
       return reply({success:true,status});
+    }
+    if (a==="admin_live_overview") {
+      try {
+        await ensureActivitySessionSchema(env);
+        if (now - activitySessionCleanupAt > 900) {
+          await env.TRIVEXA_DB.prepare("DELETE FROM activity_sessions WHERE last_seen_at < ?").bind(now - 86400).run();
+          activitySessionCleanupAt = now;
+        }
+        const onlineSince = now - 90;
+        const [onlineRow,sessionRow,actionsRow,accountsRow,activeRows] = await Promise.all([
+          env.TRIVEXA_DB.prepare("SELECT COUNT(DISTINCT s.uid) AS total FROM activity_sessions s INNER JOIN users u ON u.uid=s.uid WHERE s.last_seen_at>=? AND u.status='active'").bind(onlineSince).first(),
+          env.TRIVEXA_DB.prepare("SELECT COUNT(*) AS total FROM activity_sessions s INNER JOIN users u ON u.uid=s.uid WHERE s.last_seen_at>=? AND u.status='active'").bind(onlineSince).first(),
+          env.TRIVEXA_DB.prepare("SELECT COUNT(*) AS total FROM user_activity WHERE created_at>=?").bind(now-86400).first(),
+          env.TRIVEXA_DB.prepare("SELECT COUNT(*) AS total FROM users").first(),
+          env.TRIVEXA_DB.prepare(`SELECT s.session_id,s.tool_id,s.started_at,s.last_seen_at,
+            u.email,u.display_name,u.role
+            FROM activity_sessions s INNER JOIN users u ON u.uid=s.uid
+            WHERE s.last_seen_at>=? AND u.status='active'
+            ORDER BY s.last_seen_at DESC LIMIT 100`).bind(onlineSince).all()
+        ]);
+        return reply({
+          generatedAt:now,
+          onlineWindowSeconds:90,
+          stats:{
+            onlineUsers:Number(onlineRow?.total||0),
+            activeSessions:Number(sessionRow?.total||0),
+            toolActions24h:Number(actionsRow?.total||0),
+            registeredAccounts:Number(accountsRow?.total||0)
+          },
+          sessions:(activeRows.results||[]).map(row=>({
+            sessionId:row.session_id,
+            email:row.email,
+            displayName:row.display_name||"",
+            role:row.role,
+            toolId:row.tool_id,
+            toolLabel:ACTIVITY_TOOL_LABELS[row.tool_id]||"Creator Tool",
+            startedAt:Number(row.started_at||0),
+            lastSeenAt:Number(row.last_seen_at||0)
+          }))
+        });
+      } catch (error) {
+        console.error("Admin live overview failed:",error);
+        return reply({error:"Live Overview is temporarily unavailable.",code:"LIVE_OVERVIEW_UNAVAILABLE"},503);
+      }
     }
     if (a==="admin_list_users") {
       const rows=await env.TRIVEXA_DB.prepare("SELECT uid,email,display_name,photo_url,role,status,advanced_access,created_at,last_seen_at FROM users ORDER BY created_at DESC LIMIT 200").all();
@@ -2632,14 +2727,15 @@ export default {
   // Protect invite-code guessing and sensitive admin mutations. These routes
   // are handled before legacyWorker, so they need their own limiter check.
   const accountActionName=String(body.action||"").toLowerCase();
-  const needsAccountRateLimit=accountActionName==="auth_redeem_invite"||accountActionName==="dashboard_data"||accountActionName.startsWith("admin_")||accountActionName.startsWith("support_");
+  const needsAccountRateLimit=accountActionName==="auth_redeem_invite"||accountActionName==="dashboard_data"||accountActionName==="activity_heartbeat"||accountActionName.startsWith("admin_")||accountActionName.startsWith("support_");
   if(needsAccountRateLimit){
    try{
     const clientIP=request.headers.get("CF-Connecting-IP")||"unknown";
     const ipHash=await shaHex(clientIP);
-    const userAllowed=await consumeD1RateLimit(env,`account:${user.uid}:${accountActionName}`,10,60);
+    const heartbeatRequest=accountActionName==="activity_heartbeat";
+    const userAllowed=await consumeD1RateLimit(env,`account:${user.uid}:${accountActionName}`,heartbeatRequest?30:10,60);
     const ipAllowed=userAllowed
-      ?await consumeD1RateLimit(env,`ip:${ipHash}:account:${accountActionName}`,30,60)
+      ?await consumeD1RateLimit(env,`ip:${ipHash}:account:${accountActionName}`,heartbeatRequest?60:30,60)
       :false;
     if(!userAllowed||!ipAllowed)return reply({error:"Too many account requests. Please wait a minute and try again.",code:"ACCOUNT_RATE_LIMITED"},429);
    }catch(e){
