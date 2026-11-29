@@ -457,6 +457,7 @@ button.primary,.clip-create{box-shadow:0 8px 24px rgba(139,92,246,.2)}
 .caption-style-sample[data-style="bold"][data-size="small"] span{font-size:14px}
 .caption-style-sample[data-style="bold"][data-size="large"] span{font-size:20px}
 </style>
+<script type="module" src="./app.js"></script>
 </head>
 <body>
 <section id="shortsAccessGate" class="access-gate" role="status" aria-live="polite">
@@ -555,7 +556,7 @@ button.primary,.clip-create{box-shadow:0 8px 24px rgba(139,92,246,.2)}
 </div></div>
 <footer class="footer"><span>TrivexaAI · AI Shorts Maker</span><span>Local video processing · 9:16 vertical exports</span></footer>
 </div>
-<script type="module" src="./app.js"></script>
+
 <script>
 (()=>{const create=document.getElementById('createShortsProject');if(create)create.addEventListener('click',()=>{if(window.__shortsAccessGranted!==true){window.verifyShortsAccess?.();return;}document.body.classList.add('studio-entered');window.scrollTo({top:0,behavior:'smooth'});});})();
 </script>
