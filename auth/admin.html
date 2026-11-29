@@ -344,7 +344,7 @@
           const type=document.createElement("div");type.className="feedback-id";type.textContent=report.feedback_type||"Feedback";
           info.append(type,date);head.append(info);card.append(head);
           const tags=document.createElement("div");tags.className="feedback-tags";
-          for(const label of [report.feedback_type,"Rating: "+(report.rating??"—")+"/5",report.tool?"Tool: "+report.tool:"",report.issue_type||""]){
+          for(const label of [report.feedback_type,Number(report.rating)>0?"Rating: "+report.rating+"/5":"",report.tool?"Tool: "+report.tool:"",report.issue_type||""]){
             if(!label)continue;const tag=document.createElement("span");tag.className="feedback-tag";tag.textContent=label;tags.append(tag);
           }
           const message=document.createElement("div");message.className="feedback-message";message.textContent=report.message||"No message provided.";
