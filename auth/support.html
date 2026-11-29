@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#100b20">
+<title>Talk to Admin · TrivexaAI</title>
+<style>
+:root{color-scheme:dark;--bg:#100b20;--panel:#1a1230;--panel2:#21183a;--line:#392951;--text:#f7f2ff;--muted:#b8accd;--purple:#9b6cff;--pink:#e879f9;--green:#8cf0bd}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% 0,rgba(155,108,255,.18),transparent 48%),var(--bg);color:var(--text);font:14px/1.6 Inter,system-ui,sans-serif}
+header{max-width:1100px;margin:auto;padding:20px;display:flex;justify-content:space-between;align-items:center;gap:12px}.brand{font-size:21px;font-weight:900;text-decoration:none;color:white}.brand span{color:var(--pink)}a{color:#d9c9ff}
+main{width:min(1100px,calc(100% - 30px));margin:24px auto 60px}.intro{margin-bottom:20px}.eyebrow{color:#d6baff;font-size:10px;font-weight:900;letter-spacing:1.5px}.intro h1{font-size:clamp(28px,5vw,38px);margin:5px 0;letter-spacing:-1px}.muted{color:var(--muted);font-size:12px}
+.layout{display:grid;grid-template-columns:minmax(250px,.72fr) minmax(0,1.5fr);gap:15px}.panel{min-width:0;background:linear-gradient(145deg,rgba(33,24,58,.96),rgba(26,18,48,.98));border:1px solid var(--line);border-radius:16px;padding:17px}
+h2{font-size:16px;margin:0 0 12px}.field{margin-bottom:12px}label{display:block;font-size:11px;font-weight:800;margin-bottom:6px}
+input,textarea,button{font:inherit}input,textarea{width:100%;border:1px solid var(--line);background:#120c22;color:var(--text);border-radius:10px;padding:11px 12px;outline:none;font-size:12px}textarea{min-height:110px;resize:vertical}input:focus,textarea:focus{border-color:var(--purple)}button{border:0;border-radius:10px;padding:10px 13px;background:linear-gradient(100deg,#bda4ff,#e879f9);color:#170d2a;font-size:12px;font-weight:900;cursor:pointer}button:disabled{opacity:.55;cursor:wait}.secondary{border:1px solid var(--line);background:var(--panel2);color:var(--text)}
+#notice{margin:10px 0;color:var(--muted);font-size:12px;min-height:20px}.task-list{display:grid;gap:8px;margin-top:13px}.task-item{width:100%;text-align:left;border:1px solid var(--line);background:#120c22;color:var(--text);border-radius:11px;padding:11px;cursor:pointer}.task-item.active{border-color:var(--purple);background:#24183d}.task-item strong{display:block;font-size:12px}.task-item small{display:block;color:var(--muted);font-size:10px;margin-top:4px}.status{display:inline-block;border:1px solid #66518f;border-radius:99px;padding:3px 8px;font-size:9px;color:#dfd0ff;margin-top:7px}
+.thread-head{display:flex;justify-content:space-between;align-items:start;gap:10px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:12px}.thread-head h2{margin:0}.thread-head small{color:var(--muted);font-size:10px}.messages{display:grid;gap:10px;max-height:460px;overflow:auto;padding:14px 2px}.bubble{max-width:88%;padding:10px 12px;border-radius:12px;background:#120c22;border:1px solid var(--line);justify-self:start;white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px}.bubble.user{justify-self:end;background:#2a1b49;border-color:#63469a}.bubble small{display:block;color:var(--muted);font-size:9px;margin-top:6px}.reply{border-top:1px solid var(--line);padding-top:13px}.empty{padding:28px 12px;text-align:center;color:var(--muted);font-size:12px;border:1px dashed var(--line);border-radius:12px}.hint{font-size:10px;color:var(--muted);margin:8px 0}
+@media(max-width:760px){.layout{grid-template-columns:1fr}.messages{max-height:360px}}
+</style>
+</head>
+<body>
+<header><a class="brand" href="../">Trivexa<span>AI</span></a><a href="./account.html">My Account</a></header>
+<main>
+<section class="intro"><div class="eyebrow">PRIVATE SUPPORT</div><h1>Talk to Admin</h1><p class="muted">Send a request, follow the conversation and see every reply in one place.</p></section>
+<div class="layout">
+<aside class="panel">
+<h2>New request</h2>
+<form id="newTask">
+<div class="field"><label for="subject">Subject</label><input id="subject" maxlength="100" minlength="4" required placeholder="What do you need help with?"></div>
+<div class="field"><label for="firstMessage">Your message</label><textarea id="firstMessage" minlength="5" maxlength="2000" required placeholder="Explain your question or request clearly..."></textarea></div>
+<button id="sendTask" type="submit">Send to Admin ↗</button>
+</form>
+<p class="hint">Keep messages respectful. Do not share passwords, payment details or other private information.</p>
+<div style="border-top:1px solid var(--line);margin:16px 0"></div>
+<h2>Your conversations</h2><div id="taskList" class="task-list"><div class="empty">Loading conversations…</div></div>
+</aside>
+<section class="panel">
+<div id="threadEmpty" class="empty">Select a conversation or create a new request to get started.</div>
+<div id="thread" hidden>
+<div class="thread-head"><div><h2 id="threadSubject"></h2><small id="threadId"></small></div><span id="threadStatus" class="status"></span></div>
+<div id="messages" class="messages" aria-live="polite"></div>
+<form id="replyForm" class="reply"><div class="field"><label for="replyMessage">Your reply</label><textarea id="replyMessage" minlength="5" maxlength="2000" required placeholder="Write a respectful reply..."></textarea></div><button id="sendReply" type="submit">Send Reply ↗</button><p class="hint">When you reply, the conversation returns to Open so the admin can respond.</p></form>
+</div>
+</section>
+</div>
+<p id="notice" role="status" aria-live="polite"></p>
+</main>
+<script type="module">
+import{auth,authReady,workerRequest}from"./auth-client.js";
+const $=id=>document.getElementById(id);let selectedTask="";
+const labels={open:"Open",in_progress:"In Progress",waiting_for_user:"Waiting for You",resolved:"Resolved",closed:"Closed"};
+function date(v){return v?new Date(Number(v)*1000).toLocaleString():"Date unavailable"}
+function notice(t){$("notice").textContent=t}
+async function init(){await authReady;if(!auth?.currentUser){location.replace("./login.html?next="+encodeURIComponent(location.href));return}await loadTasks()}
+async function loadTasks(){const box=$("taskList");box.replaceChildren();try{const data=await workerRequest({action:"support_list_tasks"});const tasks=data.tasks||[];if(!tasks.length){const e=document.createElement("div");e.className="empty";e.textContent="No conversations yet.";box.append(e);return}tasks.forEach(t=>{const b=document.createElement("button");b.type="button";b.className="task-item"+(t.id===selectedTask?" active":"");const title=document.createElement("strong");title.textContent=t.subject;const meta=document.createElement("small");meta.textContent=t.id+" · Updated "+date(t.updated_at);const st=document.createElement("span");st.className="status";st.textContent=labels[t.status]||t.status;b.append(title,meta,st);b.addEventListener("click",()=>openTask(t.id));box.append(b)})}catch(e){const x=document.createElement("div");x.className="empty";x.textContent=e.message||"Could not load conversations.";box.append(x)}}
+async function openTask(id){selectedTask=id;try{const data=await workerRequest({action:"support_get_thread",taskId:id});$("threadEmpty").hidden=true;$("thread").hidden=false;$("threadSubject").textContent=data.task.subject;$("threadId").textContent="Reference: "+data.task.id;$("threadStatus").textContent=labels[data.task.status]||data.task.status;$("replyForm").hidden=data.task.status==="closed";const box=$("messages");box.replaceChildren();(data.messages||[]).forEach(m=>{const b=document.createElement("div");b.className="bubble "+(m.sender_role==="user"?"user":"");b.textContent=m.message;const time=document.createElement("small");time.textContent=(m.sender_role==="admin"?"Admin":"You")+" · "+date(m.created_at);b.append(time);box.append(b)});box.scrollTop=box.scrollHeight;await loadTasks()}catch(e){notice(e.message||"Could not open conversation.")}}
+$("newTask").addEventListener("submit",async e=>{e.preventDefault();const button=$("sendTask");button.disabled=true;notice("Sending your request…");try{const data=await workerRequest({action:"support_create_task",title:$("subject").value,message:$("firstMessage").value});$("newTask").reset();notice("Request sent. Your reference is "+data.taskId+".");await loadTasks();await openTask(data.taskId)}catch(err){notice(err.message||"Could not send your request.")}finally{button.disabled=false}});
+$("replyForm").addEventListener("submit",async e=>{e.preventDefault();if(!selectedTask)return;const button=$("sendReply");button.disabled=true;try{await workerRequest({action:"support_reply",taskId:selectedTask,message:$("replyMessage").value});$("replyMessage").value="";notice("Your reply has been sent.");await openTask(selectedTask)}catch(err){notice(err.message||"Could not send reply.")}finally{button.disabled=false}});
+init();
+</script>
+</body></html>
