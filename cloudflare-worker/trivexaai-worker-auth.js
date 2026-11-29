@@ -54,6 +54,44 @@ const ACTIVITY_TOOL_LABELS = Object.freeze({
 });
 let activitySessionSchemaReady = false;
 let activitySessionCleanupAt = 0;
+
+let usageRejectionSchemaReady = false;
+let usageRejectionCleanupAt = 0;
+async function ensureUsageRejectionSchema(env) {
+  if (usageRejectionSchemaReady) return;
+  await env.TRIVEXA_DB.prepare(`CREATE TABLE IF NOT EXISTS tool_usage_rejections (
+    id TEXT PRIMARY KEY NOT NULL,
+    uid TEXT NOT NULL REFERENCES users(uid) ON DELETE CASCADE,
+    action TEXT NOT NULL,
+    status_code INTEGER NOT NULL,
+    created_at INTEGER NOT NULL
+  )`).run();
+  await env.TRIVEXA_DB.prepare("CREATE INDEX IF NOT EXISTS idx_tool_usage_rejections_created ON tool_usage_rejections(created_at DESC)").run();
+  await env.TRIVEXA_DB.prepare("CREATE INDEX IF NOT EXISTS idx_tool_usage_rejections_uid_created ON tool_usage_rejections(uid,created_at DESC)").run();
+  await env.TRIVEXA_DB.prepare("CREATE INDEX IF NOT EXISTS idx_tool_usage_rejections_action_created ON tool_usage_rejections(action,created_at DESC)").run();
+  usageRejectionSchemaReady = true;
+}
+function getTrackedUsageAction(body, action) {
+  const requestedToolId = String(body?.toolId || "").trim().toLowerCase();
+  if (TRACKED_TOOL_IDS.has(requestedToolId)) return requestedToolId;
+  const normalizedAction = String(action || "generate_text").trim().toLowerCase();
+  return TRACKED_TOOL_ACTIONS.has(normalizedAction) ? normalizedAction : "";
+}
+async function recordRejectedToolUsage(env, uid, action, statusCode) {
+  if (!uid || !action) return;
+  try {
+    await ensureUsageRejectionSchema(env);
+    const now = Math.floor(Date.now() / 1000);
+    await env.TRIVEXA_DB.prepare("INSERT INTO tool_usage_rejections(id,uid,action,status_code,created_at) VALUES(?,?,?,?,?)")
+      .bind(crypto.randomUUID(), uid, action, Number(statusCode) || 500, now).run();
+    if (now - usageRejectionCleanupAt > 21600) {
+      await env.TRIVEXA_DB.prepare("DELETE FROM tool_usage_rejections WHERE created_at < ?").bind(now - 90 * 86400).run();
+      usageRejectionCleanupAt = now;
+    }
+  } catch (error) {
+    console.warn("Rejected tool usage log skipped:", error?.message || error);
+  }
+}
 async function ensureActivitySessionSchema(env) {
   if (activitySessionSchemaReady) return;
   await env.TRIVEXA_DB.prepare(`CREATE TABLE IF NOT EXISTS activity_sessions (
@@ -396,6 +434,62 @@ async function accountAction(body, env, user, reply) {
       }
       await env.TRIVEXA_DB.prepare("UPDATE support_tasks SET status=?,updated_at=? WHERE id=?").bind(status,now,taskId).run();
       return reply({success:true,status});
+    }
+    if (a==="admin_usage_insights") {
+      try {
+        await ensureUsageRejectionSchema(env);
+        if (now - usageRejectionCleanupAt > 21600) {
+          await env.TRIVEXA_DB.prepare("DELETE FROM tool_usage_rejections WHERE created_at < ?").bind(now - 90 * 86400).run();
+          usageRejectionCleanupAt = now;
+        }
+        const requestedDays=Number(body.periodDays||1);
+        const periodDays=[1,7,30].includes(requestedDays)?requestedDays:1;
+        const since=now-periodDays*86400;
+        const eventsCte=`WITH events AS (
+          SELECT uid,action,1 AS successful,0 AS rejected,created_at
+          FROM user_activity WHERE created_at>=?
+          UNION ALL
+          SELECT uid,action,0 AS successful,1 AS rejected,created_at
+          FROM tool_usage_rejections WHERE created_at>=?
+        ) `;
+        const [summary,tools,users,tracking] = await Promise.all([
+          env.TRIVEXA_DB.prepare(eventsCte+`SELECT COUNT(*) AS total,
+            COALESCE(SUM(successful),0) AS successful,
+            COALESCE(SUM(rejected),0) AS rejected,
+            COUNT(DISTINCT uid) AS active_users
+            FROM events`).bind(since,since).first(),
+          env.TRIVEXA_DB.prepare(eventsCte+`SELECT action,
+            COALESCE(SUM(successful),0) AS successful,
+            COALESCE(SUM(rejected),0) AS rejected,
+            COUNT(*) AS total,COUNT(DISTINCT uid) AS users
+            FROM events GROUP BY action ORDER BY total DESC,action ASC LIMIT 20`).bind(since,since).all(),
+          env.TRIVEXA_DB.prepare(eventsCte+`SELECT e.uid,
+            COALESCE(MAX(NULLIF(u.display_name,'')),'Creator') AS display_name,
+            COALESCE(MAX(u.email),'') AS email,
+            COALESCE(SUM(e.successful),0) AS successful,
+            COALESCE(SUM(e.rejected),0) AS rejected,
+            COUNT(*) AS total
+            FROM events e LEFT JOIN users u ON u.uid=e.uid
+            GROUP BY e.uid ORDER BY total DESC,e.uid ASC LIMIT 20`).bind(since,since).all(),
+          env.TRIVEXA_DB.prepare("SELECT MIN(created_at) AS first_rejection FROM tool_usage_rejections").first()
+        ]);
+        return reply({
+          generatedAt:now,
+          periodDays,
+          stats:{
+            total:Number(summary?.total||0),
+            successful:Number(summary?.successful||0),
+            rejected:Number(summary?.rejected||0),
+            activeUsers:Number(summary?.active_users||0)
+          },
+          tools:tools.results||[],
+          users:users.results||[],
+          rejectedTrackingStartedAt:tracking?.first_rejection?Number(tracking.first_rejection):null
+        });
+      } catch (error) {
+        console.error("Admin usage insights failed:",error);
+        return reply({error:"Usage Insights are temporarily unavailable.",code:"USAGE_INSIGHTS_UNAVAILABLE"},503);
+      }
     }
     if (a==="admin_live_overview") {
       try {
@@ -2742,10 +2836,14 @@ export default {
   let user;
   try{user=await getUser(env,claims);}catch(e){console.error("Account database error:",e);return reply({error:"Could not load your TrivexaAI account.",code:"ACCOUNT_UNAVAILABLE"},503);}
   if(!user)return reply({error:"Account unavailable."},503);
-  if(user.status!=="active")return reply({error:user.status==="banned"?"This account has been disabled.":"This account is temporarily suspended.",code:user.status==="banned"?"ACCOUNT_BANNED":"ACCOUNT_SUSPENDED"},403);
+  const accountActionName=String(body.action||"").toLowerCase();
+  const usageAction=getTrackedUsageAction(body,accountActionName||"generate_text");
+  if(user.status!=="active"){
+    await recordRejectedToolUsage(env,user.uid,usageAction,403);
+    return reply({error:user.status==="banned"?"This account has been disabled.":"This account is temporarily suspended.",code:user.status==="banned"?"ACCOUNT_BANNED":"ACCOUNT_SUSPENDED"},403);
+  }
   // Protect invite-code guessing and sensitive admin mutations. These routes
   // are handled before legacyWorker, so they need their own limiter check.
-  const accountActionName=String(body.action||"").toLowerCase();
   const needsAccountRateLimit=accountActionName==="auth_redeem_invite"||accountActionName==="dashboard_data"||accountActionName==="activity_heartbeat"||accountActionName.startsWith("admin_")||accountActionName.startsWith("support_");
   if(needsAccountRateLimit){
    try{
@@ -2756,31 +2854,34 @@ export default {
     const ipAllowed=userAllowed
       ?await consumeD1RateLimit(env,`ip:${ipHash}:account:${accountActionName}`,heartbeatRequest?60:30,60)
       :false;
-    if(!userAllowed||!ipAllowed)return reply({error:"Too many account requests. Please wait a minute and try again.",code:"ACCOUNT_RATE_LIMITED"},429);
+    if(!userAllowed||!ipAllowed){await recordRejectedToolUsage(env,user.uid,usageAction,429);return reply({error:"Too many account requests. Please wait a minute and try again.",code:"ACCOUNT_RATE_LIMITED"},429);}
    }catch(e){
     console.error("D1 rate-limit database error:",e);
+    await recordRejectedToolUsage(env,user.uid,usageAction,503);
     return reply({error:"Request protection is temporarily unavailable. Please try again later.",code:"RATE_LIMITER_UNAVAILABLE"},503);
    }
   }
   const accountResponse=await accountAction(body,env,user,reply);
-  if(accountResponse)return accountResponse;
+  if(accountResponse){if(!accountResponse.ok)await recordRejectedToolUsage(env,user.uid,usageAction,accountResponse.status);return accountResponse;}
   const action=String(body.action||"generate_text").toLowerCase();
-  if(ADVANCED_ACTIONS.has(action)&&user.role!=="admin"&&user.advanced_access!=="approved")return reply({error:"This feature needs an invite or admin approval.",code:"ADVANCED_ACCESS_REQUIRED"},403);
+  if(ADVANCED_ACTIONS.has(action)&&user.role!=="admin"&&user.advanced_access!=="approved"){await recordRejectedToolUsage(env,user.uid,usageAction,403);return reply({error:"This feature needs an invite or admin approval.",code:"ADVANCED_ACCESS_REQUIRED"},403);}
   const forwardHeaders=new Headers(request.headers);forwardHeaders.delete("Content-Length");forwardHeaders.delete("Host");
   // Overwrite any client-supplied value. Only the verified account ID reaches the internal legacy worker.
   forwardHeaders.set("X-Trivexa-Verified-Account",String(user.uid||claims.sub||""));
   const forwarded=new Request(request.url,{method:"POST",headers:forwardHeaders,body:JSON.stringify(body)});
   let response;
-  try{response=await legacyWorker.fetch(forwarded,env);}catch(e){console.error("Legacy Worker error:",e);return reply({error:"The tool request failed."},500);}
+  try{response=await legacyWorker.fetch(forwarded,env);}catch(e){console.error("Legacy Worker error:",e);await recordRejectedToolUsage(env,user.uid,usageAction,500);return reply({error:"The tool request failed."},500);}
   // Record successful allowlisted actions only; never persist request payloads.
   // For the shared text-generation endpoint, prefer the frontend's allowlisted tool ID.
   const requestedToolId=String(body.toolId||"").toLowerCase();
   const trackedAction=TRACKED_TOOL_IDS.has(requestedToolId)?requestedToolId:action;
-  if(response.ok && (TRACKED_TOOL_ACTIONS.has(action)||TRACKED_TOOL_IDS.has(requestedToolId))){
+  if(response.ok && usageAction){
    try{
     await env.TRIVEXA_DB.prepare("INSERT INTO user_activity(id,uid,action,created_at) VALUES(?,?,?,?)")
      .bind(crypto.randomUUID(),user.uid,trackedAction,Math.floor(Date.now()/1000)).run();
    }catch(e){console.warn("Usage analytics write skipped:",e?.message||e);}
+  }else if(!response.ok){
+   await recordRejectedToolUsage(env,user.uid,usageAction,response.status);
   }
   const headers=new Headers(response.headers);
   headers.set("Cache-Control","no-store");
