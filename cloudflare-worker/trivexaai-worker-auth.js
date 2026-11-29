@@ -200,6 +200,21 @@ async function accountAction(body, env, user, reply) {
     await audit(env,user.uid,user.uid,"invite_redeemed",{inviteId:row.id});
     return reply({success:true});
   }
+  if (a === "support_reopen_task") {
+    const taskId=String(body.taskId||"").trim();
+    if(!/^TXAI-HELP-[A-F0-9]{10}$/.test(taskId))return reply({error:"Choose a valid support conversation."},400);
+    try{
+      await env.TRIVEXA_DB.prepare(`CREATE TABLE IF NOT EXISTS support_tasks (
+        id TEXT PRIMARY KEY NOT NULL, uid TEXT NOT NULL, subject TEXT NOT NULL,
+        status TEXT NOT NULL DEFAULT 'open', created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL
+      )`).run();
+      const task=await env.TRIVEXA_DB.prepare("SELECT id,status FROM support_tasks WHERE id=? AND uid=?").bind(taskId,user.uid).first();
+      if(!task)return reply({error:"Conversation not found."},404);
+      if(task.status!=="closed")return reply({error:"This conversation is not closed."},409);
+      await env.TRIVEXA_DB.prepare("UPDATE support_tasks SET status='open',updated_at=? WHERE id=? AND uid=?").bind(now,taskId,user.uid).run();
+      return reply({success:true,status:"open"});
+    }catch(e){console.error("Support task reopen failed:",e);return reply({error:"This conversation could not be reopened. Please try again."},503);}
+  }
   if (a === "support_create_task" || a === "support_reply") {
     const taskId=String(body.taskId||"").trim();
     const title=String(body.title||"").trim();
