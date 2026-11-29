@@ -31,7 +31,26 @@ const ACTIVITY_TOOL_LABELS = Object.freeze({
   "creator-intelligence": "Creator Intelligence Studio",
   "admin-dashboard": "Admin Dashboard",
   "account": "My Account",
-  "support": "Support Center"
+  "support": "Support Center",
+  "tool-website-guide": "TrivexaAI Website Guide",
+  "tool-titles": "YouTube Title Generator",
+  "tool-caption": "Social Media Caption Generator",
+  "tool-hashtags": "Hashtag Generator",
+  "tool-description": "YouTube Description Generator",
+  "tool-hooks": "Viral Hook Generator",
+  "tool-script": "Video Script Generator",
+  "tool-ai-assistant": "AI Creator Assistant",
+  "tool-qa": "Question Answer",
+  "tool-image": "AI Image Generator",
+  "tool-logo": "AI Logo Generator",
+  "tool-thumbnail": "YouTube Thumbnail Studio",
+  "tool-background-remover": "Background Remover",
+  "tool-image-compressor": "Image Compressor",
+  "tool-photo-text": "Photo Text Editor",
+  "tool-image-enhancer": "Image Enhancer",
+  "tool-upscaler": "Image Upscaler",
+  "tool-voice": "AI Voice Generator",
+  "tool-downloader": "Video Downloader"
 });
 let activitySessionSchemaReady = false;
 let activitySessionCleanupAt = 0;
@@ -183,7 +202,7 @@ async function accountAction(body, env, user, reply) {
     const sessionId = String(body.sessionId || "").trim();
     const toolId = String(body.toolId || "").trim().toLowerCase();
     if (!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(sessionId) ||
-        !Object.prototype.hasOwnProperty.call(ACTIVITY_TOOL_LABELS, toolId)) {
+        !(Object.prototype.hasOwnProperty.call(ACTIVITY_TOOL_LABELS, toolId) || /^tool-[a-z0-9-]{2,48}$/.test(toolId))) {
       return reply({error:"Invalid activity session.",code:"INVALID_ACTIVITY_SESSION"},400);
     }
     try {
@@ -412,7 +431,7 @@ async function accountAction(body, env, user, reply) {
             displayName:row.display_name||"",
             role:row.role,
             toolId:row.tool_id,
-            toolLabel:ACTIVITY_TOOL_LABELS[row.tool_id]||"Creator Tool",
+            toolLabel:ACTIVITY_TOOL_LABELS[row.tool_id]||(row.tool_id.startsWith("tool-")?row.tool_id.slice(5).split("-").map(part=>part.charAt(0).toUpperCase()+part.slice(1)).join(" "):"Creator Tool"),
             startedAt:Number(row.started_at||0),
             lastSeenAt:Number(row.last_seen_at||0)
           }))
