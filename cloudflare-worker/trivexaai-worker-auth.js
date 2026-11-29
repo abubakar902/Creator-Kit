@@ -2585,7 +2585,8 @@ export default {
    const issueType=String(data.issueType||"").trim().slice(0,100);
    const page=String(data.page||"TrivexaAI feedback page").trim().slice(0,500);
    const allowedTypes=["General review","Report a problem","Suggest a new tool","Feature improvement"];
-   if(!Number.isInteger(rating)||rating<1||rating>5)return reply({error:"Choose a rating from 1 to 5."},400);
+   if(type!=="Report a problem"&&(!Number.isInteger(rating)||rating<1||rating>5))return reply({error:"Choose a rating from 1 to 5."},400);
+   const storedRating=type==="Report a problem"?0:rating;
    if(!allowedTypes.includes(type))return reply({error:"Choose a valid feedback category."},400);
    if(message.length<5||message.length>2000)return reply({error:"Feedback must be between 5 and 2000 characters."},400);
    if(type==="Report a problem"&&(!tool||!issueType))return reply({error:"Select the affected tool and problem type."},400);
@@ -2607,7 +2608,7 @@ export default {
     const reportId="TXAI-"+crypto.randomUUID().replace(/-/g,"").slice(0,12).toUpperCase();
     const now=Math.floor(Date.now()/1000);
     await env.TRIVEXA_DB.prepare("INSERT INTO feedback_submissions(id,rating,feedback_type,tool,issue_type,message,page,status,created_at,updated_at) VALUES(?,?,?,?,?,?,?,'open',?,?)")
-     .bind(reportId,rating,type,tool,issueType,message,page,now,now).run();
+     .bind(reportId,storedRating,type,tool,issueType,message,page,now,now).run();
     return reply(type==="Report a problem"?{success:true}:{success:true,reportId});
    }catch(e){
     console.error("Feedback submission failed:",e);
