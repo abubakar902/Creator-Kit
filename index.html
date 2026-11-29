@@ -2837,6 +2837,204 @@
     .hub-launch-card,.hub-launch-card::before,.hub-launch-arrow{transition:none}
   }
 </style>
+<style id="creator-hub-content-polish">
+  /* Creator Hub — Recent Results, Recently Opened and Recommended cards */
+  #panelHub .hub-history-section{
+    margin:0 0 22px;
+    padding:0;
+    border:0;
+    border-radius:0;
+    background:transparent;
+    box-shadow:none;
+  }
+  #panelHub .recent-section{
+    margin:0;
+    padding:clamp(18px,2.7vw,25px);
+    border:1px solid rgba(166,139,226,.34);
+    border-radius:20px;
+    background:
+      radial-gradient(ellipse at 100% 0%,rgba(116,91,211,.13),transparent 42%),
+      linear-gradient(145deg,rgba(30,23,57,.96),rgba(14,13,34,.98));
+    box-shadow:0 18px 46px rgba(0,0,0,.22),inset 0 1px rgba(255,255,255,.045);
+  }
+  #panelHub .recent-heading{
+    align-items:center;
+    gap:14px;
+    margin-bottom:13px;
+    padding-bottom:15px;
+    border-color:rgba(166,139,226,.2);
+  }
+  #panelHub .recent-heading .section-title{
+    margin:3px 0 0;
+    color:#fbf8ff;
+    font-size:clamp(18px,2vw,22px);
+    letter-spacing:-.45px;
+  }
+  #panelHub .recent-description{max-width:620px;color:#bcb4d3}
+  #panelHub .recent-storage-note{
+    display:inline-flex;
+    align-items:flex-start;
+    gap:7px;
+    max-width:100%;
+    margin:0 0 16px;
+    padding:8px 11px;
+    border:1px solid rgba(115,202,172,.18);
+    border-radius:10px;
+    background:rgba(69,180,138,.055);
+    color:#a8cdbf;
+    font-size:10px;
+  }
+  #panelHub .recent-grid{
+    grid-template-columns:repeat(3,minmax(0,1fr));
+    gap:13px;
+  }
+  #panelHub .recent-card{
+    position:relative;
+    overflow:hidden;
+    gap:11px;
+    padding:15px;
+    border:1px solid rgba(151,132,220,.27);
+    border-radius:15px;
+    background:
+      radial-gradient(ellipse at 100% 0%,rgba(122,91,202,.12),transparent 48%),
+      linear-gradient(150deg,rgba(32,27,59,.96),rgba(15,15,36,.98));
+    box-shadow:0 9px 25px rgba(0,0,0,.18),inset 0 1px rgba(255,255,255,.035);
+    transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease;
+  }
+  #panelHub .recent-card:hover{
+    transform:translateY(-2px);
+    border-color:rgba(177,145,255,.52);
+    box-shadow:0 15px 32px rgba(37,24,77,.27),inset 0 1px rgba(255,255,255,.05);
+  }
+  #panelHub .recent-kind{
+    padding:5px 9px;
+    border-color:rgba(173,143,255,.3);
+    background:rgba(139,99,225,.14);
+    letter-spacing:.7px;
+  }
+  #panelHub .recent-date{font-size:9px;color:#aaa2c2}
+  #panelHub .recent-card h3{font-size:13px;line-height:1.5}
+  #panelHub .recent-tool-name{color:#c4aaff;font-size:10px}
+  #panelHub .recent-text-preview{
+    border-color:rgba(151,132,220,.2);
+    border-radius:11px;
+    background:rgba(8,10,27,.62);
+    color:#e9e2f8;
+    scrollbar-color:#6e54a8 #11132e;
+  }
+  #panelHub .recent-media-preview{
+    max-height:205px;
+    border-color:rgba(151,132,220,.25);
+    border-radius:11px;
+    background:rgba(8,10,27,.62);
+  }
+  #panelHub .recent-audio-preview{border-radius:10px}
+  #panelHub .recent-card-actions{gap:7px;padding-top:3px}
+  #panelHub .recent-card-actions a,
+  #panelHub .recent-card-actions button{
+    min-height:35px;
+    border-radius:9px;
+  }
+  #panelHub .recent-card-actions .recent-download{
+    border:0;
+    color:#17102a;
+    background:linear-gradient(105deg,#c4b5fd,#e879f9);
+    box-shadow:0 5px 14px rgba(155,108,255,.18);
+  }
+  #panelHub .recent-delete{margin-left:auto!important}
+  #panelHub .recent-empty{
+    border-color:rgba(166,139,226,.35);
+    border-radius:14px;
+    background:rgba(12,13,32,.38);
+    color:#b8b2d5;
+    line-height:1.6;
+  }
+
+  #panelHub .hub-recent-tools-section,
+  #panelHub .hub-recommended-section{
+    position:relative;
+    overflow:hidden;
+    padding:clamp(17px,2.6vw,23px);
+    border:1px solid rgba(151,132,220,.27);
+    border-radius:19px;
+    background:
+      radial-gradient(ellipse at 100% 0%,rgba(103,91,197,.10),transparent 44%),
+      linear-gradient(145deg,rgba(27,24,54,.93),rgba(14,15,36,.96));
+    box-shadow:0 13px 34px rgba(0,0,0,.18),inset 0 1px rgba(255,255,255,.035);
+  }
+  #panelHub .hub-recent-tools-section .hub-section-heading,
+  #panelHub .hub-recommended-section .hub-section-heading{
+    align-items:center;
+    margin-bottom:15px;
+    padding-bottom:12px;
+    border-bottom:1px solid rgba(151,132,220,.17);
+  }
+  #panelHub .hub-section-heading h3{
+    color:#f5f0ff;
+    font-size:16px;
+    letter-spacing:-.25px;
+  }
+  #panelHub .hub-section-heading p{color:#a9a2c2;font-size:10.5px}
+  #panelHub .hub-tool-grid{gap:11px}
+  #panelHub .hub-tool-shortcut{
+    position:relative;
+    min-height:66px;
+    padding:11px 12px;
+    border-color:rgba(151,132,220,.25);
+    border-radius:13px;
+    background:linear-gradient(140deg,rgba(42,36,75,.58),rgba(17,19,43,.78));
+    box-shadow:inset 0 1px rgba(255,255,255,.035);
+    transition:transform .18s ease,border-color .18s ease,background .18s ease,box-shadow .18s ease;
+  }
+  #panelHub .hub-tool-shortcut:hover{
+    transform:translateY(-2px);
+    border-color:rgba(182,150,255,.62);
+    background:linear-gradient(140deg,rgba(60,47,101,.72),rgba(23,24,53,.92));
+    box-shadow:0 10px 24px rgba(36,24,78,.2),inset 0 1px rgba(255,255,255,.05);
+  }
+  #panelHub .hub-tool-shortcut:focus-visible{
+    outline:2px solid #c3a6ff;
+    outline-offset:3px;
+  }
+  #panelHub .hub-tool-shortcut .emoji{
+    width:38px;
+    height:38px;
+    border:1px solid rgba(169,139,255,.2);
+    border-radius:11px;
+    background:linear-gradient(145deg,rgba(155,108,255,.2),rgba(232,121,249,.09));
+    box-shadow:inset 0 1px rgba(255,255,255,.07);
+  }
+  #panelHub .hub-tool-shortcut strong{color:#f5efff;font-size:11.5px}
+  #panelHub .hub-tool-shortcut small{color:#aaa3c4;font-size:9.5px;line-height:1.4}
+  #panelHub .hub-tool-badge{padding:4px 7px}
+  #panelHub .hub-empty{
+    padding:20px 15px;
+    border-color:rgba(151,132,220,.3);
+    border-radius:12px;
+    background:rgba(8,11,29,.32);
+    color:#aaa4c5;
+  }
+
+  @media(max-width:900px){
+    #panelHub .recent-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  }
+  @media(max-width:600px){
+    #panelHub .recent-section{padding:15px}
+    #panelHub .recent-heading{align-items:flex-start;flex-direction:column}
+    #panelHub .recent-heading-actions{width:100%;justify-content:flex-start}
+    #panelHub .recent-grid{grid-template-columns:1fr;gap:10px}
+    #panelHub .recent-card{padding:13px}
+    #panelHub .hub-recent-tools-section,
+    #panelHub .hub-recommended-section{padding:15px}
+    #panelHub .hub-tool-grid{grid-template-columns:1fr;gap:9px}
+  }
+  @media(prefers-reduced-motion:reduce){
+    #panelHub .recent-card,
+    #panelHub .hub-tool-shortcut{transition:none}
+    #panelHub .recent-card:hover,
+    #panelHub .hub-tool-shortcut:hover{transform:none}
+  }
+</style>
 </head>
 <body>
 
@@ -3004,7 +3202,7 @@
         <p id="recentResultsStatus" class="recent-status" role="status" aria-live="polite"></p>
       </section>
       </section>
-      <section class="hub-section">
+      <section class="hub-section hub-recent-tools-section">
         <div class="hub-section-heading"><div><h3>↻ Recently Opened</h3><p>Jump back into the tools you used last</p></div></div>
         <div class="hub-tool-grid" id="hubRecentGrid"></div><div class="hub-empty" id="hubRecentEmpty">Your recently opened tools will appear here.</div>
       </section>
