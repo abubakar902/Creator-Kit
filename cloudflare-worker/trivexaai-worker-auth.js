@@ -204,7 +204,7 @@ async function accountAction(body, env, user, reply) {
     const taskId=String(body.taskId||"").trim();
     const title=String(body.title||"").trim();
     const message=String(body.message||"").trim();
-    const blockedLanguage=/(\\b(?:fuck|fucking|shit|bullshit|bitch|bastard|asshole|motherfucker|cunt|nigger|faggot)\\b)/i;
+    const blockedLanguage=/(\b(?:fuck|fucking|shit|bullshit|bitch|bastard|asshole|motherfucker|cunt|nigger|faggot)\b)/i;
     if(message.length<5||message.length>2000)return reply({error:"Message must be between 5 and 2,000 characters."},400);
     if(blockedLanguage.test(message)||blockedLanguage.test(title))return reply({error:"Please rewrite your message in respectful language. Abusive or hateful wording is not allowed."},400);
     try{
@@ -314,7 +314,7 @@ async function accountAction(body, env, user, reply) {
       }
       if(a==="admin_support_reply"){
         const message=String(body.message||"").trim();
-        const blockedLanguage=/(\\b(?:fuck|fucking|shit|bullshit|bitch|bastard|asshole|motherfucker|cunt|nigger|faggot)\\b)/i;
+        const blockedLanguage=/(\b(?:fuck|fucking|shit|bullshit|bitch|bastard|asshole|motherfucker|cunt|nigger|faggot)\b)/i;
         if(message.length<2||message.length>2000)return reply({error:"Reply must be between 2 and 2,000 characters."},400);
         if(blockedLanguage.test(message))return reply({error:"Please keep the reply respectful."},400);
         if(task.status==="closed")return reply({error:"Reopen the conversation before replying."},409);
