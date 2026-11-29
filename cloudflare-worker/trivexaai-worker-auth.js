@@ -200,6 +200,59 @@ async function accountAction(body, env, user, reply) {
     await audit(env,user.uid,user.uid,"invite_redeemed",{inviteId:row.id});
     return reply({success:true});
   }
+  if (a === "support_create_task" || a === "support_reply") {
+    const taskId=String(body.taskId||"").trim();
+    const title=String(body.title||"").trim();
+    const message=String(body.message||"").trim();
+    const blockedLanguage=/(\\b(?:fuck|fucking|shit|bullshit|bitch|bastard|asshole|motherfucker|cunt|nigger|faggot)\\b)/i;
+    if(message.length<5||message.length>2000)return reply({error:"Message must be between 5 and 2,000 characters."},400);
+    if(blockedLanguage.test(message)||blockedLanguage.test(title))return reply({error:"Please rewrite your message in respectful language. Abusive or hateful wording is not allowed."},400);
+    try{
+      await env.TRIVEXA_DB.prepare(`CREATE TABLE IF NOT EXISTS support_tasks (
+        id TEXT PRIMARY KEY NOT NULL, uid TEXT NOT NULL, subject TEXT NOT NULL,
+        status TEXT NOT NULL DEFAULT 'open', created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL
+      )`).run();
+      await env.TRIVEXA_DB.prepare(`CREATE TABLE IF NOT EXISTS support_task_messages (
+        id TEXT PRIMARY KEY NOT NULL, task_id TEXT NOT NULL, uid TEXT NOT NULL,
+        sender_role TEXT NOT NULL, message TEXT NOT NULL, created_at INTEGER NOT NULL
+      )`).run();
+      if(a==="support_create_task"){
+        if(title.length<4||title.length>100)return reply({error:"Subject must be between 4 and 100 characters."},400);
+        const id="TXAI-HELP-"+crypto.randomUUID().replace(/-/g,"").slice(0,10).toUpperCase();
+        await env.TRIVEXA_DB.prepare("INSERT INTO support_tasks(id,uid,subject,status,created_at,updated_at) VALUES(?,?,?,'open',?,?)").bind(id,user.uid,title,now,now).run();
+        await env.TRIVEXA_DB.prepare("INSERT INTO support_task_messages(id,task_id,uid,sender_role,message,created_at) VALUES(?,?,?,'user',?,?)").bind(crypto.randomUUID(),id,user.uid,message,now).run();
+        return reply({success:true,taskId:id,status:"open"});
+      }
+      if(!/^TXAI-HELP-[A-F0-9]{10}$/.test(taskId))return reply({error:"Choose a valid support conversation."},400);
+      const task=await env.TRIVEXA_DB.prepare("SELECT id,status FROM support_tasks WHERE id=? AND uid=?").bind(taskId,user.uid).first();
+      if(!task)return reply({error:"Conversation not found."},404);
+      if(task.status==="closed")return reply({error:"This conversation is closed. Please create a new request if you need more help."},409);
+      await env.TRIVEXA_DB.prepare("INSERT INTO support_task_messages(id,task_id,uid,sender_role,message,created_at) VALUES(?,?,?,'user',?,?)").bind(crypto.randomUUID(),taskId,user.uid,message,now).run();
+      await env.TRIVEXA_DB.prepare("UPDATE support_tasks SET status='open',updated_at=? WHERE id=?").bind(now,taskId).run();
+      return reply({success:true,status:"open"});
+    }catch(e){console.error("Support task write failed:",e);return reply({error:"Your message could not be saved. Please try again later."},503);}
+  }
+  if (a === "support_list_tasks" || a === "support_get_thread") {
+    try{
+      await env.TRIVEXA_DB.prepare(`CREATE TABLE IF NOT EXISTS support_tasks (
+        id TEXT PRIMARY KEY NOT NULL, uid TEXT NOT NULL, subject TEXT NOT NULL,
+        status TEXT NOT NULL DEFAULT 'open', created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL
+      )`).run();
+      await env.TRIVEXA_DB.prepare(`CREATE TABLE IF NOT EXISTS support_task_messages (
+        id TEXT PRIMARY KEY NOT NULL, task_id TEXT NOT NULL, uid TEXT NOT NULL,
+        sender_role TEXT NOT NULL, message TEXT NOT NULL, created_at INTEGER NOT NULL
+      )`).run();
+      if(a==="support_list_tasks"){
+        const rows=await env.TRIVEXA_DB.prepare("SELECT id,subject,status,created_at,updated_at FROM support_tasks WHERE uid=? ORDER BY updated_at DESC LIMIT 100").bind(user.uid).all();
+        return reply({tasks:rows.results||[]});
+      }
+      const taskId=String(body.taskId||"").trim();
+      const task=await env.TRIVEXA_DB.prepare("SELECT id,subject,status,created_at,updated_at FROM support_tasks WHERE id=? AND uid=?").bind(taskId,user.uid).first();
+      if(!task)return reply({error:"Conversation not found."},404);
+      const rows=await env.TRIVEXA_DB.prepare("SELECT sender_role,message,created_at FROM support_task_messages WHERE task_id=? ORDER BY created_at ASC LIMIT 300").bind(taskId).all();
+      return reply({task,messages:rows.results||[]});
+    }catch(e){console.error("Support task read failed:",e);return reply({error:"Support conversations are temporarily unavailable."},503);}
+  }
   if (a.startsWith("admin_")) {
     if (user.role!=="admin") return reply({error:"Admin permission required.",code:"ADMIN_REQUIRED"},403);
     if (a==="admin_list_feedback") {
@@ -237,6 +290,42 @@ async function accountAction(body, env, user, reply) {
       const result=await env.TRIVEXA_DB.prepare("UPDATE feedback_submissions SET status=?,updated_at=? WHERE id=?").bind(status,now,id).run();
       if(!result.meta||result.meta.changes!==1)return reply({error:"Report not found."},404);
       return reply({success:true});
+    }
+    if (a==="admin_list_support_tasks" || a==="admin_get_support_thread" || a==="admin_support_reply" || a==="admin_update_support_status") {
+      await env.TRIVEXA_DB.prepare(`CREATE TABLE IF NOT EXISTS support_tasks (
+        id TEXT PRIMARY KEY NOT NULL, uid TEXT NOT NULL, subject TEXT NOT NULL,
+        status TEXT NOT NULL DEFAULT 'open', created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL
+      )`).run();
+      await env.TRIVEXA_DB.prepare(`CREATE TABLE IF NOT EXISTS support_task_messages (
+        id TEXT PRIMARY KEY NOT NULL, task_id TEXT NOT NULL, uid TEXT NOT NULL,
+        sender_role TEXT NOT NULL, message TEXT NOT NULL, created_at INTEGER NOT NULL
+      )`).run();
+      if(a==="admin_list_support_tasks"){
+        const rows=await env.TRIVEXA_DB.prepare("SELECT t.id,t.uid,t.subject,t.status,t.created_at,t.updated_at,u.email,u.display_name FROM support_tasks t LEFT JOIN users u ON u.uid=t.uid ORDER BY t.updated_at DESC LIMIT 200").all();
+        return reply({tasks:rows.results||[]});
+      }
+      const taskId=String(body.taskId||"").trim();
+      if(!/^TXAI-HELP-[A-F0-9]{10}$/.test(taskId))return reply({error:"Choose a valid support conversation."},400);
+      const task=await env.TRIVEXA_DB.prepare("SELECT id,uid,subject,status,created_at,updated_at FROM support_tasks WHERE id=?").bind(taskId).first();
+      if(!task)return reply({error:"Conversation not found."},404);
+      if(a==="admin_get_support_thread"){
+        const rows=await env.TRIVEXA_DB.prepare("SELECT sender_role,message,created_at FROM support_task_messages WHERE task_id=? ORDER BY created_at ASC LIMIT 300").bind(taskId).all();
+        return reply({task,messages:rows.results||[]});
+      }
+      if(a==="admin_support_reply"){
+        const message=String(body.message||"").trim();
+        const blockedLanguage=/(\\b(?:fuck|fucking|shit|bullshit|bitch|bastard|asshole|motherfucker|cunt|nigger|faggot)\\b)/i;
+        if(message.length<2||message.length>2000)return reply({error:"Reply must be between 2 and 2,000 characters."},400);
+        if(blockedLanguage.test(message))return reply({error:"Please keep the reply respectful."},400);
+        if(task.status==="closed")return reply({error:"Reopen the conversation before replying."},409);
+        await env.TRIVEXA_DB.prepare("INSERT INTO support_task_messages(id,task_id,uid,sender_role,message,created_at) VALUES(?,?,?,'admin',?,?)").bind(crypto.randomUUID(),taskId,user.uid,message,now).run();
+        await env.TRIVEXA_DB.prepare("UPDATE support_tasks SET status='waiting_for_user',updated_at=? WHERE id=?").bind(now,taskId).run();
+        return reply({success:true,status:"waiting_for_user"});
+      }
+      const status=String(body.status||"");
+      if(!["open","in_progress","waiting_for_user","resolved","closed"].includes(status))return reply({error:"Choose a valid conversation status."},400);
+      await env.TRIVEXA_DB.prepare("UPDATE support_tasks SET status=?,updated_at=? WHERE id=?").bind(status,now,taskId).run();
+      return reply({success:true,status});
     }
     if (a==="admin_list_users") {
       const rows=await env.TRIVEXA_DB.prepare("SELECT uid,email,display_name,photo_url,role,status,advanced_access,created_at,last_seen_at FROM users ORDER BY created_at DESC LIMIT 200").all();
@@ -2519,7 +2608,7 @@ export default {
     const now=Math.floor(Date.now()/1000);
     await env.TRIVEXA_DB.prepare("INSERT INTO feedback_submissions(id,rating,feedback_type,tool,issue_type,message,page,status,created_at,updated_at) VALUES(?,?,?,?,?,?,?,'open',?,?)")
      .bind(reportId,rating,type,tool,issueType,message,page,now,now).run();
-    return reply({success:true,reportId});
+    return reply(type==="Report a problem"?{success:true}:{success:true,reportId});
    }catch(e){
     console.error("Feedback submission failed:",e);
     return reply({error:"Your report could not be saved right now. Please try again later."},503);
@@ -2542,7 +2631,7 @@ export default {
   // Protect invite-code guessing and sensitive admin mutations. These routes
   // are handled before legacyWorker, so they need their own limiter check.
   const accountActionName=String(body.action||"").toLowerCase();
-  const needsAccountRateLimit=accountActionName==="auth_redeem_invite"||accountActionName==="dashboard_data"||accountActionName.startsWith("admin_");
+  const needsAccountRateLimit=accountActionName==="auth_redeem_invite"||accountActionName==="dashboard_data"||accountActionName.startsWith("admin_")||accountActionName.startsWith("support_");
   if(needsAccountRateLimit){
    try{
     const clientIP=request.headers.get("CF-Connecting-IP")||"unknown";
