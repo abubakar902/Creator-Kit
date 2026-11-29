@@ -36,9 +36,18 @@ function getActivityToolId(){
  if(path.includes("/shorts-maker/"))return "shorts-maker";
  if(path.includes("/creator-intelligence/"))return "creator-intelligence";
  if(/\/auth\/admin\.html$/.test(path))return "admin-dashboard";
- if(/\/auth\/account\.html$/.test(path))return "account";
+ if(/\/auth\/(?:account|login)\.html$/.test(path))return "account";
  if(/\/auth\/support\.html$/.test(path))return "support";
- if(path.endsWith("/")||path.endsWith("/index.html"))return "homepage";
+ if(path.endsWith("/")||path.endsWith("/index.html")){
+  const active=document.querySelector(".tool.active[data-tool], .website-guide-nav-trigger.active[data-tool]");
+  const slug=String(active?.dataset.tool||"").toLowerCase().replace(/[^a-z0-9-]/g,"").slice(0,42);
+  return slug?"tool-"+slug:"homepage";
+ }
+ const page=path.split("/").pop()||"";
+ if(page.endsWith(".html")){
+  const slug=page.slice(0,-5).replace(/[^a-z0-9-]/g,"").slice(0,42);
+  if(slug&&slug!=="editor"&&slug!=="index")return "tool-"+slug;
+ }
  return "creator-tool";
 }
 async function sendActivityHeartbeat(){
@@ -58,6 +67,7 @@ function startActivityHeartbeat(){
  activityHeartbeatTimer=setInterval(()=>void sendActivityHeartbeat(),30000);
 }
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&auth?.currentUser)void sendActivityHeartbeat();});
+window.addEventListener("trivexaai-activity-tool-change",()=>{if(auth?.currentUser)void sendActivityHeartbeat();});
 
 export async function signOutTrivexaAI(){if(auth)await signOut(auth);}
 export function getInitializationError(){return initError;}
