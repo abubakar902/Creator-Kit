@@ -324,6 +324,7 @@ async function accountAction(body, env, user, reply) {
       }
       const status=String(body.status||"");
       if(!["open","in_progress","waiting_for_user","resolved","closed"].includes(status))return reply({error:"Choose a valid conversation status."},400);
+      if(status==="closed"&&task.status!=="resolved")return reply({error:"Mark the conversation as Resolved before closing it."},409);
       await env.TRIVEXA_DB.prepare("UPDATE support_tasks SET status=?,updated_at=? WHERE id=?").bind(status,now,taskId).run();
       return reply({success:true,status});
     }
