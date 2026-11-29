@@ -1562,8 +1562,19 @@ function exportCanvasSize(){
  if(width%2)width--;if(height%2)height--;
  return {width,height};
 }
-function exportActiveAt(list,time,track){
- return list.filter(c=>c.track===track&&time>=c.start&&time<c.start+c.duration).sort((a,b)=>b.start-a.start)[0]||null;
+function createExportRenderPlan(list){
+ const indexed=list.map((clip,index)=>({clip,index}));
+ const pick=(items,compare)=>items.sort(compare).map(entry=>entry.clip);
+ return {
+  base:pick(indexed.filter(entry=>entry.clip.track==="video"),(a,b)=>b.clip.start-a.clip.start||a.index-b.index),
+  // The previous ascending sort + .at(-1) selected the last source item on ties.
+  overlayVideos:pick(indexed.filter(entry=>entry.clip.track==="overlay"&&entry.clip.type==="video"),(a,b)=>b.clip.start-a.clip.start||b.index-a.index),
+  overlayImages:pick(indexed.filter(entry=>entry.clip.track==="overlay"&&entry.clip.type==="image"),(a,b)=>a.clip.start-b.clip.start||a.index-b.index),
+  text:indexed.filter(entry=>entry.clip.track==="text"||entry.clip.track==="captions").map(entry=>entry.clip)
+ };
+}
+function exportActiveAt(sortedList,time){
+ return sortedList.find(c=>time>=c.start&&time<c.start+c.duration)||null;
 }
 function drawExportFit(ctx,source,boxWidth,boxHeight,fit){
  const sw=source.videoWidth||source.naturalWidth||source.width;
@@ -1705,12 +1716,12 @@ function drawExportText(ctx,c,time,width,height,fontScale){
  });
  ctx.restore();
 }
-function drawExportFrame(ctx,list,mediaById,time,width,height,fontScale,fit){
+function drawExportFrame(ctx,plan,mediaById,time,width,height,fontScale,fit){
  ctx.fillStyle="#05040a";ctx.fillRect(0,0,width,height);
- const base=exportActiveAt(list,time,"video");
+ const base=exportActiveAt(plan.base,time);
  const baseVideo=base&&base.type==="video"?base:null,baseImage=base&&base.type==="image"?base:null;
- const overlayVideo=list.filter(c=>c.track==="overlay"&&c.type==="video"&&time>=c.start&&time<c.start+c.duration).sort((a,b)=>a.start-b.start).at(-1)||null;
- const overlayImages=list.filter(c=>c.track==="overlay"&&c.type==="image"&&time>=c.start&&time<c.start+c.duration).sort((a,b)=>a.start-b.start);
+ const overlayVideo=exportActiveAt(plan.overlayVideos,time);
+ const overlayImages=plan.overlayImages.filter(c=>time>=c.start&&time<c.start+c.duration);
  if(baseVideo){
   const item=mediaById.get(baseVideo.id),source=item&&item.media;
   if(source&&source.readyState>=2)drawExportMedia(ctx,source,baseVideo,time-baseVideo.start,width,height,fit,{x:0,y:0,width,height});
@@ -1731,7 +1742,7 @@ function drawExportFrame(ctx,list,mediaById,time,width,height,fontScale,fit){
    drawExportMedia(ctx,image,exportSticker,time-sticker.start,width,height,"contain",{x:0,y:0,width,height});
   }
  });
- list.filter(c=>(c.track==="text"||c.track==="captions")&&time>=c.start&&time<c.start+c.duration).forEach(c=>drawExportText(ctx,c,time,width,height,fontScale));
+ plan.text.filter(c=>time>=c.start&&time<c.start+c.duration).forEach(c=>drawExportText(ctx,c,time,width,height,fontScale));
 }
 function waitForExportMedia(element,eventName,label){
  return new Promise((resolve,reject)=>{
@@ -1964,6 +1975,8 @@ async function exportVideo(){
    };
   });
   const mediaById=new Map(mediaItems.map(item=>[item.clip.id,item]));
+  // Sort immutable clip groups once, not repeatedly for every encoded frame.
+  const renderPlan=createExportRenderPlan(exportClips);
   const fit=$("previewFit").value,startedAt=performance.now(),frameInterval=1000/fps;
   let lastProgress=-1,lastRenderedFrameIndex=-1,missedFrameSlots=0;
   const scheduleNextFrame=()=>{
@@ -2012,7 +2025,7 @@ async function exportVideo(){
      }
     });
     try{
-     drawExportFrame(ctx,exportClips,mediaById,time,size.width,size.height,fontScale,fit);
+     drawExportFrame(ctx,renderPlan,mediaById,time,size.width,size.height,fontScale,fit);
     }catch(frameError){
      throw new Error("Could not render the video at "+time.toFixed(2)+" seconds. Export stopped instead of saving a video with frozen frames. "+String(frameError?.message||""));
     }
