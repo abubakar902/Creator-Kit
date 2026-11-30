@@ -1766,6 +1766,96 @@
       border: 1px solid var(--border-strong);
     }
 
+    /* SINGLE-BUTTON TOOL DIRECTORY REVEAL */
+    .hub-tool-directory-launch { margin: 0 0 18px; }
+    .hub-tool-directory-toggle {
+      position: relative;
+      display: grid;
+      grid-template-columns: 44px minmax(0, 1fr) auto 20px;
+      align-items: center;
+      gap: 13px;
+      width: 100%;
+      min-height: 76px;
+      padding: 13px 18px;
+      overflow: hidden;
+      border: 1px solid rgba(192, 159, 255, .36);
+      border-radius: var(--radius-lg);
+      background:
+        radial-gradient(circle at 100% 0%, rgba(232, 121, 249, .19), transparent 35%),
+        linear-gradient(110deg, rgba(39, 27, 67, .98), rgba(20, 13, 39, .98));
+      color: var(--text);
+      text-align: left;
+      cursor: pointer;
+      box-shadow: 0 12px 30px rgba(5, 2, 18, .24), inset 0 1px 0 rgba(255, 255, 255, .055);
+      transition: border-color .2s ease, transform .2s ease, box-shadow .2s ease, background .2s ease;
+    }
+    .hub-tool-directory-toggle:hover {
+      transform: translateY(-2px);
+      border-color: rgba(210, 184, 255, .72);
+      box-shadow: 0 16px 36px rgba(5, 2, 18, .32), 0 0 24px rgba(155, 108, 255, .10);
+    }
+    .hub-tool-directory-toggle:focus-visible {
+      outline: 2px solid #e9d5ff;
+      outline-offset: 4px;
+    }
+    .hub-tool-directory-toggle-icon {
+      display: grid;
+      place-items: center;
+      width: 44px;
+      height: 44px;
+      border: 1px solid rgba(216, 190, 255, .27);
+      border-radius: 13px;
+      background: linear-gradient(145deg, rgba(155, 108, 255, .30), rgba(232, 121, 249, .17));
+      color: #f3d8ff;
+      font-size: 22px;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.12);
+    }
+    .hub-tool-directory-toggle-copy { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+    .hub-tool-directory-toggle-copy strong {
+      color: #fff;
+      font-size: 15px;
+      line-height: 1.25;
+      font-weight: 850;
+      letter-spacing: -.2px;
+    }
+    .hub-tool-directory-toggle-copy small {
+      color: var(--text-secondary);
+      font-size: 11px;
+      line-height: 1.45;
+      font-weight: 550;
+    }
+    .hub-tool-directory-toggle-count {
+      padding: 7px 10px;
+      border: 1px solid rgba(140, 240, 189, .25);
+      border-radius: 999px;
+      background: rgba(40, 190, 125, .09);
+      color: #b9f7d6;
+      font-size: 9px;
+      font-weight: 850;
+      letter-spacing: .7px;
+      white-space: nowrap;
+    }
+    .hub-tool-directory-toggle-arrow {
+      color: #e8d8ff;
+      font-size: 22px;
+      line-height: 1;
+      text-align: center;
+      transition: transform .2s ease;
+    }
+    .hub-tool-directory-toggle.is-open .hub-tool-directory-toggle-arrow { transform: rotate(180deg); }
+    @media (max-width: 560px) {
+      .hub-tool-directory-toggle {
+        grid-template-columns: 38px minmax(0, 1fr) 18px;
+        gap: 10px;
+        min-height: 70px;
+        padding: 11px 12px;
+      }
+      .hub-tool-directory-toggle-icon { width: 38px; height: 38px; border-radius: 11px; font-size: 19px; }
+      .hub-tool-directory-toggle-copy strong { font-size: 13px; }
+      .hub-tool-directory-toggle-copy small { font-size: 10px; }
+      .hub-tool-directory-toggle-count { display: none; }
+    }
+
     /* CREATOR HUB — ALL TOOL GUIDES */
     .hub-tool-directory-panel {
       position: relative;
@@ -3372,7 +3462,18 @@
       </section>
 
     <!-- CREATOR HUB TOOL DIRECTORY — SEO GUIDE LINKS + DIRECT TOOL ACCESS -->
-    <section id="all-tool-pages" class="hub-tool-directory-panel" aria-labelledby="all-tool-pages-title">
+          <div class="hub-tool-directory-launch">
+        <button class="hub-tool-directory-toggle" id="hubExploreAllToolsToggle" type="button" aria-expanded="false" aria-controls="all-tool-pages">
+          <span class="hub-tool-directory-toggle-icon" aria-hidden="true">✦</span>
+          <span class="hub-tool-directory-toggle-copy">
+            <strong>Explore All Tools</strong>
+            <small>Browse all 18 free tools and their dedicated guides</small>
+          </span>
+          <span class="hub-tool-directory-toggle-count">18 TOOLS</span>
+          <span class="hub-tool-directory-toggle-arrow" aria-hidden="true">⌄</span>
+        </button>
+      </div>
+      <section id="all-tool-pages" class="hub-tool-directory-panel" hidden aria-labelledby="all-tool-pages-title">
       <div class="hub-tool-directory-heading">
         <div class="hub-tool-directory-heading-copy">
           <div class="section-kicker">EXPLORE THE TRIVEXAAI TOOLKIT</div>
@@ -4782,9 +4883,24 @@
   <!-- SCRIPT LOGIC (ALL EXISTING API & WORKER FUNCTIONS STRICTLY PRESERVED) -->
   
 
-  <!-- URL HASH ROUTER FOR SEO TOOL PAGES & DIRECT ACCESS -->
+  <!-- URL HASH ROUTER + CREATOR HUB TOOL DIRECTORY -->
   <script>
     (() => {
+      const directory = () => document.getElementById("all-tool-pages");
+      const directoryToggle = () => document.getElementById("hubExploreAllToolsToggle");
+
+      const setDirectoryOpen = (open, scrollToDirectory = false) => {
+        const panel = directory();
+        const button = directoryToggle();
+        if (!panel || !button) return;
+        panel.hidden = !open;
+        button.setAttribute("aria-expanded", String(open));
+        button.classList.toggle("is-open", open);
+        if (open && scrollToDirectory) {
+          panel.scrollIntoView({ behavior: "smooth", block: "start" });
+        }
+      };
+
       const openToolFromHash = () => {
         const match = /^#tool-([a-z0-9-]+)$/.exec(window.location.hash);
         if (!match) return;
@@ -4796,13 +4912,42 @@
           card.click();
         }
       };
-      document.addEventListener("DOMContentLoaded", openToolFromHash);
-      window.addEventListener("hashchange", openToolFromHash);
-      document.addEventListener("click", event => {
-        const link = event.target.closest('.hub-tool-directory-panel a[href^="#tool-"]');
-        if (!link || window.location.hash !== link.getAttribute("href")) return;
-        event.preventDefault();
+
+      const handleDirectoryHash = () => {
+        if (window.location.hash === "#all-tool-pages") {
+          setDirectoryOpen(true, true);
+        }
+      };
+
+      const initDirectoryToggle = () => {
+        const button = directoryToggle();
+        if (!button || button.dataset.bound === "true") return;
+        button.dataset.bound = "true";
+        button.addEventListener("click", () => {
+          const panel = directory();
+          const willOpen = !!panel && panel.hidden;
+          setDirectoryOpen(willOpen, willOpen);
+        });
+      };
+
+      document.addEventListener("DOMContentLoaded", () => {
+        initDirectoryToggle();
+        handleDirectoryHash();
         openToolFromHash();
+      });
+      window.addEventListener("hashchange", () => {
+        handleDirectoryHash();
+        openToolFromHash();
+      });
+      document.addEventListener("click", event => {
+        const guideLink = event.target.closest('a[href="#all-tool-pages"]');
+        if (guideLink) setDirectoryOpen(true, true);
+
+        const link = event.target.closest('.hub-tool-directory-panel a[href^="#tool-"]');
+        if (link && window.location.hash === link.getAttribute("href")) {
+          event.preventDefault();
+          openToolFromHash();
+        }
       });
     })();
   </script>
