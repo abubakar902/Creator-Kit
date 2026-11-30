@@ -556,7 +556,7 @@
         </button>
         <div class="tool-workspace-brand">
           <span class="tool-workspace-brand-mark" aria-hidden="true">✦</span>
-          <span>TRIVEXAAI</span><i aria-hidden="true"></i><small>TOOL WORKSPACE</small>
+          <span>TRIVEXAAI</span><i aria-hidden="true"></i><small id="toolWorkspaceCurrent">TOOL WORKSPACE</small>
         </div>
       </header>
       <main class="tool-workspace-main" id="toolWorkspaceMain" tabindex="-1"></main>
@@ -565,6 +565,8 @@
 
     const toolWorkspaceMain = toolWorkspaceView.querySelector("#toolWorkspaceMain");
     const toolWorkspaceBackButton = toolWorkspaceView.querySelector("#toolWorkspaceBack");
+    const toolWorkspaceCurrent = toolWorkspaceView.querySelector("#toolWorkspaceCurrent");
+    const originalToolWorkspaceDocumentTitle = document.title;
     const toolWorkspaceStyle = document.createElement("style");
     toolWorkspaceStyle.textContent = `
       .tool-workspace-view {
@@ -663,6 +665,12 @@
       activeToolViewName = toolName;
       activeToolViewTrigger = trigger || document.querySelector(`.tool[data-tool="${toolName}"], .website-guide-nav-trigger[data-tool="${toolName}"]`);
       toolWorkspaceHistoryActive = true;
+      const workspaceHeading = workspace.querySelector(".workspace-header-bar h2, #toolTitle");
+      const workspaceLabel = (workspaceHeading?.textContent || activeToolViewTrigger?.querySelector("strong")?.textContent || "Tool Workspace").replace(/\\s+/g, " ").trim();
+      toolWorkspaceView.setAttribute("aria-label", workspaceLabel + " workspace");
+      toolWorkspaceBackButton.setAttribute("aria-label", "Back from " + workspaceLabel + " to Creator Hub");
+      if (toolWorkspaceCurrent) toolWorkspaceCurrent.textContent = workspaceLabel.toUpperCase();
+      document.title = workspaceLabel + " | TrivexaAI";
 
       document.querySelectorAll(".tool[data-tool], .website-guide-nav-trigger[data-tool]").forEach(item => {
         item.classList.toggle("active", item === activeToolViewTrigger);
@@ -685,6 +693,10 @@
       selectedTool = null;
       activeToolViewName = null;
       toolWorkspaceHistoryActive = false;
+      if (toolWorkspaceCurrent) toolWorkspaceCurrent.textContent = "TOOL WORKSPACE";
+      document.title = originalToolWorkspaceDocumentTitle;
+      toolWorkspaceView.setAttribute("aria-label", "TrivexaAI tool workspace");
+      toolWorkspaceBackButton.setAttribute("aria-label", "Back to Creator Hub");
       restoreCreatorHubAfterToolView();
       window.dispatchEvent(new CustomEvent("trivexaai-activity-tool-change"));
       if (activeToolViewTrigger && activeToolViewTrigger.isConnected) {
@@ -715,7 +727,33 @@
       }
     });
     document.addEventListener("keydown", event => {
-      if (event.key === "Escape" && !toolWorkspaceView.hidden) requestToolWorkspaceBack();
+      if (toolWorkspaceView.hidden) return;
+
+      if (event.key === "Tab") {
+        const focusable = Array.from(toolWorkspaceView.querySelectorAll(
+          'a[href],button:not(:disabled),input:not(:disabled):not([type="hidden"]),select:not(:disabled),textarea:not(:disabled),[tabindex]:not([tabindex="-1"])'
+        )).filter(element => !element.closest("[hidden]") && element.getClientRects().length > 0);
+        if (!focusable.length) {
+          event.preventDefault();
+          toolWorkspaceBackButton.focus();
+          return;
+        }
+        const first = focusable[0];
+        const last = focusable[focusable.length - 1];
+        if (event.shiftKey && (document.activeElement === first || !toolWorkspaceView.contains(document.activeElement))) {
+          event.preventDefault();
+          last.focus();
+        } else if (!event.shiftKey && (document.activeElement === last || !toolWorkspaceView.contains(document.activeElement))) {
+          event.preventDefault();
+          first.focus();
+        }
+        return;
+      }
+
+      if (event.key === "Escape" && !event.defaultPrevented) {
+        event.preventDefault();
+        requestToolWorkspaceBack();
+      }
     });
 
     // Workspace close controls return through the same navigation history as Back.
