@@ -68,8 +68,8 @@ CREATE INDEX IF NOT EXISTS idx_tool_usage_rejections_uid_created
 CREATE INDEX IF NOT EXISTS idx_tool_usage_rejections_action_created
  ON tool_usage_rejections(action,created_at DESC);
 
--- Cloud project metadata and chunked media stored in the private R2 bucket
--- bound to the Worker as TRIVEXA_PROJECTS. Every row is scoped to its owner.
+-- D1-only cloud project sync. manifest_key stores the JSON project manifest
+-- (the legacy column name is retained for compatibility). Original media stays local.
 CREATE TABLE IF NOT EXISTS cloud_projects (
  id TEXT PRIMARY KEY NOT NULL,
  uid TEXT NOT NULL REFERENCES users(uid) ON DELETE CASCADE,
