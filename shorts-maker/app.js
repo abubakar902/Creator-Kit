@@ -2,6 +2,7 @@ let auth=null,authLoadError=null,workerRequest=null;
 const authReady=import("../auth/auth-client.js?v=shorts-access-gate-20261127").then(mod=>{auth=mod.auth;workerRequest=mod.workerRequest;return mod.authReady;}).then(()=>true).catch(error=>{authLoadError=error;return false;});
 (() => {
 const DB='trivexaai-shorts-maker', STORE='projects', CHECKPOINT_STORE='transcription_checkpoints', WORKER_URL='https://creatorkit-ai.abubakar647648.workers.dev';
+let cloudSyncMountPromise=null;
 let selected=null, previewUrl=null, currentProject=null, transcriptBusy=false, exportBusy=false, cancelCurrentExport=null, selectionReady=false, previewReady=false, selectionToken=0;const downloadUrls=new Set();
 const $=id=>document.getElementById(id), file=$('file'), drop=$('drop'), player=$('player');
 function dbOpen(){return new Promise((resolve,reject)=>{const req=indexedDB.open(DB,2);req.onupgradeneeded=()=>{const db=req.result;if(!db.objectStoreNames.contains(STORE))db.createObjectStore(STORE,{keyPath:'id'});if(!db.objectStoreNames.contains(CHECKPOINT_STORE))db.createObjectStore(CHECKPOINT_STORE,{keyPath:'projectId'});};req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);req.onblocked=()=>reject(new Error('Close older TrivexaAI Shorts Maker tabs, then refresh this page to enable safe transcription checkpoints.'));});}
@@ -491,6 +492,7 @@ async function verifyShortsAccess(){
   const result=await workerRequest({action:'shorts_workspace_access'});
   if(result?.allowed!==true)throw new Error('Premium access is required to open AI Shorts Maker. Ask the TrivexaAI administrator to approve your account.');
   window.__shortsAccessGranted=true;
+  if(!cloudSyncMountPromise)cloudSyncMountPromise=import('../shared/cloud-project-sync.js').then(({mountCloudProjectSync})=>mountCloudProjectSync({tool:'shorts-maker',workerRequest,getCurrent:async()=>{const p=currentProject||(selected&&selectionReady?makeProject():null);return p?({id:p.id,name:p.name,projectData:{...p,video:undefined,mediaNote:'The original source video is stored only on this device. Select the same video again on another device.'}}):null;}}));
   document.body.classList.add('access-granted');
   $('authState').textContent='Premium access verified';
   await renderRecent();
