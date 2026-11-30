@@ -3399,7 +3399,8 @@
         <li><a href="ai-voice-generator-text-to-speech.html">AI Voice Generator</a><span>Convert written text into spoken audio with TrivexaAI's voice generator. Choose an available voice and download an MP3.</span></li>
         <li><a href="video-downloader.html">Video Downloader</a><span>Check available download options for supported public YouTube, TikTok and Instagram links with TrivexaAI.</span></li>
         <li><a href="#tool-ai-assistant">AI Creator Assistant</a><span>Turn one video topic into a ready-to-edit pack of title ideas, description, thumbnail text, captions and hashtags.</span></li>
-        <li><a href="#tool-qa">AI Question Answer</a><span>Ask questions about learning, technology, YouTube, content creation and other topics in the TrivexaAI workspace.</span></li>      </ul>
+        <li><a href="#tool-qa">AI Question Answer</a><span>Ask questions about learning, technology, YouTube, content creation and other topics in the TrivexaAI workspace.</span></li>
+      </ul>
     </section>
       <section class="hub-section hub-history-section">
         <section class="recent-section" id="recentResultsSection" aria-labelledby="recentResultsTitle">
@@ -4797,6 +4798,12 @@
       };
       document.addEventListener("DOMContentLoaded", openToolFromHash);
       window.addEventListener("hashchange", openToolFromHash);
+      document.addEventListener("click", event => {
+        const link = event.target.closest('.hub-tool-directory-panel a[href^="#tool-"]');
+        if (!link || window.location.hash !== link.getAttribute("href")) return;
+        event.preventDefault();
+        openToolFromHash();
+      });
     })();
   </script>
 
