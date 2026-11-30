@@ -376,12 +376,14 @@ async function accountAction(body, env, user, reply) {
         const existing = await env.TRIVEXA_DB.prepare("SELECT total_chunks,size_bytes,mime_type FROM cloud_project_assets WHERE uid=? AND project_id=? AND asset_id=?").bind(user.uid,projectId,assetId).first();
         if (existing && (Number(existing.total_chunks)!==totalChunks || Number(existing.size_bytes)!==sizeBytes)) return reply({error:"Asset upload details changed during transfer.",code:"ASSET_UPLOAD_CONFLICT"},409);
         if (!existing) {
-          const [assetCount,totalSize] = await Promise.all([
+          const [assetCount,totalSize,userTotalSize] = await Promise.all([
             env.TRIVEXA_DB.prepare("SELECT COUNT(*) AS total FROM cloud_project_assets WHERE uid=? AND project_id=?").bind(user.uid,projectId).first(),
-            env.TRIVEXA_DB.prepare("SELECT COALESCE(SUM(size_bytes),0) AS total FROM cloud_project_assets WHERE uid=? AND project_id=?").bind(user.uid,projectId).first()
+            env.TRIVEXA_DB.prepare("SELECT COALESCE(SUM(size_bytes),0) AS total FROM cloud_project_assets WHERE uid=? AND project_id=?").bind(user.uid,projectId).first(),
+            env.TRIVEXA_DB.prepare("SELECT COALESCE(SUM(size_bytes),0) AS total FROM cloud_project_assets WHERE uid=?").bind(user.uid).first()
           ]);
           if (Number(assetCount?.total||0)>=100) return reply({error:"This project has reached the 100-file cloud asset limit.",code:"PROJECT_ASSET_LIMIT_REACHED"},429);
           if (Number(totalSize?.total||0)+sizeBytes>1024*1024*1024) return reply({error:"This project has reached the 1 GB cloud asset limit.",code:"PROJECT_STORAGE_LIMIT_REACHED"},413);
+          if (Number(userTotalSize?.total||0)+sizeBytes>1024*1024*1024) return reply({error:"Your account has reached the 1 GB cloud storage limit.",code:"ACCOUNT_STORAGE_LIMIT_REACHED"},413);
         }
         const key = cloudProjectPrefix(user.uid,projectId) + "assets/" + assetId + "/chunk-" + chunkIndex;
         await bucket.put(key,chunk,{httpMetadata:{contentType:"application/octet-stream"}});
