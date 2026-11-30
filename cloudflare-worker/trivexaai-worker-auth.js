@@ -352,6 +352,8 @@ async function accountAction(body, env, user, reply) {
           name=excluded.name,manifest_key=excluded.manifest_key,size_bytes=excluded.size_bytes,updated_at=excluded.updated_at
           WHERE cloud_projects.uid=excluded.uid AND cloud_projects.tool=excluded.tool`)
           .bind(projectId,user.uid,tool,name,manifestKey,manifestBytes,now,now).run();
+        const savedRow = await env.TRIVEXA_DB.prepare("SELECT id FROM cloud_projects WHERE id=? AND uid=? AND tool=?").bind(projectId,user.uid,tool).first();
+        if (!savedRow) return reply({error:"This project ID is already in use by another account or workspace.",code:"PROJECT_ID_CONFLICT"},409);
         return reply({success:true,projectId,updatedAt:now,sizeBytes:manifestBytes});
       }
       if (!projectRow) return reply({error:"Cloud project not found.",code:"PROJECT_NOT_FOUND"},404);
@@ -365,12 +367,22 @@ async function accountAction(body, env, user, reply) {
             !Number.isSafeInteger(sizeBytes) || sizeBytes < 1 || sizeBytes > 512*1024*1024) {
           return reply({error:"Project asset chunk details are invalid.",code:"INVALID_ASSET_CHUNK"},400);
         }
-        const expectedChunks = Math.ceil(sizeBytes/(4*1024*1024));
-        if (totalChunks !== expectedChunks || chunk.length > sizeBytes || (chunkIndex < totalChunks-1 && chunk.length !== 4*1024*1024)) {
+        const chunkSize = 4*1024*1024;
+        const expectedChunks = Math.ceil(sizeBytes/chunkSize);
+        const expectedChunkBytes = chunkIndex < totalChunks-1 ? chunkSize : sizeBytes-(chunkSize*(totalChunks-1));
+        if (totalChunks !== expectedChunks || chunk.length !== expectedChunkBytes) {
           return reply({error:"Project asset chunk size does not match its upload details.",code:"ASSET_CHUNK_SIZE_MISMATCH"},400);
         }
         const existing = await env.TRIVEXA_DB.prepare("SELECT total_chunks,size_bytes,mime_type FROM cloud_project_assets WHERE uid=? AND project_id=? AND asset_id=?").bind(user.uid,projectId,assetId).first();
         if (existing && (Number(existing.total_chunks)!==totalChunks || Number(existing.size_bytes)!==sizeBytes)) return reply({error:"Asset upload details changed during transfer.",code:"ASSET_UPLOAD_CONFLICT"},409);
+        if (!existing) {
+          const [assetCount,totalSize] = await Promise.all([
+            env.TRIVEXA_DB.prepare("SELECT COUNT(*) AS total FROM cloud_project_assets WHERE uid=? AND project_id=?").bind(user.uid,projectId).first(),
+            env.TRIVEXA_DB.prepare("SELECT COALESCE(SUM(size_bytes),0) AS total FROM cloud_project_assets WHERE uid=? AND project_id=?").bind(user.uid,projectId).first()
+          ]);
+          if (Number(assetCount?.total||0)>=100) return reply({error:"This project has reached the 100-file cloud asset limit.",code:"PROJECT_ASSET_LIMIT_REACHED"},429);
+          if (Number(totalSize?.total||0)+sizeBytes>1024*1024*1024) return reply({error:"This project has reached the 1 GB cloud asset limit.",code:"PROJECT_STORAGE_LIMIT_REACHED"},413);
+        }
         const key = cloudProjectPrefix(user.uid,projectId) + "assets/" + assetId + "/chunk-" + chunkIndex;
         await bucket.put(key,chunk,{httpMetadata:{contentType:"application/octet-stream"}});
         const now = Math.floor(Date.now()/1000);
