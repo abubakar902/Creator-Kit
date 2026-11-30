@@ -128,37 +128,6 @@ function validCloudAssetId(value) {
   const id = String(value || "").trim();
   return /^[A-Za-z0-9_-]{3,100}$/.test(id) ? id : "";
 }
-function cloudProjectPrefix(uid, projectId) {
-  return String(uid) + "/" + String(projectId) + "/";
-}
-async function deleteCloudProjectObjects(bucket, prefix) {
-  let cursor;
-  do {
-    const page = await bucket.list({prefix,limit:1000,...(cursor?{cursor}:{})});
-    const keys = (page.objects || []).map(object => object.key);
-    if (keys.length) await bucket.delete(keys);
-    cursor = page.truncated ? page.cursor : undefined;
-  } while (cursor);
-}
-function decodeCloudChunk(value) {
-  const encoded = String(value || "");
-  if (!encoded || encoded.length > 5600000 || !/^[A-Za-z0-9+/]*={0,2}$/.test(encoded)) return null;
-  try {
-    const raw = atob(encoded);
-    if (!raw.length || raw.length > 4 * 1024 * 1024) return null;
-    const bytes = new Uint8Array(raw.length);
-    for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
-    return bytes;
-  } catch (error) { return null; }
-}
-function encodeCloudChunk(bytes) {
-  let binary = "";
-  const data = new Uint8Array(bytes);
-  for (let offset = 0; offset < data.length; offset += 0x8000) {
-    binary += String.fromCharCode(...data.subarray(offset, Math.min(offset + 0x8000, data.length)));
-  }
-  return btoa(binary);
-}
 async function ensureActivitySessionSchema(env) {
   if (activitySessionSchemaReady) return;
   await env.TRIVEXA_DB.prepare(`CREATE TABLE IF NOT EXISTS activity_sessions (
@@ -304,116 +273,83 @@ async function consumeD1RateLimit(env, key, maxRequests = 20, periodSeconds = 60
 async function accountAction(body, env, user, reply) {
   const now = Math.floor(Date.now()/1000), a = String(body.action||"");
   if (a.startsWith("cloud_project_")) {
-    if (!env.TRIVEXA_PROJECTS) return reply({error:"Cloud project storage is not configured yet. Please contact the site administrator.",code:"CLOUD_STORAGE_NOT_CONFIGURED"},503);
     try {
       await ensureCloudProjectSchema(env);
-      const bucket = env.TRIVEXA_PROJECTS;
       if (a === "cloud_project_list") {
-        const rows = await env.TRIVEXA_DB.prepare(`SELECT p.id,p.tool,p.name,p.size_bytes,p.created_at,p.updated_at,
-          (SELECT COUNT(*) FROM cloud_project_assets a WHERE a.uid=p.uid AND a.project_id=p.id) AS asset_count
-          FROM cloud_projects p WHERE p.uid=? ORDER BY p.updated_at DESC LIMIT 100`).bind(user.uid).all();
+        const rows = await env.TRIVEXA_DB.prepare(
+          "SELECT id,tool,name,size_bytes,created_at,updated_at FROM cloud_projects WHERE uid=? ORDER BY updated_at DESC LIMIT 100"
+        ).bind(user.uid).all();
         return reply({projects:(rows.results||[]).map(row=>({
           id:row.id,tool:row.tool,name:row.name,sizeBytes:Number(row.size_bytes||0),
-          assetCount:Number(row.asset_count||0),createdAt:Number(row.created_at||0),updatedAt:Number(row.updated_at||0)
+          assetCount:0,mediaStoredLocally:true,
+          createdAt:Number(row.created_at||0),updatedAt:Number(row.updated_at||0)
         }))});
       }
+
       const projectId = validCloudProjectId(body.projectId);
       if (!projectId) return reply({error:"A valid project ID is required.",code:"INVALID_PROJECT_ID"},400);
-      const projectRow = await env.TRIVEXA_DB.prepare("SELECT id,uid,tool,name,manifest_key,size_bytes,created_at,updated_at FROM cloud_projects WHERE id=? AND uid=?").bind(projectId,user.uid).first();
+
+      const projectRow = await env.TRIVEXA_DB.prepare(
+        "SELECT id,uid,tool,name,manifest_key,size_bytes,created_at,updated_at FROM cloud_projects WHERE id=? AND uid=?"
+      ).bind(projectId,user.uid).first();
+
       if (a === "cloud_project_get") {
         if (!projectRow) return reply({error:"Cloud project not found.",code:"PROJECT_NOT_FOUND"},404);
-        const object = await bucket.get(projectRow.manifest_key);
-        if (!object) return reply({error:"The saved project data is missing from cloud storage.",code:"PROJECT_DATA_MISSING"},404);
         let projectData;
-        try { projectData = JSON.parse(await object.text()); }
+        try { projectData = JSON.parse(projectRow.manifest_key); }
         catch (error) { return reply({error:"The saved project data could not be read.",code:"PROJECT_DATA_INVALID"},500); }
-        const assets = await env.TRIVEXA_DB.prepare("SELECT asset_id,total_chunks,size_bytes,mime_type FROM cloud_project_assets WHERE uid=? AND project_id=? ORDER BY asset_id").bind(user.uid,projectId).all();
-        return reply({project:{id:projectRow.id,tool:projectRow.tool,name:projectRow.name,projectData,
-          sizeBytes:Number(projectRow.size_bytes||0),createdAt:Number(projectRow.created_at||0),updatedAt:Number(projectRow.updated_at||0)},
-          assets:(assets.results||[]).map(row=>({assetId:row.asset_id,totalChunks:Number(row.total_chunks),sizeBytes:Number(row.size_bytes),mimeType:row.mime_type}))});
+        return reply({project:{
+          id:projectRow.id,tool:projectRow.tool,name:projectRow.name,projectData,
+          sizeBytes:Number(projectRow.size_bytes||0),createdAt:Number(projectRow.created_at||0),
+          updatedAt:Number(projectRow.updated_at||0),mediaStoredLocally:true
+        },assets:[]});
       }
+
       if (a === "cloud_project_save") {
         const tool = String(body.tool || "").trim();
         const name = String(body.name || "Untitled Project").trim().replace(/[<>]/g,"").slice(0,100) || "Untitled Project";
-        if (!["photo-editor","video-studio","shorts-maker"].includes(tool)) return reply({error:"Choose a supported project workspace.",code:"INVALID_PROJECT_TOOL"},400);
-        if (!Object.prototype.hasOwnProperty.call(body,"projectData") || !body.projectData || typeof body.projectData!=="object" || Array.isArray(body.projectData)) return reply({error:"Project data is missing or invalid.",code:"INVALID_PROJECT_DATA"},400);
+        if (!["photo-editor","video-studio","shorts-maker"].includes(tool)) {
+          return reply({error:"Choose a supported project workspace.",code:"INVALID_PROJECT_TOOL"},400);
+        }
+        if (!Object.prototype.hasOwnProperty.call(body,"projectData") || !body.projectData ||
+            typeof body.projectData!=="object" || Array.isArray(body.projectData)) {
+          return reply({error:"Project data is missing or invalid.",code:"INVALID_PROJECT_DATA"},400);
+        }
         const manifest = JSON.stringify(body.projectData);
         const manifestBytes = new TextEncoder().encode(manifest).byteLength;
-        if (manifestBytes > 5 * 1024 * 1024) return reply({error:"Project data is too large. Store media as project assets and retry.",code:"PROJECT_DATA_TOO_LARGE"},413);
-        if (projectRow && projectRow.tool !== tool) return reply({error:"This project ID belongs to a different workspace.",code:"PROJECT_TOOL_MISMATCH"},409);
+        // Keep manifests comfortably below D1's per-value/query limits.
+        if (manifestBytes > 900 * 1024) {
+          return reply({error:"Project settings are too large for D1-only sync. Keep original media on this device.",code:"PROJECT_DATA_TOO_LARGE"},413);
+        }
+        if (projectRow && projectRow.tool !== tool) {
+          return reply({error:"This project ID belongs to a different workspace.",code:"PROJECT_TOOL_MISMATCH"},409);
+        }
         if (!projectRow) {
           const count = await env.TRIVEXA_DB.prepare("SELECT COUNT(*) AS total FROM cloud_projects WHERE uid=?").bind(user.uid).first();
           if (Number(count?.total||0) >= 100) return reply({error:"You have reached the 100 cloud-project limit.",code:"PROJECT_LIMIT_REACHED"},429);
         }
-        const now = Math.floor(Date.now()/1000), manifestKey = cloudProjectPrefix(user.uid,projectId) + "manifest.json";
-        await bucket.put(manifestKey,manifest,{httpMetadata:{contentType:"application/json; charset=utf-8"}});
+        const now = Math.floor(Date.now()/1000);
         await env.TRIVEXA_DB.prepare(`INSERT INTO cloud_projects(id,uid,tool,name,manifest_key,size_bytes,created_at,updated_at)
           VALUES(?,?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET
           name=excluded.name,manifest_key=excluded.manifest_key,size_bytes=excluded.size_bytes,updated_at=excluded.updated_at
           WHERE cloud_projects.uid=excluded.uid AND cloud_projects.tool=excluded.tool`)
-          .bind(projectId,user.uid,tool,name,manifestKey,manifestBytes,now,now).run();
-        const savedRow = await env.TRIVEXA_DB.prepare("SELECT id FROM cloud_projects WHERE id=? AND uid=? AND tool=?").bind(projectId,user.uid,tool).first();
+          .bind(projectId,user.uid,tool,name,manifest,manifestBytes,now,now).run();
+        const savedRow = await env.TRIVEXA_DB.prepare(
+          "SELECT id FROM cloud_projects WHERE id=? AND uid=? AND tool=?"
+        ).bind(projectId,user.uid,tool).first();
         if (!savedRow) return reply({error:"This project ID is already in use by another account or workspace.",code:"PROJECT_ID_CONFLICT"},409);
-        return reply({success:true,projectId,updatedAt:now,sizeBytes:manifestBytes});
+        return reply({success:true,projectId,updatedAt:now,sizeBytes:manifestBytes,mediaStoredLocally:true});
       }
-      if (!projectRow) return reply({error:"Cloud project not found.",code:"PROJECT_NOT_FOUND"},404);
-      if (a === "cloud_project_asset_put") {
-        const assetId = validCloudAssetId(body.assetId);
-        const chunkIndex = Number(body.chunkIndex), totalChunks = Number(body.totalChunks), sizeBytes = Number(body.sizeBytes);
-        const mimeType = String(body.mimeType||"application/octet-stream").slice(0,120);
-        const chunk = decodeCloudChunk(body.chunkBase64);
-        if (!assetId || !chunk || !Number.isInteger(chunkIndex) || !Number.isInteger(totalChunks) ||
-            totalChunks < 1 || totalChunks > 128 || chunkIndex < 0 || chunkIndex >= totalChunks ||
-            !Number.isSafeInteger(sizeBytes) || sizeBytes < 1 || sizeBytes > 512*1024*1024) {
-          return reply({error:"Project asset chunk details are invalid.",code:"INVALID_ASSET_CHUNK"},400);
-        }
-        const chunkSize = 4*1024*1024;
-        const expectedChunks = Math.ceil(sizeBytes/chunkSize);
-        const expectedChunkBytes = chunkIndex < totalChunks-1 ? chunkSize : sizeBytes-(chunkSize*(totalChunks-1));
-        if (totalChunks !== expectedChunks || chunk.length !== expectedChunkBytes) {
-          return reply({error:"Project asset chunk size does not match its upload details.",code:"ASSET_CHUNK_SIZE_MISMATCH"},400);
-        }
-        const existing = await env.TRIVEXA_DB.prepare("SELECT total_chunks,size_bytes,mime_type FROM cloud_project_assets WHERE uid=? AND project_id=? AND asset_id=?").bind(user.uid,projectId,assetId).first();
-        if (existing && (Number(existing.total_chunks)!==totalChunks || Number(existing.size_bytes)!==sizeBytes)) return reply({error:"Asset upload details changed during transfer.",code:"ASSET_UPLOAD_CONFLICT"},409);
-        if (!existing) {
-          const [assetCount,totalSize,userTotalSize] = await Promise.all([
-            env.TRIVEXA_DB.prepare("SELECT COUNT(*) AS total FROM cloud_project_assets WHERE uid=? AND project_id=?").bind(user.uid,projectId).first(),
-            env.TRIVEXA_DB.prepare("SELECT COALESCE(SUM(size_bytes),0) AS total FROM cloud_project_assets WHERE uid=? AND project_id=?").bind(user.uid,projectId).first(),
-            env.TRIVEXA_DB.prepare("SELECT COALESCE(SUM(size_bytes),0) AS total FROM cloud_project_assets WHERE uid=?").bind(user.uid).first()
-          ]);
-          if (Number(assetCount?.total||0)>=100) return reply({error:"This project has reached the 100-file cloud asset limit.",code:"PROJECT_ASSET_LIMIT_REACHED"},429);
-          if (Number(totalSize?.total||0)+sizeBytes>1024*1024*1024) return reply({error:"This project has reached the 1 GB cloud asset limit.",code:"PROJECT_STORAGE_LIMIT_REACHED"},413);
-          if (Number(userTotalSize?.total||0)+sizeBytes>1024*1024*1024) return reply({error:"Your account has reached the 1 GB cloud storage limit.",code:"ACCOUNT_STORAGE_LIMIT_REACHED"},413);
-        }
-        const key = cloudProjectPrefix(user.uid,projectId) + "assets/" + assetId + "/chunk-" + chunkIndex;
-        await bucket.put(key,chunk,{httpMetadata:{contentType:"application/octet-stream"}});
-        const now = Math.floor(Date.now()/1000);
-        await env.TRIVEXA_DB.prepare(`INSERT INTO cloud_project_assets(uid,project_id,asset_id,total_chunks,size_bytes,mime_type,created_at,updated_at)
-          VALUES(?,?,?,?,?,?,?,?) ON CONFLICT(uid,project_id,asset_id) DO UPDATE SET updated_at=excluded.updated_at`)
-          .bind(user.uid,projectId,assetId,totalChunks,sizeBytes,mimeType,now,now).run();
-        return reply({success:true,assetId,chunkIndex,totalChunks});
+
+      if (a === "cloud_project_asset_put" || a === "cloud_project_asset_get" || a === "cloud_project_asset_delete") {
+        return reply({
+          error:"D1-only sync stores project settings and editing data, not original photo or video files. Keep media on this device and select it again on another device.",
+          code:"LOCAL_MEDIA_ONLY"
+        },501);
       }
-      if (a === "cloud_project_asset_get") {
-        const assetId = validCloudAssetId(body.assetId), chunkIndex = Number(body.chunkIndex);
-        if (!assetId || !Number.isInteger(chunkIndex) || chunkIndex < 0) return reply({error:"Choose a valid project asset chunk.",code:"INVALID_ASSET_CHUNK"},400);
-        const asset = await env.TRIVEXA_DB.prepare("SELECT total_chunks,size_bytes,mime_type FROM cloud_project_assets WHERE uid=? AND project_id=? AND asset_id=?").bind(user.uid,projectId,assetId).first();
-        if (!asset || chunkIndex >= Number(asset.total_chunks)) return reply({error:"Project asset chunk not found.",code:"ASSET_CHUNK_NOT_FOUND"},404);
-        const object = await bucket.get(cloudProjectPrefix(user.uid,projectId) + "assets/" + assetId + "/chunk-" + chunkIndex);
-        if (!object) return reply({error:"Project asset chunk is missing.",code:"ASSET_CHUNK_MISSING"},404);
-        return reply({success:true,assetId,chunkIndex,totalChunks:Number(asset.total_chunks),sizeBytes:Number(asset.size_bytes),mimeType:asset.mime_type,chunkBase64:encodeCloudChunk(await object.arrayBuffer())});
-      }
-      if (a === "cloud_project_asset_delete") {
-        const assetId = validCloudAssetId(body.assetId);
-        if (!assetId) return reply({error:"Choose a valid project asset.",code:"INVALID_ASSET_ID"},400);
-        const asset = await env.TRIVEXA_DB.prepare("SELECT total_chunks FROM cloud_project_assets WHERE uid=? AND project_id=? AND asset_id=?").bind(user.uid,projectId,assetId).first();
-        if (!asset) return reply({success:true});
-        const keys = Array.from({length:Number(asset.total_chunks)},(_,i)=>cloudProjectPrefix(user.uid,projectId)+"assets/"+assetId+"/chunk-"+i);
-        if (keys.length) await bucket.delete(keys);
-        await env.TRIVEXA_DB.prepare("DELETE FROM cloud_project_assets WHERE uid=? AND project_id=? AND asset_id=?").bind(user.uid,projectId,assetId).run();
-        return reply({success:true});
-      }
+
       if (a === "cloud_project_delete") {
-        await deleteCloudProjectObjects(bucket,cloudProjectPrefix(user.uid,projectId));
+        if (!projectRow) return reply({success:true});
         await env.TRIVEXA_DB.prepare("DELETE FROM cloud_project_assets WHERE uid=? AND project_id=?").bind(user.uid,projectId).run();
         await env.TRIVEXA_DB.prepare("DELETE FROM cloud_projects WHERE id=? AND uid=?").bind(projectId,user.uid).run();
         return reply({success:true});
@@ -421,7 +357,7 @@ async function accountAction(body, env, user, reply) {
       return reply({error:"Unknown cloud project action.",code:"UNKNOWN_CLOUD_PROJECT_ACTION"},400);
     } catch (error) {
       console.error("Cloud project request failed:",error?.message||error);
-      return reply({error:"Cloud project storage is temporarily unavailable. Please try again.",code:"CLOUD_PROJECT_STORAGE_ERROR"},503);
+      return reply({error:"Cloud project sync is temporarily unavailable. Please try again later.",code:"CLOUD_PROJECT_SYNC_ERROR"},503);
     }
   }
   if (a === "activity_heartbeat") {
