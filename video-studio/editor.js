@@ -1,4 +1,5 @@
-import {authReady,auth,getAccountProfile} from "../auth/auth-client.js";
+import {authReady,auth,getAccountProfile,workerRequest} from "../auth/auth-client.js";
+import {mountCloudProjectSync} from "../shared/cloud-project-sync.js";
 import {createLocalVideoTools,renderPersonCutoutFrame} from "./local-video-tools.js";
 const $=id=>document.getElementById(id);
 const projectKey="trivexaai_video_studio_projects_v1",dbName="trivexaai-video-studio",dbVersion=1,scaleDefault=64;
@@ -3814,4 +3815,5 @@ $("exportFormat").addEventListener("change",()=>{$("exportFormat").dataset.userC
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden"&&project&&db){writeRecoveryDraft();saveProject().catch(()=>{});}});
 window.addEventListener("pagehide",()=>{if(project&&db){writeRecoveryDraft();saveProject().catch(()=>{});}});
 window.addEventListener("beforeunload",()=>{if(project&&db){writeRecoveryDraft();saveProject().catch(()=>{});}for(const u of urls.values())URL.revokeObjectURL(u);for(const a of audioNodes.values())a.pause();});
+mountCloudProjectSync({tool:"video-studio",workerRequest,getCurrent:async()=>project?({id:project.id,name:$("projectTitle").value||project.name,projectData:{project:{id:project.id,name:$("projectTitle").value||project.name,ratio:project.ratio,resolution:project.resolution,fps:project.fps,createdAt:project.createdAt,updatedAt:project.updatedAt},clips:clone(clips),assets:assets.map(a=>({id:a.id,name:a.name,type:a.type,mime:a.mime,size:a.size,duration:a.duration,origin:a.origin})),mediaNote:"Original imported video, audio and image files remain on this device. Reimport them on another device and relink the timeline."}}):null});
 initialise();
