@@ -3461,6 +3461,35 @@
 
       </section>
 
+      <section class="hub-section hub-history-section">
+        <section class="recent-section" id="recentResultsSection" aria-labelledby="recentResultsTitle">
+        <div class="recent-heading">
+          <div>
+            <div class="section-kicker">CREATION TIMELINE</div>
+            <h2 class="section-title" id="recentResultsTitle">🕘 Recent Results & History</h2>
+            <p class="recent-description">Revisit, copy, or download your latest text, images, logos, thumbnails and voiceovers.</p>
+          </div>
+          <div class="recent-heading-actions">
+            <span id="recentResultsCount" class="recent-count">0 saved</span>
+            <button class="secondary" id="clearRecentResults" type="button" disabled>Clear history</button>
+          </div>
+        </div>
+        <p class="recent-storage-note">Your latest 10 results are cached locally in this browser via IndexedDB. They are completely private and never uploaded to external servers.</p>
+        <div id="recentResultsGrid" class="recent-grid" aria-live="polite"></div>
+        <div id="recentResultsEmpty" class="recent-empty">No recent results yet. Generate content with any tool to see your work recorded here.</div>
+        <p id="recentResultsStatus" class="recent-status" role="status" aria-live="polite"></p>
+      </section>
+      </section>
+      <section class="hub-section hub-recent-tools-section">
+        <div class="hub-section-heading"><div><h3>↻ Recently Opened</h3><p>Jump back into the tools you used last</p></div></div>
+        <div class="hub-tool-grid" id="hubRecentGrid"></div><div class="hub-empty" id="hubRecentEmpty">Your recently opened tools will appear here.</div>
+      </section>
+      <section class="hub-section hub-recommended-section">
+        <div class="hub-section-heading"><div><h3>✨ Recommended for You</h3><p id="hubRecommendedHint">Suggestions based on the tools you open</p></div></div>
+        <div class="hub-tool-grid" id="hubRecommendedGrid"></div>
+      </section>
+    </div>
+
     <!-- CREATOR HUB TOOL DIRECTORY — SEO GUIDE LINKS + DIRECT TOOL ACCESS -->
           <div class="hub-tool-directory-launch">
         <button class="hub-tool-directory-toggle" id="hubExploreAllToolsToggle" type="button" aria-expanded="false" aria-controls="all-tool-pages">
@@ -3503,34 +3532,6 @@
         <li><a href="#tool-qa">AI Question Answer</a><span>Ask questions about learning, technology, YouTube, content creation and other topics in the TrivexaAI workspace.</span></li>
       </ul>
     </section>
-      <section class="hub-section hub-history-section">
-        <section class="recent-section" id="recentResultsSection" aria-labelledby="recentResultsTitle">
-        <div class="recent-heading">
-          <div>
-            <div class="section-kicker">CREATION TIMELINE</div>
-            <h2 class="section-title" id="recentResultsTitle">🕘 Recent Results & History</h2>
-            <p class="recent-description">Revisit, copy, or download your latest text, images, logos, thumbnails and voiceovers.</p>
-          </div>
-          <div class="recent-heading-actions">
-            <span id="recentResultsCount" class="recent-count">0 saved</span>
-            <button class="secondary" id="clearRecentResults" type="button" disabled>Clear history</button>
-          </div>
-        </div>
-        <p class="recent-storage-note">Your latest 10 results are cached locally in this browser via IndexedDB. They are completely private and never uploaded to external servers.</p>
-        <div id="recentResultsGrid" class="recent-grid" aria-live="polite"></div>
-        <div id="recentResultsEmpty" class="recent-empty">No recent results yet. Generate content with any tool to see your work recorded here.</div>
-        <p id="recentResultsStatus" class="recent-status" role="status" aria-live="polite"></p>
-      </section>
-      </section>
-      <section class="hub-section hub-recent-tools-section">
-        <div class="hub-section-heading"><div><h3>↻ Recently Opened</h3><p>Jump back into the tools you used last</p></div></div>
-        <div class="hub-tool-grid" id="hubRecentGrid"></div><div class="hub-empty" id="hubRecentEmpty">Your recently opened tools will appear here.</div>
-      </section>
-      <section class="hub-section hub-recommended-section">
-        <div class="hub-section-heading"><div><h3>✨ Recommended for You</h3><p id="hubRecommendedHint">Suggestions based on the tools you open</p></div></div>
-        <div class="hub-tool-grid" id="hubRecommendedGrid"></div>
-      </section>
-    </div>
 
     <!-- MAIN PROJECTS DIRECTORY -->
     <div class="tab-panel" id="panelProjects" role="tabpanel" aria-labelledby="tabNavProjects">
