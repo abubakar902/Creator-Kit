@@ -730,9 +730,11 @@
       if (toolWorkspaceView.hidden) return;
 
       if (event.key === "Tab") {
-        const focusable = Array.from(toolWorkspaceView.querySelectorAll(
+        const nestedEditor = toolWorkspaceView.querySelector(".thumbnail-editor-overlay");
+        const focusScope = nestedEditor || toolWorkspaceView;
+        const focusable = Array.from(focusScope.querySelectorAll(
           'a[href],button:not(:disabled),input:not(:disabled):not([type="hidden"]),select:not(:disabled),textarea:not(:disabled),[tabindex]:not([tabindex="-1"])'
-        )).filter(element => !element.closest("[hidden]") && element.getClientRects().length > 0);
+        )).filter(element => !element.closest("[hidden], [inert]") && element.getClientRects().length > 0);
         if (!focusable.length) {
           event.preventDefault();
           toolWorkspaceBackButton.focus();
@@ -751,6 +753,7 @@
       }
 
       if (event.key === "Escape" && !event.defaultPrevented) {
+        if (toolWorkspaceView.querySelector(".thumbnail-editor-overlay")) return;
         event.preventDefault();
         requestToolWorkspaceBack();
       }
@@ -4438,12 +4441,16 @@
           overlay.setAttribute("aria-modal", "true");
           overlay.setAttribute("aria-label", "Thumbnail Editor");
           const previousBodyOverflow = document.body.style.overflow;
+          const editorWorkspace = editButton.closest(".workspace");
+          const previousEditorWorkspaceInert = editorWorkspace ? editorWorkspace.inert : false;
           overlay.innerHTML = '<div class="thumbnail-editor-overlay-topbar"><button type="button" class="secondary" data-close-thumbnail-editor>← Back to Thumbnail</button><strong>TRIVEXAAI THUMBNAIL STUDIO</strong><span class="thumbnail-editor-note">Your original result stays safe</span></div>';
-          document.body.appendChild(overlay);
+          if (editorWorkspace) editorWorkspace.inert = true;
+          toolWorkspaceView.appendChild(overlay);
           document.body.style.overflow = "hidden";
 
           const closeEditor = () => {
             overlay.remove();
+            if (editorWorkspace) editorWorkspace.inert = previousEditorWorkspaceInert;
             document.body.style.overflow = previousBodyOverflow;
             document.removeEventListener("keydown", handleEditorEscape);
             editButton.focus();
@@ -4452,6 +4459,7 @@
             if (event.key === "Escape") closeEditor();
           };
           overlay.querySelector("[data-close-thumbnail-editor]").addEventListener("click", closeEditor);
+          overlay.querySelector("[data-close-thumbnail-editor]").focus();
           document.addEventListener("keydown", handleEditorEscape);
 
           const hasCharacterToMove = !!characterReferenceFile || characterType !== "no character";
