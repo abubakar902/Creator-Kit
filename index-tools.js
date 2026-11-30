@@ -522,7 +522,8 @@
       "photo-text": photoTextWorkspace, "image-enhancer": imageEnhancerWorkspace,
       "image-compressor": imageCompressorWorkspace, voice: voiceWorkspace,
       downloader: downloaderWorkspace,
-      "ai-assistant": aiAssistantWorkspace
+      "ai-assistant": aiAssistantWorkspace,
+      "website-guide": generatorWorkspace
     };
     const toolQuickTip = document.createElement("aside");
     toolQuickTip.className = "tool-quick-tip";
@@ -537,14 +538,189 @@
       if (header) header.insertAdjacentElement("afterend", toolQuickTip);
     }
 
-    // Workspace Close buttons
-    document.querySelectorAll("[data-close-workspace]").forEach(btn => {
-      btn.addEventListener("click", () => {
-        hideAllToolWorkspaces();
-        document.querySelectorAll(".tool[data-tool], .website-guide-nav-trigger[data-tool]").forEach(item => item.classList.remove("active"));
-        selectedTool = null;
-        window.dispatchEvent(new CustomEvent("trivexaai-activity-tool-change"));
+
+    // Every small tool opens in one dedicated, full-screen workspace view.
+    // The actual workspace DOM is moved (not copied), so inputs, results and event
+    // handlers remain intact while the Creator Hub stays in its previous position.
+    const toolWorkspaceView = document.createElement("section");
+    toolWorkspaceView.className = "tool-workspace-view";
+    toolWorkspaceView.id = "toolWorkspaceView";
+    toolWorkspaceView.hidden = true;
+    toolWorkspaceView.setAttribute("role", "dialog");
+    toolWorkspaceView.setAttribute("aria-modal", "true");
+    toolWorkspaceView.setAttribute("aria-label", "TrivexaAI tool workspace");
+    toolWorkspaceView.innerHTML = `
+      <header class="tool-workspace-topbar">
+        <button class="tool-workspace-back" id="toolWorkspaceBack" type="button">
+          <span aria-hidden="true">←</span><span>Back to Creator Hub</span>
+        </button>
+        <div class="tool-workspace-brand">
+          <span class="tool-workspace-brand-mark" aria-hidden="true">✦</span>
+          <span>TRIVEXAAI</span><i aria-hidden="true"></i><small>TOOL WORKSPACE</small>
+        </div>
+      </header>
+      <main class="tool-workspace-main" id="toolWorkspaceMain" tabindex="-1"></main>
+    `;
+    document.body.appendChild(toolWorkspaceView);
+
+    const toolWorkspaceMain = toolWorkspaceView.querySelector("#toolWorkspaceMain");
+    const toolWorkspaceBackButton = toolWorkspaceView.querySelector("#toolWorkspaceBack");
+    const toolWorkspaceStyle = document.createElement("style");
+    toolWorkspaceStyle.textContent = `
+      .tool-workspace-view {
+        position:fixed; inset:0; z-index:99999; display:flex; flex-direction:column;
+        width:100%; height:100%; height:100dvh; overflow:hidden;
+        color:var(--text,#f7f2ff);
+        background:
+          radial-gradient(circle at 88% 0%,rgba(155,108,255,.13),transparent 34%),
+          radial-gradient(circle at 0% 100%,rgba(232,121,249,.07),transparent 38%),
+          var(--bg,#100b20);
+      }
+      .tool-workspace-view[hidden] { display:none !important; }
+      .tool-workspace-topbar {
+        position:relative; z-index:2; flex:0 0 auto; min-height:70px; box-sizing:border-box;
+        display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); align-items:center;
+        gap:16px; padding:11px clamp(14px,3vw,36px);
+        border-bottom:1px solid rgba(177,139,255,.2);
+        background:rgba(16,11,32,.9); backdrop-filter:blur(18px); -webkit-backdrop-filter:blur(18px);
+      }
+      .tool-workspace-back {
+        justify-self:start; display:inline-flex; align-items:center; justify-content:center; gap:9px;
+        min-height:43px; padding:0 15px; border:1px solid var(--border-strong,#392951);
+        border-radius:12px; background:rgba(33,24,58,.85); color:var(--text,#f7f2ff);
+        font:inherit; font-size:13px; font-weight:750; cursor:pointer; transition:transform .18s ease,border-color .18s ease,background .18s ease;
+      }
+      .tool-workspace-back:hover { transform:translateY(-1px); border-color:var(--purple,#9b6cff); background:rgba(155,108,255,.13); }
+      .tool-workspace-back span:first-child { font-size:19px; line-height:1; }
+      .tool-workspace-brand { grid-column:2; display:flex; align-items:center; justify-content:center; gap:9px; white-space:nowrap; color:var(--text,#f7f2ff); font-size:11px; font-weight:900; letter-spacing:.13em; }
+      .tool-workspace-brand-mark { display:grid; place-items:center; width:25px; height:25px; border-radius:8px; color:#fff; background:linear-gradient(135deg,#9b6cff,#e879f9); box-shadow:0 0 18px rgba(155,108,255,.25); font-size:15px; }
+      .tool-workspace-brand i { width:4px; height:4px; border-radius:50%; background:var(--purple,#9b6cff); }
+      .tool-workspace-brand small { color:var(--muted,#b8accd); font-size:9px; font-weight:750; letter-spacing:.12em; }
+      .tool-workspace-main {
+        flex:1 1 auto; min-height:0; overflow:auto; overscroll-behavior:contain;
+        box-sizing:border-box; width:100%; padding:clamp(12px,2.1vw,28px);
+        scrollbar-width:thin; scrollbar-color:rgba(177,139,255,.4) transparent;
+      }
+      .tool-workspace-main > .workspace {
+        box-sizing:border-box; width:min(100%,1600px); max-width:1600px;
+        margin:0 auto 22px; padding:clamp(18px,3vw,38px);
+        border-radius:22px; scroll-margin-top:12px;
+        animation:toolWorkspaceEnter .24s cubic-bezier(.2,.8,.2,1) both;
+      }
+      .tool-workspace-main .workspace-close-btn { display:none !important; }
+      @keyframes toolWorkspaceEnter { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:translateY(0); } }
+      @media(max-width:650px) {
+        .tool-workspace-topbar { grid-template-columns:minmax(0,1fr) auto; min-height:62px; gap:8px; padding:9px 12px; }
+        .tool-workspace-back { min-height:40px; padding:0 11px; gap:6px; font-size:12px; }
+        .tool-workspace-brand { grid-column:2; gap:6px; font-size:10px; }
+        .tool-workspace-brand-mark { width:23px; height:23px; }
+        .tool-workspace-brand small, .tool-workspace-brand i { display:none; }
+        .tool-workspace-main { padding:10px; }
+        .tool-workspace-main > .workspace { padding:17px 13px; border-radius:17px; margin-bottom:12px; }
+      }
+      @media(prefers-reduced-motion:reduce) {
+        .tool-workspace-main > .workspace { animation:none; }
+        .tool-workspace-back { transition:none; }
+      }
+    `;
+    document.head.appendChild(toolWorkspaceStyle);
+
+    const uniqueToolWorkspaces = [...new Set(Object.values(toolWorkspaceByName))].filter(Boolean);
+    uniqueToolWorkspaces.forEach(workspace => toolWorkspaceMain.appendChild(workspace));
+
+    let activeToolViewName = null;
+    let activeToolViewTrigger = null;
+    let toolWorkspaceHistoryActive = false;
+    let toolWorkspacePreviousBodyOverflow = "";
+    let toolWorkspacePreviousHtmlOverflow = "";
+    let toolWorkspaceBackgroundState = [];
+
+    function lockCreatorHubBehindToolView() {
+      toolWorkspacePreviousBodyOverflow = document.body.style.overflow;
+      toolWorkspacePreviousHtmlOverflow = document.documentElement.style.overflow;
+      toolWorkspaceBackgroundState = Array.from(document.body.children)
+        .filter(element => element !== toolWorkspaceView)
+        .map(element => ({ element, inert: Boolean(element.inert) }));
+      toolWorkspaceBackgroundState.forEach(item => { item.element.inert = true; });
+      document.body.style.overflow = "hidden";
+      document.documentElement.style.overflow = "hidden";
+    }
+
+    function restoreCreatorHubAfterToolView() {
+      toolWorkspaceBackgroundState.forEach(item => { item.element.inert = item.inert; });
+      toolWorkspaceBackgroundState = [];
+      document.body.style.overflow = toolWorkspacePreviousBodyOverflow;
+      document.documentElement.style.overflow = toolWorkspacePreviousHtmlOverflow;
+    }
+
+    function openToolWorkspaceView(toolName, trigger, workspace, pushHistory = true) {
+      if (!workspace) return;
+      if (toolWorkspaceView.hidden) lockCreatorHubBehindToolView();
+      hideAllToolWorkspaces();
+      workspace.style.display = "block";
+      toolWorkspaceView.hidden = false;
+      toolWorkspaceMain.scrollTop = 0;
+      activeToolViewName = toolName;
+      activeToolViewTrigger = trigger || document.querySelector(`.tool[data-tool="${toolName}"], .website-guide-nav-trigger[data-tool="${toolName}"]`);
+      toolWorkspaceHistoryActive = true;
+
+      document.querySelectorAll(".tool[data-tool], .website-guide-nav-trigger[data-tool]").forEach(item => {
+        item.classList.toggle("active", item === activeToolViewTrigger);
       });
+      if (workspace === generatorWorkspace) selectedTool = toolName;
+      toolWorkspaceBackButton.focus({ preventScroll:true });
+
+      if (pushHistory) {
+        const nextUrl = new URL(window.location.href);
+        nextUrl.hash = `tool=${encodeURIComponent(toolName)}`;
+        window.history.pushState({ ...(window.history.state || {}), trivexaToolView:toolName }, "", nextUrl);
+      }
+    }
+
+    function closeToolWorkspaceView() {
+      if (toolWorkspaceView.hidden) return;
+      toolWorkspaceView.hidden = true;
+      hideAllToolWorkspaces();
+      document.querySelectorAll(".tool[data-tool], .website-guide-nav-trigger[data-tool]").forEach(item => item.classList.remove("active"));
+      selectedTool = null;
+      activeToolViewName = null;
+      toolWorkspaceHistoryActive = false;
+      restoreCreatorHubAfterToolView();
+      window.dispatchEvent(new CustomEvent("trivexaai-activity-tool-change"));
+      if (activeToolViewTrigger && activeToolViewTrigger.isConnected) {
+        activeToolViewTrigger.focus({ preventScroll:true });
+      }
+      activeToolViewTrigger = null;
+    }
+
+    function requestToolWorkspaceBack() {
+      if (toolWorkspaceView.hidden) return;
+      if (toolWorkspaceHistoryActive) {
+        window.history.back();
+      } else {
+        closeToolWorkspaceView();
+      }
+    }
+
+    toolWorkspaceBackButton.addEventListener("click", requestToolWorkspaceBack);
+    window.addEventListener("popstate", event => {
+      const nextTool = event.state && typeof event.state.trivexaToolView === "string"
+        ? event.state.trivexaToolView
+        : null;
+      if (nextTool && toolWorkspaceByName[nextTool]) {
+        const trigger = document.querySelector(`.tool[data-tool="${nextTool}"], .website-guide-nav-trigger[data-tool="${nextTool}"]`);
+        openToolWorkspaceView(nextTool, trigger, toolWorkspaceByName[nextTool], false);
+      } else if (!toolWorkspaceView.hidden) {
+        closeToolWorkspaceView();
+      }
+    });
+    document.addEventListener("keydown", event => {
+      if (event.key === "Escape" && !toolWorkspaceView.hidden) requestToolWorkspaceBack();
+    });
+
+    // Workspace close controls return through the same navigation history as Back.
+    document.querySelectorAll("[data-close-workspace]").forEach(btn => {
+      btn.addEventListener("click", requestToolWorkspaceBack);
     });
 
     document.querySelectorAll(".tool[data-tool], .website-guide-nav-trigger[data-tool]").forEach(button => {
@@ -553,10 +729,7 @@
         const isAlreadySelected = button.classList.contains("active");
 
         if (isAlreadySelected) {
-          document.querySelectorAll(".tool[data-tool], .website-guide-nav-trigger[data-tool]").forEach(item => item.classList.remove("active"));
-          selectedTool = null;
-          hideAllToolWorkspaces();
-          window.dispatchEvent(new CustomEvent("trivexaai-activity-tool-change"));
+          requestToolWorkspaceBack();
           return;
         }
 
@@ -572,69 +745,58 @@
         window.dispatchEvent(new CustomEvent("trivexaai-activity-tool-change"));
 
         if (toolName === "logo") {
-          logoWorkspace.style.display = "block";
-          logoWorkspace.scrollIntoView({ behavior: "smooth" });
+          openToolWorkspaceView(toolName, button, logoWorkspace);
           return;
         }
 
         if (toolName === "thumbnail") {
-          thumbnailWorkspace.style.display = "block";
-          thumbnailWorkspace.scrollIntoView({ behavior: "smooth" });
+          openToolWorkspaceView(toolName, button, thumbnailWorkspace);
           return;
         }
 
         if (toolName === "voice") {
-          voiceWorkspace.style.display = "block";
+          openToolWorkspaceView(toolName, button, voiceWorkspace);
           loadVoices();
-          voiceWorkspace.scrollIntoView({ behavior: "smooth" });
           return;
         }
 
         if (toolName === "downloader") {
-          downloaderWorkspace.style.display = "block";
-          downloaderWorkspace.scrollIntoView({ behavior: "smooth" });
+          openToolWorkspaceView(toolName, button, downloaderWorkspace);
           return;
         }
 
         if (toolName === "ai-assistant") {
-          aiAssistantWorkspace.style.display = "block";
-          aiAssistantWorkspace.scrollIntoView({ behavior: "smooth" });
+          openToolWorkspaceView(toolName, button, aiAssistantWorkspace);
           return;
         }
 
         if (toolName === "image") {
-          imageWorkspace.style.display = "block";
-          imageWorkspace.scrollIntoView({ behavior: "smooth" });
+          openToolWorkspaceView(toolName, button, imageWorkspace);
           return;
         }
 
         if (toolName === "background-remover") {
-          backgroundRemoverWorkspace.style.display = "block";
-          backgroundRemoverWorkspace.scrollIntoView({ behavior: "smooth" });
+          openToolWorkspaceView(toolName, button, backgroundRemoverWorkspace);
           return;
         }
 
         if (toolName === "upscaler") {
-          upscalerWorkspace.style.display = "block";
-          upscalerWorkspace.scrollIntoView({ behavior: "smooth" });
+          openToolWorkspaceView(toolName, button, upscalerWorkspace);
           return;
         }
 
         if (toolName === "photo-text") {
-          photoTextWorkspace.style.display = "block";
-          photoTextWorkspace.scrollIntoView({ behavior: "smooth" });
+          openToolWorkspaceView(toolName, button, photoTextWorkspace);
           return;
         }
 
         if (toolName === "image-enhancer") {
-          imageEnhancerWorkspace.style.display = "block";
-          imageEnhancerWorkspace.scrollIntoView({ behavior: "smooth" });
+          openToolWorkspaceView(toolName, button, imageEnhancerWorkspace);
           return;
         }
 
         if (toolName === "image-compressor") {
-          imageCompressorWorkspace.style.display = "block";
-          imageCompressorWorkspace.scrollIntoView({ behavior: "smooth" });
+          openToolWorkspaceView(toolName, button, imageCompressorWorkspace);
           return;
         }
 
@@ -669,7 +831,7 @@
           : "Your generated output will appear here. Submit your topic above to begin.";
         result.classList.add("result-empty");
         message.textContent = "";
-        generatorWorkspace.scrollIntoView({ behavior: "smooth" });
+        openToolWorkspaceView(toolName, button, generatorWorkspace);
       });
     });
 
