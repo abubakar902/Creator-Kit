@@ -1,4 +1,5 @@
 import {authReady,auth,workerRequest} from "../auth/auth-client.js";
+import {mountCloudProjectSync} from "../shared/cloud-project-sync.js";
 const $=id=>document.getElementById(id);
 const DB_NAME="trivexaai-photo-editor",STORE="projects";
 let pendingDeleteProjectId=null;
@@ -1244,6 +1245,7 @@ async function verifyPhotoEditorAccess(){
   document.body.classList.add("photo-access-granted");
   status.textContent="Premium access verified";
   db=await openDB();
+  mountCloudProjectSync({tool:"photo-editor",workerRequest,getCurrent:async()=>state?({id:state.id,name:state.name,projectData:{...state,mediaNote:"Image layer source files remain on this device and must be reselected on another device."}}):null});
   const projectId=new URLSearchParams(location.search).get("id");
   if(projectId){await openExisting(projectId)}else{showScreen("start");await refreshRecent()}
  }catch(e){
