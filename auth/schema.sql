@@ -67,3 +67,31 @@ CREATE INDEX IF NOT EXISTS idx_tool_usage_rejections_uid_created
  ON tool_usage_rejections(uid,created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_tool_usage_rejections_action_created
  ON tool_usage_rejections(action,created_at DESC);
+
+-- Cloud project metadata and chunked media stored in the private R2 bucket
+-- bound to the Worker as TRIVEXA_PROJECTS. Every row is scoped to its owner.
+CREATE TABLE IF NOT EXISTS cloud_projects (
+ id TEXT PRIMARY KEY NOT NULL,
+ uid TEXT NOT NULL REFERENCES users(uid) ON DELETE CASCADE,
+ tool TEXT NOT NULL CHECK(tool IN ('photo-editor','video-studio','shorts-maker')),
+ name TEXT NOT NULL,
+ manifest_key TEXT NOT NULL,
+ size_bytes INTEGER NOT NULL DEFAULT 0,
+ created_at INTEGER NOT NULL,
+ updated_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_cloud_projects_uid_updated
+ ON cloud_projects(uid,updated_at DESC);
+CREATE TABLE IF NOT EXISTS cloud_project_assets (
+ uid TEXT NOT NULL REFERENCES users(uid) ON DELETE CASCADE,
+ project_id TEXT NOT NULL REFERENCES cloud_projects(id) ON DELETE CASCADE,
+ asset_id TEXT NOT NULL,
+ total_chunks INTEGER NOT NULL,
+ size_bytes INTEGER NOT NULL,
+ mime_type TEXT NOT NULL DEFAULT 'application/octet-stream',
+ created_at INTEGER NOT NULL,
+ updated_at INTEGER NOT NULL,
+ PRIMARY KEY(uid,project_id,asset_id)
+);
+CREATE INDEX IF NOT EXISTS idx_cloud_project_assets_project
+ ON cloud_project_assets(uid,project_id);
