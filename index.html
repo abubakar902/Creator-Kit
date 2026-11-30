@@ -449,112 +449,6 @@
     .hub-welcome h2 { margin: 5px 0 7px; font-size: clamp(25px, 3.4vw, 36px); letter-spacing: -.8px; }
     .hub-welcome p { margin: 0; max-width: 650px; color: var(--text-secondary); font-size: 13.5px; }
 
-    /* FEATURED EXPLORE-TOOLS BANNER */
-    .hub-explore-tools {
-      position: relative;
-      isolation: isolate;
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) auto;
-      align-items: center;
-      gap: 24px;
-      overflow: hidden;
-      margin: 0 0 22px;
-      padding: clamp(20px, 3.2vw, 29px);
-      border: 1px solid rgba(192, 159, 255, .34);
-      border-radius: var(--radius-lg);
-      background:
-        radial-gradient(circle at 88% 8%, rgba(232, 121, 249, .20), transparent 34%),
-        radial-gradient(circle at 8% 100%, rgba(155, 108, 255, .18), transparent 38%),
-        linear-gradient(125deg, #21163b, #151027 72%);
-      box-shadow: 0 14px 36px rgba(4, 2, 15, .26), inset 0 1px 0 rgba(255, 255, 255, .055);
-    }
-    .hub-explore-tools::after {
-      content: "✦";
-      position: absolute;
-      z-index: -1;
-      right: 23%;
-      top: -42px;
-      color: rgba(226, 205, 255, .055);
-      font-size: 190px;
-      line-height: 1;
-      pointer-events: none;
-      transform: rotate(-12deg);
-    }
-    .hub-explore-copy { min-width: 0; }
-    .hub-explore-kicker {
-      margin-bottom: 7px;
-      color: #e7c7ff;
-      font-size: 10px;
-      font-weight: 850;
-      letter-spacing: 1.55px;
-      text-transform: uppercase;
-    }
-    .hub-explore-copy h2 {
-      margin: 0 0 7px;
-      color: #fff;
-      font-size: clamp(21px, 3vw, 28px);
-      line-height: 1.15;
-      letter-spacing: -.65px;
-      font-weight: 850;
-    }
-    .hub-explore-copy p {
-      max-width: 620px;
-      margin: 0;
-      color: var(--text-secondary);
-      font-size: 12.5px;
-      line-height: 1.7;
-    }
-    .hub-explore-categories {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 7px;
-      margin-top: 14px;
-    }
-    .hub-explore-categories span {
-      display: inline-flex;
-      align-items: center;
-      min-height: 29px;
-      padding: 6px 10px;
-      border: 1px solid rgba(192, 159, 255, .19);
-      border-radius: 999px;
-      background: rgba(255, 255, 255, .045);
-      color: #ded3f2;
-      font-size: 10px;
-      font-weight: 700;
-      white-space: nowrap;
-    }
-    .hub-explore-cta {
-      position: relative;
-      z-index: 1;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 10px;
-      min-height: 48px;
-      padding: 12px 18px;
-      border: 1px solid rgba(255, 255, 255, .24);
-      border-radius: 12px;
-      background: linear-gradient(105deg, #c4b5fd, #e879f9);
-      color: #160d29;
-      font-size: 12px;
-      font-weight: 850;
-      text-decoration: none;
-      white-space: nowrap;
-      box-shadow: 0 9px 24px rgba(155, 108, 255, .23), inset 0 1px 0 rgba(255, 255, 255, .34);
-      transition: transform .2s ease, box-shadow .2s ease, filter .2s ease;
-    }
-    .hub-explore-cta span { font-size: 16px; line-height: 1; }
-    .hub-explore-cta:hover {
-      transform: translateY(-2px);
-      filter: brightness(1.06);
-      box-shadow: 0 13px 28px rgba(155, 108, 255, .31), inset 0 1px 0 rgba(255, 255, 255, .4);
-    }
-    .hub-explore-cta:focus-visible { outline: 2px solid #f3d7ff; outline-offset: 4px; }
-    @media (max-width: 680px) {
-      .hub-explore-tools { grid-template-columns: minmax(0, 1fr); gap: 17px; }
-      .hub-explore-cta { justify-self: start; width: auto; max-width: 100%; }
-      .hub-explore-tools::after { right: -12px; top: -24px; font-size: 145px; }
-    }
     .hub-quick-actions { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 18px; }
     .hub-action {
       display: inline-flex; align-items: center; justify-content: center; gap: 8px;
@@ -1872,33 +1766,129 @@
       border: 1px solid var(--border-strong);
     }
 
-    /* SEO DIRECTORY & FOOTER */
+    /* CREATOR HUB — ALL TOOL GUIDES */
+    .hub-tool-directory-panel {
+      position: relative;
+      overflow: hidden;
+      margin: 0 0 22px;
+      padding: clamp(19px, 3.2vw, 29px);
+      border: 1px solid rgba(192, 159, 255, .30);
+      border-radius: var(--radius-lg);
+      background:
+        radial-gradient(circle at 96% 0%, rgba(232, 121, 249, .15), transparent 30%),
+        radial-gradient(circle at 0% 100%, rgba(155, 108, 255, .14), transparent 34%),
+        linear-gradient(145deg, rgba(31, 22, 54, .98), rgba(17, 11, 32, .98));
+      box-shadow: 0 16px 42px rgba(4, 2, 15, .28), inset 0 1px 0 rgba(255, 255, 255, .045);
+    }
+    .hub-tool-directory-heading {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 18px;
+      padding-bottom: 19px;
+      border-bottom: 1px solid rgba(192, 159, 255, .16);
+    }
+    .hub-tool-directory-heading-copy { min-width: 0; }
+    .hub-tool-directory-heading .section-kicker { margin-bottom: 7px; }
+    .hub-tool-directory-heading h2 {
+      margin: 0 0 8px;
+      color: #fff;
+      font-size: clamp(22px, 3vw, 29px);
+      line-height: 1.16;
+      font-weight: 850;
+      letter-spacing: -.7px;
+    }
+    .hub-tool-directory-heading p {
+      max-width: 720px;
+      margin: 0;
+      color: var(--text-secondary);
+      font-size: 12.5px;
+      line-height: 1.7;
+    }
+    .hub-tool-directory-count {
+      flex: 0 0 auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      min-height: 34px;
+      padding: 7px 11px;
+      border: 1px solid rgba(140, 240, 189, .24);
+      border-radius: 999px;
+      background: rgba(40, 190, 125, .09);
+      color: #b9f7d6;
+      font-size: 10px;
+      font-weight: 850;
+      letter-spacing: .65px;
+      white-space: nowrap;
+    }
+    .hub-tool-directory-count::before {
+      content: "";
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #8cf0bd;
+      box-shadow: 0 0 10px rgba(140, 240, 189, .6);
+    }
     .seo-tool-directory {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-      gap: 16px 24px;
-      padding-left: 20px;
-      margin: 18px 0 0;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 11px;
+      padding: 0;
+      margin: 19px 0 0;
+      list-style: none;
     }
     .seo-tool-directory li {
-      padding: 6px 0;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      min-height: 112px;
+      padding: 14px 15px;
+      border: 1px solid rgba(192, 159, 255, .16);
+      border-radius: 13px;
+      background: linear-gradient(145deg, rgba(255, 255, 255, .045), rgba(255, 255, 255, .018));
+      transition: transform .18s ease, border-color .18s ease, background .18s ease, box-shadow .18s ease;
+    }
+    .seo-tool-directory li:hover {
+      transform: translateY(-3px);
+      border-color: rgba(192, 159, 255, .48);
+      background: linear-gradient(145deg, rgba(155, 108, 255, .13), rgba(232, 121, 249, .055));
+      box-shadow: 0 10px 24px rgba(5, 2, 18, .22);
     }
     .seo-tool-directory a {
-      color: #c4b5fd;
-      font-weight: 750;
-      text-decoration: underline;
-      text-underline-offset: 3px;
-      transition: color 0.18s ease;
+      display: inline-flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+      color: #e3d5ff;
+      font-size: 12.5px;
+      line-height: 1.4;
+      font-weight: 800;
+      text-decoration: none;
+      transition: color .18s ease;
     }
-    .seo-tool-directory a:hover {
-      color: var(--pink);
+    .seo-tool-directory a::after {
+      content: "↗";
+      flex: 0 0 auto;
+      color: #d7a6ff;
+      font-size: 13px;
+      line-height: 1.2;
     }
+    .seo-tool-directory a:hover { color: #fff; }
     .seo-tool-directory span {
       display: block;
-      margin-top: 5px;
+      margin-top: 7px;
       color: var(--text-secondary);
-      font-size: 12px;
-      line-height: 1.6;
+      font-size: 10.8px;
+      line-height: 1.55;
+    }
+    @media (max-width: 900px) {
+      .seo-tool-directory { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 560px) {
+      .hub-tool-directory-heading { gap: 10px; }
+      .hub-tool-directory-count { min-height: 30px; padding: 6px 8px; font-size: 9px; }
+      .seo-tool-directory { grid-template-columns: minmax(0, 1fr); gap: 9px; }
+      .seo-tool-directory li { min-height: auto; padding: 13px 14px; }
     }
 
     footer {
@@ -3381,20 +3371,36 @@
 
       </section>
 
-      <section class="hub-explore-tools" aria-labelledby="hubExploreToolsTitle">
-        <div class="hub-explore-copy">
-          <div class="hub-explore-kicker">✦ THE FULL CREATOR TOOLKIT</div>
-          <h2 id="hubExploreToolsTitle">Find the right tool for every idea.</h2>
-          <p>Explore a focused collection of tools for writing, AI visuals and media creation — all in one workspace.</p>
-          <div class="hub-explore-categories" aria-label="Tool categories">
-            <span>✍️ Creator Tools</span>
-            <span>🎨 AI Image Tools</span>
-            <span>🎬 Media Tools</span>
-          </div>
+    <!-- CREATOR HUB TOOL DIRECTORY — SEO GUIDE LINKS + DIRECT TOOL ACCESS -->
+    <section id="all-tool-pages" class="hub-tool-directory-panel" aria-labelledby="all-tool-pages-title">
+      <div class="hub-tool-directory-heading">
+        <div class="hub-tool-directory-heading-copy">
+          <div class="section-kicker">EXPLORE THE TRIVEXAAI TOOLKIT</div>
+          <h2 id="all-tool-pages-title">Explore all 18 free online tools</h2>
+          <p>Browse dedicated tool guides with step-by-step documentation, recommended prompts and technical details, or jump straight into the AI tools from your Creator Hub.</p>
         </div>
-        <a class="hub-explore-cta" href="#workspaceTabs" data-switch-tab="search">Explore All Tools <span aria-hidden="true">↗</span></a>
-      </section>
-
+        <span class="hub-tool-directory-count">18 TOOLS</span>
+      </div>
+      <ul class="seo-tool-directory">
+        <li><a href="youtube-title-generator.html">YouTube Title Generator</a><span>Generate catchy YouTube video title ideas with TrivexaAI. Enter your topic and audience to create clear, curiosity-driven titles for your next upload.</span></li>
+        <li><a href="social-media-caption-generator.html">Social Media Caption Generator</a><span>Write social media captions for posts with TrivexaAI. Create engaging caption ideas for Instagram, Facebook, TikTok and other platforms.</span></li>
+        <li><a href="hashtag-generator.html">Hashtag Generator</a><span>Find relevant hashtag ideas for social media posts. Describe your topic and generate a useful starting list with TrivexaAI.</span></li>
+        <li><a href="youtube-description-generator.html">YouTube Description Generator</a><span>Draft clear YouTube video descriptions from your topic with TrivexaAI. Create a useful starting point for your next upload.</span></li>
+        <li><a href="viral-hook-generator.html">Viral Hook Generator</a><span>Create opening hook ideas for videos and short-form content. Use TrivexaAI to brainstorm clear, attention-grabbing first lines.</span></li>
+        <li><a href="youtube-shorts-script-generator.html">Shorts Script Generator</a><span>Draft short-form video scripts with a strong opening, concise spoken lines and an ending using TrivexaAI.</span></li>
+        <li><a href="ai-image-generator.html">AI Image Generator</a><span>Create an image from a written prompt or edit an uploaded photo with TrivexaAI's AI image tool.</span></li>
+        <li><a href="ai-logo-generator.html">AI Logo Generator</a><span>Explore logo concepts for a brand, channel or small business with TrivexaAI's AI logo generator.</span></li>
+        <li><a href="youtube-thumbnail-generator.html">AI Thumbnail Generator</a><span>Create 16:9 YouTube thumbnail concepts with your requested headline using TrivexaAI's thumbnail generator.</span></li>
+        <li><a href="image-background-remover.html">AI Background Remover</a><span>Remove the background from a photo and download a transparent PNG using TrivexaAI's browser-based background remover.</span></li>
+        <li><a href="image-compressor.html">Free Image Compressor</a><span>Compress an image and export a smaller JPG with TrivexaAI's free browser-based image compressor.</span></li>
+        <li><a href="image-enhancer.html">Free Image Enhancer</a><span>Adjust image brightness, contrast and colours with TrivexaAI's free image enhancer and live preview.</span></li>
+        <li><a href="image-color-picker.html">Image Color Picker</a><span>Pick colours from any image and copy accurate HEX and RGB colour codes with TrivexaAI.</span></li>
+        <li><a href="photo-text-editor.html">Photo Text Editor</a><span>Add stylish text to photos with multiple layers, fonts, colours, gradients, outlines and shadows using TrivexaAI.</span></li>
+        <li><a href="ai-voice-generator-text-to-speech.html">AI Voice Generator</a><span>Convert written text into spoken audio with TrivexaAI's voice generator. Choose an available voice and download an MP3.</span></li>
+        <li><a href="video-downloader.html">Video Downloader</a><span>Check available download options for supported public YouTube, TikTok and Instagram links with TrivexaAI.</span></li>
+        <li><a href="#tool-ai-assistant">AI Creator Assistant</a><span>Turn one video topic into a ready-to-edit pack of title ideas, description, thumbnail text, captions and hashtags.</span></li>
+        <li><a href="#tool-qa">AI Question Answer</a><span>Ask questions about learning, technology, YouTube, content creation and other topics in the TrivexaAI workspace.</span></li>      </ul>
+    </section>
       <section class="hub-section hub-history-section">
         <section class="recent-section" id="recentResultsSection" aria-labelledby="recentResultsTitle">
         <div class="recent-heading">
@@ -4661,30 +4667,6 @@
       <div id="assistantMessage" role="status" aria-live="polite"></div>
     </section>
 
-    <!-- SEO DIRECTORY SECTION -->
-    <section id="all-tool-pages" aria-labelledby="all-tool-pages-title" style="margin:48px auto;padding:clamp(20px,3.5vw,30px);border:1px solid var(--border);border-radius:var(--radius-lg);background:var(--panel);color:var(--muted)">
-      <h2 id="all-tool-pages-title" style="color:var(--text);margin:0 0 8px;font-size:22px;font-weight:800">Explore all 18 free online tools</h2>
-      <p style="color:var(--text-secondary);font-size:13.5px;margin:0 0 16px">Open individual tool guides to discover step-by-step documentation, recommended prompts, and technical specifications for each creator tool.</p>
-      <ul class="seo-tool-directory">
-        <li><a href="youtube-title-generator.html">YouTube Title Generator</a><span>Generate catchy YouTube video title ideas with TrivexaAI. Enter your topic and audience to create clear, curiosity-driven titles for your next upload.</span></li>
-        <li><a href="social-media-caption-generator.html">Social Media Caption Generator</a><span>Write social media captions for posts with TrivexaAI. Create engaging caption ideas for Instagram, Facebook, TikTok and other platforms.</span></li>
-        <li><a href="hashtag-generator.html">Hashtag Generator</a><span>Find relevant hashtag ideas for social media posts. Describe your topic and generate a useful starting list with TrivexaAI.</span></li>
-        <li><a href="youtube-description-generator.html">YouTube Description Generator</a><span>Draft clear YouTube video descriptions from your topic with TrivexaAI. Create a useful starting point for your next upload.</span></li>
-        <li><a href="viral-hook-generator.html">Viral Hook Generator</a><span>Create opening hook ideas for videos and short-form content. Use TrivexaAI to brainstorm clear, attention-grabbing first lines.</span></li>
-        <li><a href="youtube-shorts-script-generator.html">Shorts Script Generator</a><span>Draft short-form video scripts with a strong opening, concise spoken lines and an ending using TrivexaAI.</span></li>
-        <li><a href="ai-image-generator.html">AI Image Generator</a><span>Create an image from a written prompt or edit an uploaded photo with TrivexaAI's AI image tool.</span></li>
-        <li><a href="ai-logo-generator.html">AI Logo Generator</a><span>Explore logo concepts for a brand, channel or small business with TrivexaAI's AI logo generator.</span></li>
-        <li><a href="youtube-thumbnail-generator.html">AI Thumbnail Generator</a><span>Create 16:9 YouTube thumbnail concepts with your requested headline using TrivexaAI's thumbnail generator.</span></li>
-        <li><a href="image-background-remover.html">AI Background Remover</a><span>Remove the background from a photo and download a transparent PNG using TrivexaAI's browser-based background remover.</span></li>
-        <li><a href="image-compressor.html">Free Image Compressor</a><span>Compress an image and export a smaller JPG with TrivexaAI's free browser-based image compressor.</span></li>
-        <li><a href="image-enhancer.html">Free Image Enhancer</a><span>Adjust image brightness, contrast and colours with TrivexaAI's free image enhancer and live preview.</span></li>
-        <li><a href="image-color-picker.html">Image Color Picker</a><span>Pick colours from any image and copy accurate HEX and RGB colour codes with TrivexaAI.</span></li>
-        <li><a href="photo-text-editor.html">Photo Text Editor</a><span>Add stylish text to photos with multiple layers, fonts, colours, gradients, outlines and shadows using TrivexaAI.</span></li>
-        <li><a href="ai-voice-generator-text-to-speech.html">AI Voice Generator</a><span>Convert written text into spoken audio with TrivexaAI's voice generator. Choose an available voice and download an MP3.</span></li>
-        <li><a href="video-downloader.html">Video Downloader</a><span>Check available download options for supported public YouTube, TikTok and Instagram links with TrivexaAI.</span></li>
-      </ul>
-    </section>
-
 <!-- TRIVEXAAI PRICING -->
     <section id="pricing" class="pricing-section" role="dialog" aria-modal="true" aria-labelledby="pricing-title" aria-hidden="true" hidden>
       <div class="pricing-dialog" tabindex="-1">
@@ -4801,17 +4783,21 @@
 
   <!-- URL HASH ROUTER FOR SEO TOOL PAGES & DIRECT ACCESS -->
   <script>
-    document.addEventListener("DOMContentLoaded", () => {
-      const match = /^#tool-([a-z0-9-]+)$/.exec(window.location.hash);
-      if (!match) return;
-      const card = document.querySelector('.tool[data-tool="' + match[1] + '"]');
-      if (card) {
-        if (typeof switchDashboardTab === "function") {
-          switchDashboardTab("search");
+    (() => {
+      const openToolFromHash = () => {
+        const match = /^#tool-([a-z0-9-]+)$/.exec(window.location.hash);
+        if (!match) return;
+        const card = document.querySelector('.tool[data-tool="' + match[1] + '"]');
+        if (card) {
+          if (typeof switchDashboardTab === "function") {
+            switchDashboardTab("search");
+          }
+          card.click();
         }
-        card.click();
-      }
-    });
+      };
+      document.addEventListener("DOMContentLoaded", openToolFromHash);
+      window.addEventListener("hashchange", openToolFromHash);
+    })();
   </script>
 
 <script id="photoTextEditorLogic">
