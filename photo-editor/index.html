@@ -332,6 +332,95 @@ body.photo-access-granted #photoAccessGate{display:none!important}
 @media(max-width:560px){.photo-access-card{padding:31px 22px}.photo-access-card h1{font-size:25px}}
 
 </style>
+  <style id="photo-studio-start-polish">
+    /* Refined project-start flow: consistent cards, clearer actions, balanced breakpoints. */
+    #startScreen .start-grid {
+      align-items:stretch;
+      grid-template-columns:repeat(3,minmax(0,1fr));
+    }
+    #startScreen .start-card {
+      display:flex;
+      flex-direction:column;
+      min-width:0;
+      min-height:100%;
+      height:100%;
+      padding:0;
+      text-align:left;
+    }
+    #startScreen .start-card-art {
+      flex:0 0 158px;
+      min-width:0;
+      height:158px;
+    }
+    #startScreen .start-card-copy {
+      display:flex;
+      flex:1 1 auto;
+      flex-direction:column;
+      min-width:0;
+    }
+    #startScreen .start-card h3 { line-height:1.25; }
+    #startScreen .start-card p {
+      min-height:42px;
+      overflow-wrap:anywhere;
+    }
+    #startScreen .start-card-link {
+      width:100%;
+      margin-top:auto;
+      padding-top:15px;
+    }
+    #startScreen .hero-cta-row .btn {
+      min-height:44px;
+      justify-content:center;
+    }
+    #startScreen .start-card:focus-visible,
+    #startScreen .quick-preset:focus-visible,
+    #startScreen .hero-cta-row .btn:focus-visible {
+      outline:2px solid #d1b5ff;
+      outline-offset:4px;
+      border-color:#c49aff;
+      box-shadow:0 0 0 4px rgba(155,108,255,.18),0 14px 34px rgba(0,0,0,.3);
+    }
+    #startScreen .start-card:active,
+    #startScreen .quick-preset:active { transform:scale(.99); }
+    @media(max-width:1050px) {
+      #startScreen .start-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+    }
+    @media(max-width:900px) and (min-width:561px) {
+      #startScreen .start-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+      #startScreen .start-card-art { flex-basis:145px; height:145px; }
+      #startScreen .start-card-copy { padding:15px 16px 17px; }
+      #startScreen .start-card p { min-height:48px; }
+    }
+    @media(max-width:560px) {
+      #startScreen .start-grid { grid-template-columns:minmax(0,1fr); gap:11px; }
+      #startScreen .start-card {
+        display:grid;
+        grid-template-columns:minmax(108px,.36fr) minmax(0,1fr);
+        min-height:148px;
+        height:auto;
+      }
+      #startScreen .start-card-art {
+        height:100%;
+        min-height:148px;
+        flex:auto;
+      }
+      #startScreen .start-card-copy { padding:13px 13px 13px 14px; }
+      #startScreen .start-card p { min-height:0; font-size:11px; }
+      #startScreen .start-card-link { padding-top:10px; margin-top:auto; }
+      #startScreen .hero-cta-row .btn { min-height:42px; }
+    }
+    @media(max-width:380px) {
+      #startScreen .start-card { grid-template-columns:minmax(98px,.34fr) minmax(0,1fr); }
+      #startScreen .start-card-copy { padding:11px; }
+      #startScreen .start-card h3 { font-size:14px; }
+      #startScreen .start-card p { font-size:10px; line-height:1.45; }
+      #startScreen .start-card-link { font-size:10px; }
+    }
+    @media(prefers-reduced-motion:reduce) {
+      #startScreen .start-card:active,
+      #startScreen .quick-preset:active { transform:none; }
+    }
+  </style>
   <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
   <script type="module" src="./app.js"></script>
 </head>
