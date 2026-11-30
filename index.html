@@ -2805,7 +2805,14 @@
 </style>
 
 <style id="trivexaai-pricing-styles">
-  .pricing-section{margin:34px auto 52px;padding:clamp(20px,3.4vw,34px);border:1px solid var(--border-strong);border-radius:var(--radius-lg);background:linear-gradient(145deg,rgba(35,24,59,.92),rgba(18,12,34,.94));box-shadow:var(--shadow-card)}
+  .pricing-section{position:fixed;z-index:10050;inset:0;width:100%;height:100%;max-height:100dvh;margin:0;padding:20px;border:0;border-radius:0;display:grid;place-items:start center;overflow-y:auto;background:rgba(5,3,14,.78);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+  .pricing-section[hidden]{display:none!important}
+  .pricing-dialog{position:relative;width:min(1160px,100%);margin:auto;padding:clamp(20px,3.4vw,34px);border:1px solid var(--border-strong);border-radius:var(--radius-lg);background:linear-gradient(145deg,rgba(35,24,59,.98),rgba(18,12,34,.99));box-shadow:0 28px 90px rgba(0,0,0,.58),0 0 45px rgba(155,108,255,.13)}
+  .pricing-close{position:absolute;top:14px;right:14px;z-index:2;display:grid;place-items:center;width:38px;height:38px;padding:0;border:1px solid rgba(192,159,255,.34);border-radius:11px;background:rgba(16,11,32,.82);color:#f7f2ff;font-size:18px;line-height:1;cursor:pointer;transition:background .18s,border-color .18s,transform .18s}
+  .pricing-close:hover{border-color:#c09fff;background:rgba(155,108,255,.2);transform:translateY(-1px)}
+  .pricing-dialog:focus{outline:none}
+  body.pricing-modal-open{overflow:hidden}
+
   .pricing-intro{max-width:760px;margin:0 auto;text-align:center}
   .pricing-eyebrow{display:inline-flex;align-items:center;gap:7px;padding:6px 12px;border:1px solid var(--border);border-radius:999px;background:rgba(155,108,255,.12);color:#e6d8ff;font-size:10px;font-weight:900;letter-spacing:1.3px;text-transform:uppercase}
   .pricing-intro h2{margin:14px 0 8px;color:var(--text);font-size:clamp(24px,3vw,34px);line-height:1.18;letter-spacing:-.8px}
@@ -2835,8 +2842,8 @@
   .pricing-faq article{padding:14px 15px;border:1px solid rgba(155,108,255,.18);border-radius:13px;background:rgba(255,255,255,.025)}
   .pricing-faq h3{margin:0 0 5px;color:#eee5ff;font-size:12px}
   .pricing-faq p{margin:0;color:var(--muted);font-size:11px;line-height:1.65}
-  @media(max-width:850px){.pricing-grid{grid-template-columns:1fr;max-width:560px;margin-left:auto;margin-right:auto}.pricing-card-desc{min-height:0}.pricing-amount{font-size:32px}}
-  @media(max-width:600px){.pricing-section{margin:24px auto 38px;padding:18px 14px;border-radius:18px}.pricing-faq{grid-template-columns:1fr}.pricing-card{padding:18px}.pricing-launch-note{font-size:11px}}
+  @media(max-width:850px){.pricing-grid{grid-template-columns:repeat(2,minmax(0,1fr));max-width:700px;margin-left:auto;margin-right:auto}.pricing-card:nth-child(3){grid-column:1/-1;width:min(100%,340px);justify-self:center}.pricing-card-desc{min-height:0}.pricing-amount{font-size:32px}}
+  @media(max-width:600px){.pricing-section{padding:10px;place-items:start center}.pricing-dialog{padding:22px 14px 18px;border-radius:18px}.pricing-close{top:10px;right:10px;width:34px;height:34px}.pricing-intro{padding:10px 36px 0}.pricing-grid{grid-template-columns:1fr;max-width:440px}.pricing-card:nth-child(3){grid-column:auto;width:100%}.pricing-faq{grid-template-columns:1fr}.pricing-card{padding:18px}.pricing-launch-note{font-size:11px}}
 </style>
 
 <style id="creator-hub-premium-polish">
@@ -4587,7 +4594,9 @@
     </section>
 
 <!-- TRIVEXAAI PRICING -->
-    <section id="pricing" class="pricing-section" aria-labelledby="pricing-title">
+    <section id="pricing" class="pricing-section" role="dialog" aria-modal="true" aria-labelledby="pricing-title" aria-hidden="true" hidden>
+      <div class="pricing-dialog" tabindex="-1">
+        <button type="button" class="pricing-close" id="closePricingDialog" aria-label="Close pricing plans">×</button>
       <div class="pricing-intro">
         <span class="pricing-eyebrow">✦ TRIVEXAAI MEMBERSHIPS</span>
         <h2 id="pricing-title">Simple plans for every creator</h2>
@@ -4649,6 +4658,7 @@
       <div class="pricing-faq">
         <article><h3>Can I buy a paid plan today?</h3><p>Not yet. These are planned monthly prices only. No payment will be taken from this page.</p></article>
         <article><h3>How many AI credits will I get?</h3><p>Monthly credit amounts will be confirmed after API costs are measured and the usage-limit system is ready.</p></article>
+      </div>
       </div>
     </section>
 
@@ -4793,6 +4803,88 @@
   await authReady;
   updateAccountNavigation();
   window.addEventListener("trivexaai-auth-state", updateAccountNavigation);
+</script>
+
+<script id="trivexaai-pricing-modal">
+(() => {
+  const overlay = document.getElementById("pricing");
+  const panel = overlay?.querySelector(".pricing-dialog");
+  const closeButton = document.getElementById("closePricingDialog");
+  if (!overlay || !panel || !closeButton) return;
+
+  let returnFocus = null;
+  let previousBodyOverflow = "";
+
+  function isOpen() {
+    return !overlay.hidden;
+  }
+
+  function openPricing(trigger) {
+    if (isOpen()) return;
+    returnFocus = trigger instanceof HTMLElement ? trigger : document.querySelector(".pricing-nav-link");
+    previousBodyOverflow = document.body.style.overflow;
+    overlay.hidden = false;
+    overlay.setAttribute("aria-hidden", "false");
+    document.body.classList.add("pricing-modal-open");
+    document.body.style.overflow = "hidden";
+    panel.scrollTop = 0;
+    overlay.scrollTop = 0;
+    closeButton.focus({ preventScroll: true });
+  }
+
+  function closePricing() {
+    if (!isOpen()) return;
+    overlay.hidden = true;
+    overlay.setAttribute("aria-hidden", "true");
+    document.body.classList.remove("pricing-modal-open");
+    document.body.style.overflow = previousBodyOverflow;
+    if (returnFocus && document.contains(returnFocus)) {
+      returnFocus.focus({ preventScroll: true });
+    }
+  }
+
+  document.querySelectorAll('a[href="#pricing"]').forEach(link => {
+    link.addEventListener("click", event => {
+      event.preventDefault();
+      openPricing(link);
+    });
+  });
+
+  closeButton.addEventListener("click", closePricing);
+
+  overlay.addEventListener("click", event => {
+    if (event.target === overlay) closePricing();
+    if (event.target.closest && event.target.closest('a[data-switch-tab]')) closePricing();
+  });
+
+  document.addEventListener("keydown", event => {
+    if (!isOpen()) return;
+    if (event.key === "Escape") {
+      event.preventDefault();
+      closePricing();
+      return;
+    }
+    if (event.key !== "Tab") return;
+    const focusable = [...panel.querySelectorAll('a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])')]
+      .filter(element => !element.hidden && element.getClientRects().length > 0);
+    if (!focusable.length) {
+      event.preventDefault();
+      panel.focus();
+      return;
+    }
+    const first = focusable[0];
+    const last = focusable[focusable.length - 1];
+    if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault();
+      first.focus();
+    }
+  });
+
+  if (window.location.hash === "#pricing") openPricing(null);
+})();
 </script>
 </body>
 </html>     
