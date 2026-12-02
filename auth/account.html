@@ -360,5 +360,10 @@ $("redeem").addEventListener("click",async()=>{
 $("out").addEventListener("click",async()=>{await signOutTrivexaAI();location.replace("../");});
 load();
 </script>
+<script type="module">
+import{authReady,auth,workerRequest}from"./auth-client.js";
+import{mountNotificationCenter}from"../shared/notification-center.js";
+try{await authReady;if(auth?.currentUser)mountNotificationCenter({workerRequest});}catch(error){console.warn("Notification center could not start.",error);}
+</script>
 </body>
 </html>
