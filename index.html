@@ -5605,5 +5605,10 @@
   if (window.location.hash === "#pricing") openPricing(null);
 })();
 </script>
+<script type="module">
+import{authReady,auth,workerRequest}from"./auth/auth-client.js";
+import{mountNotificationCenter}from"./shared/notification-center.js";
+try{await authReady;if(auth?.currentUser)mountNotificationCenter({workerRequest});}catch(error){console.warn("Notification center could not start.",error);}
+</script>
 </body>
 </html>     
