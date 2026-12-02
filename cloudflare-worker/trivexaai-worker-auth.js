@@ -84,6 +84,7 @@ async function recordRejectedToolUsage(env, uid, action, statusCode) {
     const now = Math.floor(Date.now() / 1000);
     await env.TRIVEXA_DB.prepare("INSERT INTO tool_usage_rejections(id,uid,action,status_code,created_at) VALUES(?,?,?,?,?)")
       .bind(crypto.randomUUID(), uid, action, Number(statusCode) || 500, now).run();
+    if(Number(statusCode)===429)await addUserNotification(env,{uid,category:"tools",title:"Tool usage limit reached",body:"A TrivexaAI request was limited. Please try again later.",href:"",dedupeKey:"usage-limit:"+String(action).slice(0,60)+":"+Math.floor(now/3600),now});
     if (now - usageRejectionCleanupAt > 21600) {
       await env.TRIVEXA_DB.prepare("DELETE FROM tool_usage_rejections WHERE created_at < ?").bind(now - 90 * 86400).run();
       usageRejectionCleanupAt = now;
@@ -91,6 +92,28 @@ async function recordRejectedToolUsage(env, uid, action, statusCode) {
   } catch (error) {
     console.warn("Rejected tool usage log skipped:", error?.message || error);
   }
+}
+let notificationSchemaReady=false;
+async function ensureNotificationSchema(env){
+ if(notificationSchemaReady)return;
+ await env.TRIVEXA_DB.prepare(`CREATE TABLE IF NOT EXISTS user_notifications (id TEXT PRIMARY KEY NOT NULL,uid TEXT NOT NULL REFERENCES users(uid) ON DELETE CASCADE,category TEXT NOT NULL CHECK(category IN ('account','support','cloud','tools','calendar')),title TEXT NOT NULL,body TEXT NOT NULL DEFAULT '',href TEXT NOT NULL DEFAULT '',dedupe_key TEXT NOT NULL,created_at INTEGER NOT NULL,read_at INTEGER,UNIQUE(uid,dedupe_key))`).run();
+ await env.TRIVEXA_DB.prepare("CREATE INDEX IF NOT EXISTS idx_user_notifications_uid_created ON user_notifications(uid,created_at DESC)").run();
+ await env.TRIVEXA_DB.prepare("CREATE INDEX IF NOT EXISTS idx_user_notifications_uid_unread ON user_notifications(uid,read_at,created_at DESC)").run();
+ notificationSchemaReady=true;
+}
+async function addUserNotification(env,input){
+ if(!input?.uid)return;await ensureNotificationSchema(env);
+ const categories=new Set(["account","support","cloud","tools","calendar"]),allowedHrefs=new Set(["auth/account.html","auth/support.html","photo-editor/","video-studio/","shorts-maker/"]);
+ const category=categories.has(input.category)?input.category:"tools",title=String(input.title||"TrivexaAI update").trim().slice(0,100),body=String(input.body||"").trim().slice(0,220),href=allowedHrefs.has(input.href)?input.href:"",dedupeKey=String(input.dedupeKey||"").slice(0,180),now=Number(input.now)||Math.floor(Date.now()/1000);
+ if(!title||!dedupeKey)return;
+ await env.TRIVEXA_DB.prepare("INSERT OR IGNORE INTO user_notifications(id,uid,category,title,body,href,dedupe_key,created_at) VALUES(?,?,?,?,?,?,?,?)").bind(crypto.randomUUID(),input.uid,category,title,body,href,dedupeKey,now).run();
+}
+function validCloudProjectData(tool,data){
+ if(!data||typeof data!=="object"||Array.isArray(data))return false;
+ if(tool==="photo-editor")return Number.isFinite(Number(data.width))&&Number(data.width)>=1&&Number(data.width)<=16000&&Number.isFinite(Number(data.height))&&Number(data.height)>=1&&Number(data.height)<=16000&&Array.isArray(data.layers)&&data.layers.length<=3000&&data.adjust&&typeof data.adjust==="object"&&!Array.isArray(data.adjust);
+ if(tool==="video-studio")return data.project&&typeof data.project==="object"&&typeof data.project.id==="string"&&Array.isArray(data.clips)&&data.clips.length<=5000&&Array.isArray(data.assets)&&data.assets.length<=2000;
+ if(tool==="shorts-maker")return typeof data.id==="string"&&data.id.length>0&&typeof data.name==="string"&&Number.isInteger(Number(data.count))&&Number(data.count)>=1&&Number(data.count)<=10&&Array.isArray(data.transcript||[])&&Array.isArray(data.highlights||[])&&Array.isArray(data.captions||[]);
+ return false;
 }
 let cloudProjectSchemaReady = false;
 async function ensureCloudProjectSchema(env) {
@@ -272,6 +295,23 @@ async function consumeD1RateLimit(env, key, maxRequests = 20, periodSeconds = 60
 
 async function accountAction(body, env, user, reply) {
   const now = Math.floor(Date.now()/1000), a = String(body.action||"");
+  if(a.startsWith("notification_")){
+    try{
+      await ensureNotificationSchema(env);
+      if(a==="notification_list"){
+        await env.TRIVEXA_DB.prepare("DELETE FROM user_notifications WHERE created_at < ?").bind(now-90*86400).run();
+        const rows=await env.TRIVEXA_DB.prepare("SELECT id,category,title,body,href,created_at,read_at FROM user_notifications WHERE uid=? ORDER BY created_at DESC LIMIT 50").bind(user.uid).all();
+        const unread=await env.TRIVEXA_DB.prepare("SELECT COUNT(*) AS total FROM user_notifications WHERE uid=? AND read_at IS NULL").bind(user.uid).first();
+        return reply({notifications:(rows.results||[]).map(row=>({id:row.id,category:row.category,title:row.title,body:row.body,href:row.href,createdAt:Number(row.created_at||0),readAt:row.read_at?Number(row.read_at):null})),unreadCount:Number(unread?.total||0)});
+      }
+      if(a==="notification_mark_read"){
+        const id=String(body.notificationId||"").trim();if(!/^[A-Za-z0-9_-]{3,80}$/.test(id))return reply({error:"A valid notification ID is required."},400);
+        await env.TRIVEXA_DB.prepare("UPDATE user_notifications SET read_at=? WHERE id=? AND uid=? AND read_at IS NULL").bind(now,id,user.uid).run();return reply({success:true});
+      }
+      if(a==="notification_mark_all_read"){await env.TRIVEXA_DB.prepare("UPDATE user_notifications SET read_at=? WHERE uid=? AND read_at IS NULL").bind(now,user.uid).run();return reply({success:true});}
+      return reply({error:"Unknown notification action."},400);
+    }catch(error){console.error("Notification request failed:",error?.message||error);return reply({error:"Notifications are temporarily unavailable.",code:"NOTIFICATIONS_UNAVAILABLE"},503);}
+  }
   if (a.startsWith("cloud_project_")) {
     try {
       await ensureCloudProjectSchema(env);
@@ -298,11 +338,9 @@ async function accountAction(body, env, user, reply) {
         let projectData;
         try { projectData = JSON.parse(projectRow.manifest_key); }
         catch (error) { return reply({error:"The saved project data could not be read.",code:"PROJECT_DATA_INVALID"},500); }
-        return reply({project:{
-          id:projectRow.id,tool:projectRow.tool,name:projectRow.name,projectData,
-          sizeBytes:Number(projectRow.size_bytes||0),createdAt:Number(projectRow.created_at||0),
-          updatedAt:Number(projectRow.updated_at||0),mediaStoredLocally:true
-        },assets:[]});
+        if(Number(projectRow.size_bytes||0)>900*1024||!validCloudProjectData(projectRow.tool,projectData))return reply({error:"The saved project structure is invalid or exceeds the supported size.",code:"PROJECT_DATA_INVALID"},422);
+        const manifest={schema:"trivexaai.cloud-project",version:1,tool:projectRow.tool,projectData};
+        return reply({project:{id:projectRow.id,tool:projectRow.tool,name:projectRow.name,projectData,sizeBytes:Number(projectRow.size_bytes||0),createdAt:Number(projectRow.created_at||0),updatedAt:Number(projectRow.updated_at||0),mediaStoredLocally:true},manifest,assets:[]});
       }
 
       if (a === "cloud_project_save") {
@@ -315,6 +353,7 @@ async function accountAction(body, env, user, reply) {
             typeof body.projectData!=="object" || Array.isArray(body.projectData)) {
           return reply({error:"Project data is missing or invalid.",code:"INVALID_PROJECT_DATA"},400);
         }
+        if(!validCloudProjectData(tool,body.projectData))return reply({error:"Project data does not match the selected workspace schema.",code:"INVALID_PROJECT_DATA"},400);
         const manifest = JSON.stringify(body.projectData);
         const manifestBytes = new TextEncoder().encode(manifest).byteLength;
         // Keep manifests comfortably below D1's per-value/query limits.
@@ -338,6 +377,7 @@ async function accountAction(body, env, user, reply) {
           "SELECT id FROM cloud_projects WHERE id=? AND uid=? AND tool=?"
         ).bind(projectId,user.uid,tool).first();
         if (!savedRow) return reply({error:"This project ID is already in use by another account or workspace.",code:"PROJECT_ID_CONFLICT"},409);
+        if(!projectRow)await addUserNotification(env,{uid:user.uid,category:"cloud",title:"Cloud backup created",body:"A new "+({"photo-editor":"Photo Editor","video-studio":"Video Studio","shorts-maker":"AI Shorts Maker"}[tool]||"creator")+" backup is ready. Original media stays on this device.",href:tool+"/",dedupeKey:"cloud-backup-created:"+projectId,now});
         return reply({success:true,projectId,updatedAt:now,sizeBytes:manifestBytes,mediaStoredLocally:true});
       }
 
@@ -346,6 +386,13 @@ async function accountAction(body, env, user, reply) {
           error:"D1-only sync stores project settings and editing data, not original photo or video files. Keep media on this device and select it again on another device.",
           code:"LOCAL_MEDIA_ONLY"
         },501);
+      }
+
+      if(a==="cloud_project_restore_notice"){
+        if(!projectRow)return reply({error:"Cloud project not found.",code:"PROJECT_NOT_FOUND"},404);
+        const requestedTool=String(body.tool||""),restoredProjectId=validCloudProjectId(body.restoredProjectId);
+        if(requestedTool!==projectRow.tool||!restoredProjectId)return reply({error:"The restore confirmation is invalid.",code:"INVALID_RESTORE_CONFIRMATION"},400);
+        await addUserNotification(env,{uid:user.uid,category:"cloud",title:"Cloud project restored",body:"A new local project copy was created. Reselect the original source media to continue editing.",href:projectRow.tool+"/",dedupeKey:"cloud-restore:"+projectId+":"+restoredProjectId,now});return reply({success:true});
       }
 
       if (a === "cloud_project_delete") {
@@ -547,6 +594,7 @@ async function accountAction(body, env, user, reply) {
         if(task.status==="closed")return reply({error:"Reopen the conversation before replying."},409);
         await env.TRIVEXA_DB.prepare("INSERT INTO support_task_messages(id,task_id,uid,sender_role,message,created_at) VALUES(?,?,?,'admin',?,?)").bind(crypto.randomUUID(),taskId,user.uid,message,now).run();
         await env.TRIVEXA_DB.prepare("UPDATE support_tasks SET status='waiting_for_user',updated_at=? WHERE id=?").bind(now,taskId).run();
+        await addUserNotification(env,{uid:task.uid,category:"support",title:"New Helpdesk reply",body:"An administrator replied to your support request.",href:"auth/support.html",dedupeKey:"support-reply:"+taskId+":"+now,now});
         return reply({success:true,status:"waiting_for_user"});
       }
       const status=String(body.status||"");
@@ -557,6 +605,7 @@ async function accountAction(body, env, user, reply) {
         await env.TRIVEXA_DB.prepare("INSERT INTO support_task_messages(id,task_id,uid,sender_role,message,created_at) VALUES(?,?,?,'admin',?,?)").bind(crypto.randomUUID(),taskId,user.uid,resolutionMessage,now).run();
       }
       await env.TRIVEXA_DB.prepare("UPDATE support_tasks SET status=?,updated_at=? WHERE id=?").bind(status,now,taskId).run();
+      if(status!==task.status)await addUserNotification(env,{uid:task.uid,category:"support",title:"Helpdesk status updated",body:"Your support request status is now "+status.replace(/_/g," ")+".",href:"auth/support.html",dedupeKey:"support-status:"+taskId+":"+status+":"+now,now});
       return reply({success:true,status});
     }
     if (a==="admin_usage_insights") {
@@ -673,6 +722,7 @@ async function accountAction(body, env, user, reply) {
       if (!uid || !["pending","approved","revoked"].includes(value) || uid===user.uid) return reply({error:"Choose a valid non-admin account and access status."},400);
       const result=await env.TRIVEXA_DB.prepare("UPDATE users SET advanced_access=?,updated_at=? WHERE uid=? AND role!='admin'").bind(value,now,uid).run();
       if (!result.meta||result.meta.changes!==1) return reply({error:"User not found or cannot be changed."},404);
+      await addUserNotification(env,{uid,category:"account",title:value==="approved"?"Advanced access approved":"Advanced access updated",body:"Your TrivexaAI advanced access status is now "+value+".",href:"auth/account.html",dedupeKey:"access:"+value+":"+now,now});
       await audit(env,user.uid,uid,"advanced_access_changed",{advancedAccess:value});return reply({success:true});
     }
     if (a==="admin_set_status") {
@@ -680,6 +730,7 @@ async function accountAction(body, env, user, reply) {
       if (!uid || !["active","suspended","banned"].includes(value) || uid===user.uid) return reply({error:"Choose a valid non-admin account and status."},400);
       const result=await env.TRIVEXA_DB.prepare("UPDATE users SET status=?,updated_at=? WHERE uid=? AND role!='admin'").bind(value,now,uid).run();
       if (!result.meta||result.meta.changes!==1) return reply({error:"User not found or cannot be changed."},404);
+      await addUserNotification(env,{uid,category:"account",title:"Account status updated",body:"Your TrivexaAI account status is now "+value+".",href:"auth/account.html",dedupeKey:"account-status:"+value+":"+now,now});
       await audit(env,user.uid,uid,"account_status_changed",{status:value});return reply({success:true});
     }
     if (a==="admin_create_invite") {
