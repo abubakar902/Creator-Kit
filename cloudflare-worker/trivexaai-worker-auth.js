@@ -109,9 +109,21 @@ async function addUserNotification(env,input){
  await env.TRIVEXA_DB.prepare("INSERT OR IGNORE INTO user_notifications(id,uid,category,title,body,href,dedupe_key,created_at) VALUES(?,?,?,?,?,?,?,?)").bind(crypto.randomUUID(),input.uid,category,title,body,href,dedupeKey,now).run();
 }
 function validCloudProjectData(tool,data){
- if(!data||typeof data!=="object"||Array.isArray(data))return false;
- if(tool==="photo-editor")return Number.isFinite(Number(data.width))&&Number(data.width)>=1&&Number(data.width)<=16000&&Number.isFinite(Number(data.height))&&Number(data.height)>=1&&Number(data.height)<=16000&&Array.isArray(data.layers)&&data.layers.length<=3000&&data.adjust&&typeof data.adjust==="object"&&!Array.isArray(data.adjust);
- if(tool==="video-studio")return data.project&&typeof data.project==="object"&&typeof data.project.id==="string"&&Array.isArray(data.clips)&&data.clips.length<=5000&&Array.isArray(data.assets)&&data.assets.length<=2000;
+ const plain=value=>!!value&&typeof value==="object"&&!Array.isArray(value)&&Object.getPrototypeOf(value)===Object.prototype;
+ if(!plain(data))return false;
+ let nodes=0;
+ const safeTree=(value,depth=0)=>{
+  if(depth>40||++nodes>30000)return false;
+  if(value===null||typeof value==="boolean")return true;
+  if(typeof value==="string")return value.length<=900*1024;
+  if(typeof value==="number")return Number.isFinite(value);
+  if(Array.isArray(value))return value.length<=12000&&value.every(item=>safeTree(item,depth+1));
+  if(!plain(value))return false;
+  return Object.entries(value).every(([key,item])=>key.length<=160&&!["__proto__","prototype","constructor"].includes(key)&&safeTree(item,depth+1));
+ };
+ if(!safeTree(data))return false;
+ if(tool==="photo-editor")return Number.isFinite(Number(data.width))&&Number(data.width)>=1&&Number(data.width)<=16000&&Number.isFinite(Number(data.height))&&Number(data.height)>=1&&Number(data.height)<=16000&&Array.isArray(data.layers)&&data.layers.length<=3000&&data.layers.every(plain)&&plain(data.adjust);
+ if(tool==="video-studio")return plain(data.project)&&typeof data.project.id==="string"&&Array.isArray(data.clips)&&data.clips.length<=5000&&data.clips.every(plain)&&Array.isArray(data.assets)&&data.assets.length<=2000&&data.assets.every(asset=>plain(asset)&&typeof asset.id==="string"&&asset.id.length>0);
  if(tool==="shorts-maker")return typeof data.id==="string"&&data.id.length>0&&typeof data.name==="string"&&Number.isInteger(Number(data.count))&&Number(data.count)>=1&&Number(data.count)<=10&&Array.isArray(data.transcript||[])&&Array.isArray(data.highlights||[])&&Array.isArray(data.captions||[]);
  return false;
 }
@@ -592,9 +604,10 @@ async function accountAction(body, env, user, reply) {
         if(message.length<2||message.length>2000)return reply({error:"Reply must be between 2 and 2,000 characters."},400);
         if(blockedLanguage.test(message))return reply({error:"Please keep the reply respectful."},400);
         if(task.status==="closed")return reply({error:"Reopen the conversation before replying."},409);
-        await env.TRIVEXA_DB.prepare("INSERT INTO support_task_messages(id,task_id,uid,sender_role,message,created_at) VALUES(?,?,?,'admin',?,?)").bind(crypto.randomUUID(),taskId,user.uid,message,now).run();
+        const replyId=crypto.randomUUID();
+        await env.TRIVEXA_DB.prepare("INSERT INTO support_task_messages(id,task_id,uid,sender_role,message,created_at) VALUES(?,?,?,'admin',?,?)").bind(replyId,taskId,user.uid,message,now).run();
         await env.TRIVEXA_DB.prepare("UPDATE support_tasks SET status='waiting_for_user',updated_at=? WHERE id=?").bind(now,taskId).run();
-        await addUserNotification(env,{uid:task.uid,category:"support",title:"New Helpdesk reply",body:"An administrator replied to your support request.",href:"auth/support.html",dedupeKey:"support-reply:"+taskId+":"+now,now});
+        await addUserNotification(env,{uid:task.uid,category:"support",title:"New Helpdesk reply",body:"An administrator replied to your support request.",href:"auth/support.html",dedupeKey:"support-reply:"+replyId,now});
         return reply({success:true,status:"waiting_for_user"});
       }
       const status=String(body.status||"");
@@ -720,17 +733,23 @@ async function accountAction(body, env, user, reply) {
     if (a==="admin_set_access") {
       const uid=String(body.targetUid||"").trim(), value=body.advancedAccess;
       if (!uid || !["pending","approved","revoked"].includes(value) || uid===user.uid) return reply({error:"Choose a valid non-admin account and access status."},400);
-      const result=await env.TRIVEXA_DB.prepare("UPDATE users SET advanced_access=?,updated_at=? WHERE uid=? AND role!='admin'").bind(value,now,uid).run();
-      if (!result.meta||result.meta.changes!==1) return reply({error:"User not found or cannot be changed."},404);
-      await addUserNotification(env,{uid,category:"account",title:value==="approved"?"Advanced access approved":"Advanced access updated",body:"Your TrivexaAI advanced access status is now "+value+".",href:"auth/account.html",dedupeKey:"access:"+value+":"+now,now});
+      const target=await env.TRIVEXA_DB.prepare("SELECT uid,advanced_access FROM users WHERE uid=? AND role!='admin'").bind(uid).first();
+      if(!target)return reply({error:"User not found or cannot be changed."},404);
+      if(target.advanced_access===value)return reply({success:true,unchanged:true});
+      const result=await env.TRIVEXA_DB.prepare("UPDATE users SET advanced_access=?,updated_at=? WHERE uid=? AND role!='admin' AND advanced_access=?").bind(value,now,uid,target.advanced_access).run();
+      if (!result.meta||result.meta.changes!==1) return reply({error:"Account access changed. Refresh and try again."},409);
+      await addUserNotification(env,{uid,category:"account",title:value==="approved"?"Advanced access approved":"Advanced access updated",body:"Your TrivexaAI advanced access status is now "+value+".",href:"auth/account.html",dedupeKey:"access:"+uid+":"+value+":"+now,now});
       await audit(env,user.uid,uid,"advanced_access_changed",{advancedAccess:value});return reply({success:true});
     }
     if (a==="admin_set_status") {
       const uid=String(body.targetUid||"").trim(), value=body.status;
       if (!uid || !["active","suspended","banned"].includes(value) || uid===user.uid) return reply({error:"Choose a valid non-admin account and status."},400);
-      const result=await env.TRIVEXA_DB.prepare("UPDATE users SET status=?,updated_at=? WHERE uid=? AND role!='admin'").bind(value,now,uid).run();
-      if (!result.meta||result.meta.changes!==1) return reply({error:"User not found or cannot be changed."},404);
-      await addUserNotification(env,{uid,category:"account",title:"Account status updated",body:"Your TrivexaAI account status is now "+value+".",href:"auth/account.html",dedupeKey:"account-status:"+value+":"+now,now});
+      const target=await env.TRIVEXA_DB.prepare("SELECT uid,status FROM users WHERE uid=? AND role!='admin'").bind(uid).first();
+      if(!target)return reply({error:"User not found or cannot be changed."},404);
+      if(target.status===value)return reply({success:true,unchanged:true});
+      const result=await env.TRIVEXA_DB.prepare("UPDATE users SET status=?,updated_at=? WHERE uid=? AND role!='admin' AND status=?").bind(value,now,uid,target.status).run();
+      if (!result.meta||result.meta.changes!==1) return reply({error:"Account status changed. Refresh and try again."},409);
+      await addUserNotification(env,{uid,category:"account",title:"Account status updated",body:"Your TrivexaAI account status is now "+value+".",href:"auth/account.html",dedupeKey:"account-status:"+uid+":"+value+":"+now,now});
       await audit(env,user.uid,uid,"account_status_changed",{status:value});return reply({success:true});
     }
     if (a==="admin_create_invite") {

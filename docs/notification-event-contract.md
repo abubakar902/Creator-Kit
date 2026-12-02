@@ -56,3 +56,12 @@ No Wrangler configuration file or existing `scheduled()` handler is present in t
 When the Content Calendar is built, add a Cloudflare Cron Trigger to the existing Worker deployment, for example `*/15 * * * *`, and implement the Worker `scheduled(controller, env, ctx)` handler to select due D1 reminders, insert one in-app notification per dedupe key, and mark each reminder sent in the same safe processing flow. Configure the Cron Trigger in the Cloudflare dashboard (Worker > Settings/Triggers > Cron Triggers) or add `[triggers]\ncrons = ["*/15 * * * *"]` to the Wrangler config used for deployment. The owner must deploy that Worker configuration before reminders can run with the browser closed.
 
 No auto-publishing, external notification vendors, paid storage, or paid APIs are part of this contract.
+
+
+## Cloud project restore coverage
+
+The current main-branch restore path uses an authenticated, owner-scoped `cloud_project_get` Worker read and a versioned `trivexaai.cloud-project` manifest. The browser validates schema/version/tool, bounded JSON structure and size before asking for confirmation. Photo Editor and Video Studio create a new local project with insert-only IndexedDB writes; they do not overwrite an existing project. Original media blobs are never transferred. Photo Editor stores visible missing-image placeholders, and Video Studio stores missing-asset records and warns when the restored editor opens. Users must reselect/reimport source media on this device.
+
+AI Shorts Maker restore is not wired on the current main branch: `shorts-maker/PROJECT-PLAN.md` is a plan, not a running app or local project database. The shared format reserves its tool ID, but no Restore action should be presented for Shorts Maker until its real storage schema and open-project flow exist.
+
+The notification bell is mounted on the public Creator Hub and authenticated Account page. It supports opening a notice, marking one notice read without navigation, and marking all notices read. Worker reads and mutations are scoped to the Firebase-authenticated UID.

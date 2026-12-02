@@ -1230,14 +1230,25 @@ window.addEventListener("keydown",e=>{const target=e.target,editing=target insta
 window.addEventListener("resize",()=>{if(state&&autoFitZoom)fitZoom();updateSelectionOverlay()});
 let photoAccessVerificationInFlight=false;
 async function restoreCloudProject(projectData){
+ const userId=auth?.currentUser?.uid;
+ if(!userId)throw new Error("Please sign in again before restoring this project.");
  const existing=await allProjects(),names=new Set(existing.map(item=>String(item.name||"").toLowerCase()));
  const base=String(projectData.name||"Untitled Photo Project").replace(/[<>]/g,"").slice(0,60)||"Untitled Photo Project";
  const stem=base+" (Restored)";let name=stem,index=2;while(names.has(name.toLowerCase()))name=stem+" "+index++;
  const restored=clone(projectData),newId=id(),now=Date.now();
- restored.id=newId;restored.name=name;restored.createdAt=now;restored.updatedAt=now;restored.thumbnail=null;delete restored.ownerUid;
+ restored.id=newId;restored.name=name;restored.createdAt=now;restored.updatedAt=now;restored.thumbnail=null;restored.ownerUid=userId;
  const markLayers=layers=>{if(!Array.isArray(layers))return;for(const layer of layers){if(layer&&typeof layer==="object"&&layer.type==="image"&&!layer.blob){layer.blob=null;layer.missingMedia=true;}}};
  markLayers(restored.layers);if(restored.originalSnapshot)markLayers(restored.originalSnapshot.layers);
- await putProject(restored);await refreshRecent();showScreen("start");
+ const d=db||await openDB();
+ await new Promise((resolve,reject)=>{
+  let tx;
+  try{tx=d.transaction(STORE,"readwrite");tx.objectStore(STORE).add(restored);}
+  catch(error){reject(error);return;}
+  tx.oncomplete=resolve;
+  tx.onerror=()=>reject(tx.error||new Error("Could not save the restored Photo Editor project."));
+  tx.onabort=()=>reject(tx.error||new Error("The Photo Editor restore was cancelled."));
+ });
+ await refreshRecent();showScreen("start");
  toast(restored.layers?.some(layer=>layer.type==="image"&&layer.missingMedia)?"Project restored. Reimport its original images to fill the placeholders.":"Cloud project restored as a new local project.");
  return{id:newId,name};
 }

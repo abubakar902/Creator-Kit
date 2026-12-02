@@ -86,7 +86,7 @@ export function mountCloudProjectSync({tool,workerRequest,getCurrent,restoreProj
     const info=document.createElement("div"),title=document.createElement("strong"),meta=document.createElement("small");
     title.textContent=item.name||"Untitled project";meta.textContent="Updated "+new Date((item.updatedAt||0)*1000).toLocaleString()+" · Settings only";info.append(title,meta);
     const actions=document.createElement("div");actions.className="tx-cloud-item-actions";
-    if(typeof restoreProject==="function"){const restore=document.createElement("button");restore.type="button";restore.textContent="Restore";restore.dataset.restore="true";restore.onclick=()=>restoreBackup(item);actions.append(restore);}
+    if(typeof restoreProject==="function"){const restore=document.createElement("button");restore.type="button";restore.textContent="Restore";restore.dataset.restore="true";restore.dataset.projectId=String(item.id||"");restore.setAttribute("aria-label","Restore "+String(item.name||"project")+" as a new local project");restore.onclick=()=>restoreBackup(item);actions.append(restore);}
     const get=document.createElement("button");get.type="button";get.textContent="Download";get.onclick=()=>download(item.id);
     const del=document.createElement("button");del.type="button";del.textContent="Delete";del.onclick=async()=>{if(!confirm("Delete this cloud backup? The local project will not be affected."))return;try{await workerRequest({action:"cloud_project_delete",projectId:item.id});say("Cloud backup deleted.");await refresh();}catch(e){say(e.message||"Could not delete backup.",true);}};
     actions.append(get,del);row.append(info,actions);list.append(row);
@@ -94,16 +94,16 @@ export function mountCloudProjectSync({tool,workerRequest,getCurrent,restoreProj
   }catch(e){say(e.message||"Could not load cloud backups.",true);}
  }
  async function restoreBackup(item){
-  const buttons=[...list.querySelectorAll("button")];const button=buttons.find(b=>b.dataset.restore==="true"&&b.closest(".tx-cloud-item")?.querySelector("strong")?.textContent===(item.name||"Untitled project"));
+  const button=[...list.querySelectorAll("button[data-restore]")].find(b=>b.dataset.projectId===String(item.id||""));
   if(button)button.disabled=true;
   try{
    say("Validating the cloud backup…");
    const result=await workerRequest({action:"cloud_project_get",projectId:item.id});
-   if(!result.project||result.project.tool!==tool)throw new Error("This backup does not belong to the current workspace.");
-   const manifest=result.manifest||{schema:MANIFEST_SCHEMA,version:1,tool:result.project.tool,projectData:result.project.projectData};
-   const projectData=validateManifest(manifest,tool);
-   const size=Number(result.sizeBytes||item.sizeBytes||0);
-   if(size>900*1024)throw new Error("This backup exceeds the supported size limit.");
+   if(!result.project||String(result.project.id)!==String(item.id)||result.project.tool!==tool)throw new Error("This backup does not belong to the current workspace.");
+   if(!result.manifest)throw new Error("This backup does not include a supported manifest.");
+   const projectData=validateManifest(result.manifest,tool);
+   const size=Number(result.project.sizeBytes??item.sizeBytes??0);
+   if(!Number.isFinite(size)||size<0||size>900*1024)throw new Error("This backup exceeds the supported size limit.");
    if(!confirm("Restore “"+String(item.name||"Untitled project").slice(0,100)+"” as a NEW local project? Existing projects will not be overwritten. Original photos, videos and audio are not included and must be reselected on this device."))return;
    say("Creating a separate local project…");
    const local=await restoreProject(projectData,{cloudProjectId:item.id,name:item.name||"Restored Project",updatedAt:item.updatedAt});

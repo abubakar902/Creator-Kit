@@ -17,9 +17,11 @@ export function mountNotificationCenter({workerRequest}){
  #txNotificationHeader button,#txNotificationPanel .tx-notification-action{border:1px solid #51436e;border-radius:8px;background:#29233d;color:#fff;padding:7px 9px;font:inherit;font-size:11px;font-weight:700;cursor:pointer}
  #txNotificationHeader button:disabled{opacity:.45;cursor:default}
  #txNotificationList{overflow:auto;padding:4px 13px 12px}
- .tx-notification-item{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid #393149;background:transparent;color:inherit;padding:12px 3px;cursor:pointer}
- .tx-notification-item:last-child{border-bottom:0}
+ .tx-notification-row{display:flex;align-items:stretch;gap:8px;border-bottom:1px solid #393149}
+ .tx-notification-row:last-child{border-bottom:0}
+ .tx-notification-item{display:block;flex:1;min-width:0;text-align:left;border:0;background:transparent;color:inherit;padding:12px 3px;cursor:pointer}
  .tx-notification-item.unread{background:linear-gradient(90deg,#30264b88,transparent);border-radius:8px}
+ .tx-notification-mark-read{align-self:center;flex:0 0 auto;border:1px solid #51436e;border-radius:8px;background:#29233d;color:#fff;padding:6px 8px;font:inherit;font-size:10px;font-weight:700;cursor:pointer}
  .tx-notification-meta{display:flex;align-items:center;justify-content:space-between;gap:8px;color:#b8accd;font-size:10px}
  .tx-notification-category{color:#c5a7ff;font-weight:800;text-transform:uppercase;letter-spacing:.04em}
  .tx-notification-title{display:block;margin:4px 0 2px;font-size:13px;font-weight:800}
@@ -30,10 +32,10 @@ export function mountNotificationCenter({workerRequest}){
  `;
  document.head.append(style);
  const root=document.createElement("div");root.id="txNotificationCenter";
- const bell=document.createElement("button");bell.id="txNotificationBell";bell.type="button";bell.setAttribute("aria-label","Open notification center");bell.setAttribute("aria-expanded","false");bell.innerHTML='♧ <span id="txNotificationCount" hidden></span>';
- const panel=document.createElement("section");panel.id="txNotificationPanel";panel.setAttribute("role","dialog");panel.setAttribute("aria-label","Notification center");panel.setAttribute("aria-modal","false");
+ const bell=document.createElement("button");bell.id="txNotificationBell";bell.type="button";bell.setAttribute("aria-label","Open notification center");bell.setAttribute("aria-expanded","false");bell.setAttribute("aria-haspopup","dialog");bell.setAttribute("aria-controls","txNotificationPanel");bell.innerHTML='🔔 <span id="txNotificationCount" hidden></span>';
+ const panel=document.createElement("section");panel.id="txNotificationPanel";panel.setAttribute("role","dialog");panel.setAttribute("aria-label","Notification center");panel.setAttribute("aria-labelledby","txNotificationHeading");panel.setAttribute("aria-modal","false");
  const header=document.createElement("div");header.id="txNotificationHeader";
- const heading=document.createElement("strong");heading.textContent="Notification Center";
+ const heading=document.createElement("strong");heading.id="txNotificationHeading";heading.textContent="Notification Center";
  const headerActions=document.createElement("div");
  const markAll=document.createElement("button");markAll.type="button";markAll.textContent="Mark all read";markAll.disabled=true;
  const close=document.createElement("button");close.type="button";close.textContent="Close";close.setAttribute("aria-label","Close notification center");
@@ -47,8 +49,8 @@ export function mountNotificationCenter({workerRequest}){
  function safeTarget(href){
   if(!href)return "";
   const base=location.pathname.startsWith("/Creator-Kit/")?"/Creator-Kit/":"/";
-  const clean=String(href).replace(/^\/+/,"");
-  if(clean.includes("..")||clean.includes(":")||clean.startsWith("//"))return "";
+  const clean=String(href).trim().replace(/^\/+/, "");
+  if(!clean||clean.includes("..")||clean.includes(":")||clean.includes("\\")||clean.startsWith("//"))return "";
   const url=new URL(base+clean,location.origin);
   return url.origin===location.origin&&url.pathname.startsWith(base)?url.href:"";
  }
@@ -56,16 +58,24 @@ export function mountNotificationCenter({workerRequest}){
   list.replaceChildren();
   if(!notifications.length){const empty=document.createElement("div");empty.className="tx-notification-empty";empty.textContent="You're all caught up. Important account and workspace updates will appear here.";list.append(empty);return;}
   for(const item of notifications){
+   const row=document.createElement("div");row.className="tx-notification-row";
    const button=document.createElement("button");button.type="button";button.className="tx-notification-item"+(item.readAt?"":" unread");
    const meta=document.createElement("span");meta.className="tx-notification-meta";
    const category=document.createElement("span");category.className="tx-notification-category";category.textContent=CATEGORY_LABELS[item.category]||"Update";
-   const date=document.createElement("time");date.dateTime=new Date(Number(item.createdAt||0)*1000).toISOString();date.textContent=new Date(Number(item.createdAt||0)*1000).toLocaleString();
+   const date=document.createElement("time");const stamp=Number(item.createdAt||0),dateValue=Number.isFinite(stamp)&&stamp>0?new Date(stamp*1000):null;
+   if(dateValue){date.dateTime=dateValue.toISOString();date.textContent=dateValue.toLocaleString();}else date.textContent="Date unavailable";
    meta.append(category,date);
    const title=document.createElement("span");title.className="tx-notification-title";title.textContent=item.title||"TrivexaAI update";
    const body=document.createElement("span");body.className="tx-notification-body";body.textContent=item.body||"An important update is available.";
    button.append(meta,title,body);
    button.addEventListener("click",async()=>{try{await workerRequest({action:"notification_mark_read",notificationId:item.id});const target=safeTarget(item.href);await refresh();if(target)location.assign(target);}catch(error){showError(error?.message||"Could not update this notification.");}});
-   list.append(button);
+   row.append(button);
+   if(!item.readAt){
+    const mark=document.createElement("button");mark.type="button";mark.className="tx-notification-mark-read";mark.textContent="Mark read";mark.setAttribute("aria-label","Mark "+String(item.title||"notification")+" as read");
+    mark.addEventListener("click",async event=>{event.stopPropagation();mark.disabled=true;try{await workerRequest({action:"notification_mark_read",notificationId:item.id});await refresh();}catch(error){showError(error?.message||"Could not mark this notification as read.");}finally{mark.disabled=false;}});
+    row.append(mark);
+   }
+   list.append(row);
   }
  }
  function showError(message){list.replaceChildren();const error=document.createElement("div");error.className="tx-notification-error";error.textContent=message;list.append(error);}
@@ -76,7 +86,7 @@ export function mountNotificationCenter({workerRequest}){
   finally{busy=false;}
  }
  bell.addEventListener("click",async()=>{const open=!panel.classList.contains("open");if(open){panel.classList.add("open");bell.setAttribute("aria-expanded","true");await refresh();}else closePanel();});
- close.addEventListener("click",closePanel);
+ close.addEventListener("click",()=>{closePanel();bell.focus();});
  markAll.addEventListener("click",async()=>{markAll.disabled=true;try{await workerRequest({action:"notification_mark_all_read"});await refresh();}catch(error){showError(error?.message||"Could not mark notifications as read.");}finally{markAll.disabled=false;}});
  document.addEventListener("keydown",event=>{if(event.key==="Escape"&&panel.classList.contains("open")){closePanel();bell.focus();}});
  refresh().catch(()=>{});

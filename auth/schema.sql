@@ -82,6 +82,24 @@ CREATE TABLE IF NOT EXISTS cloud_projects (
 );
 CREATE INDEX IF NOT EXISTS idx_cloud_projects_uid_updated
  ON cloud_projects(uid,updated_at DESC);
+
+-- Per-user in-app notifications. The Worker also creates this schema lazily for existing D1 databases.
+CREATE TABLE IF NOT EXISTS user_notifications (
+ id TEXT PRIMARY KEY NOT NULL,
+ uid TEXT NOT NULL REFERENCES users(uid) ON DELETE CASCADE,
+ category TEXT NOT NULL CHECK(category IN ('account','support','cloud','tools','calendar')),
+ title TEXT NOT NULL,
+ body TEXT NOT NULL DEFAULT '',
+ href TEXT NOT NULL DEFAULT '',
+ dedupe_key TEXT NOT NULL,
+ created_at INTEGER NOT NULL,
+ read_at INTEGER,
+ UNIQUE(uid,dedupe_key)
+);
+CREATE INDEX IF NOT EXISTS idx_user_notifications_uid_created
+ ON user_notifications(uid,created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_user_notifications_uid_unread
+ ON user_notifications(uid,read_at,created_at DESC);
 CREATE TABLE IF NOT EXISTS cloud_project_assets (
  uid TEXT NOT NULL REFERENCES users(uid) ON DELETE CASCADE,
  project_id TEXT NOT NULL REFERENCES cloud_projects(id) ON DELETE CASCADE,
