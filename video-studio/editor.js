@@ -3663,6 +3663,22 @@ async function finishEditorLoading(){
  overlay.classList.add("is-exiting");
  setTimeout(()=>overlay.remove(),440);
 }
+async function restoreCloudProject(data){
+ if(!db)db=await openDB();
+ const existing=(()=>{try{const rows=JSON.parse(localStorage.getItem(projectKey)||"[]");return Array.isArray(rows)?rows:[];}catch{return[];}})();
+ const names=new Set(existing.map(item=>String(item.name||"").toLowerCase()));
+ const base=safeName(data.project?.name||"Untitled Video Project"),stem=base+" (Restored)";let name=stem,index=2;while(names.has(name.toLowerCase()))name=stem+" "+index++;
+ const newId=uid(),now=new Date().toISOString(),sourceAssets=Array.isArray(data.assets)?data.assets:[];
+ const assetIdMap=new Map();for(const asset of sourceAssets){const sourceId=String(asset?.id||"");if(sourceId&&!assetIdMap.has(sourceId))assetIdMap.set(sourceId,uid());}
+ const remapRefs=value=>{if(Array.isArray(value))return value.map(remapRefs);if(!value||typeof value!=="object")return value;const out={};for(const [key,item] of Object.entries(value)){if((key==="assetId"||key.endsWith("AssetId"))&&typeof item==="string"&&assetIdMap.has(item))out[key]=assetIdMap.get(item);else out[key]=remapRefs(item);}return out;};
+ const restoredClips=remapRefs(Array.isArray(data.clips)?data.clips:[]),sourceProject=data.project||{};
+ const restoredProject={...sourceProject,id:newId,name,createdAt:sourceProject.createdAt||now,updatedAt:now,clips:restoredClips,mediaMissing:sourceAssets.length>0};
+ const placeholders=sourceAssets.map(asset=>({id:assetIdMap.get(String(asset.id)),projectId:newId,name:String(asset.name||"Missing media").slice(0,140),type:String(asset.type||"video"),mime:String(asset.mime||""),size:Number(asset.size)||0,duration:Number(asset.duration)||0,origin:"missing",missingMedia:true,blob:null,createdAt:now,updatedAt:now}));
+ await new Promise((resolve,reject)=>{let tx;try{tx=db.transaction(["projects","assets"],"readwrite");tx.objectStore("projects").put(restoredProject);const store=tx.objectStore("assets");for(const asset of placeholders)store.put(asset);}catch(error){reject(error);return;}tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error||new Error("Could not save the restored project."));tx.onabort=()=>reject(tx.error||new Error("The restore transaction was cancelled."));});
+ const metadata={id:newId,name,ratio:restoredProject.ratio||"16:9",ratioLabel:restoredProject.ratio||"16:9",resolution:restoredProject.resolution||"1920x1080",resolutionLabel:String(restoredProject.resolution||"1920x1080").replace("x"," × "),fps:Number(restoredProject.fps)||30,createdAt:restoredProject.createdAt,updatedAt:now};
+ try{localStorage.setItem(projectKey,JSON.stringify([...existing,metadata]));}catch(error){await new Promise(resolve=>{try{const tx=db.transaction(["projects","assets"],"readwrite");tx.objectStore("projects").delete(newId);for(const asset of placeholders)tx.objectStore("assets").delete(asset.id);tx.oncomplete=tx.onerror=tx.onabort=resolve;}catch(e){resolve();}});throw new Error("The browser could not update the Video Studio project list. Free some browser storage and try again.");}
+ return{id:newId,name,openUrl:"editor.html?id="+encodeURIComponent(newId)};
+}
 async function initialise(){
  try{
   setEditorLoadingMessage("Checking your account and permissions…");
@@ -3699,9 +3715,10 @@ async function initialise(){
   assets=assets.filter(a=>a.projectId===project.id);
   let restoredRecovery=false;
   if(recoveryDraft&&Date.parse(recoveryDraft.updatedAt)>Date.parse(project.updatedAt||0)){const availableAssets=new Set(assets.map(a=>a.id));const safeDraft=recoveryDraft.clips.every(c=>!c.assetId||availableAssets.has(c.assetId));if(safeDraft){clips=recoveryDraft.clips;project.name=safeName(recoveryDraft.name||project.name);$("projectTitle").value=project.name;project.clips=clone(clips);restoredRecovery=true;}}
-  for(const a of assets)urls.set(a.id,URL.createObjectURL(a.blob));
+  for(const a of assets)if(a.blob instanceof Blob)urls.set(a.id,URL.createObjectURL(a.blob));
   $("editorApp").hidden=false;
   renderAll();
+  if(assets.some(a=>a.missingMedia))notify("Project structure restored. Reimport the original video, audio and image files to relink timeline clips.");
   if(restoredRecovery){scheduleSave();await saveProject();notify("Recovered your latest unsaved project changes.");}
   status("Ready · Auto-save on");
   setEditorLoadingMessage("Your editor is ready!");
@@ -3815,5 +3832,5 @@ $("exportFormat").addEventListener("change",()=>{$("exportFormat").dataset.userC
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden"&&project&&db){writeRecoveryDraft();saveProject().catch(()=>{});}});
 window.addEventListener("pagehide",()=>{if(project&&db){writeRecoveryDraft();saveProject().catch(()=>{});}});
 window.addEventListener("beforeunload",()=>{if(project&&db){writeRecoveryDraft();saveProject().catch(()=>{});}for(const u of urls.values())URL.revokeObjectURL(u);for(const a of audioNodes.values())a.pause();});
-mountCloudProjectSync({tool:"video-studio",workerRequest,getCurrent:async()=>project?({id:project.id,name:$("projectTitle").value||project.name,projectData:{project:{id:project.id,name:$("projectTitle").value||project.name,ratio:project.ratio,resolution:project.resolution,fps:project.fps,createdAt:project.createdAt,updatedAt:project.updatedAt},clips:clone(clips),assets:assets.map(a=>({id:a.id,name:a.name,type:a.type,mime:a.mime,size:a.size,duration:a.duration,origin:a.origin})),mediaNote:"Original imported video, audio and image files remain on this device. Reimport them on another device and relink the timeline."}}):null});
+mountCloudProjectSync({tool:"video-studio",workerRequest,getCurrent:async()=>project?({id:project.id,name:$("projectTitle").value||project.name,projectData:{project:{id:project.id,name:$("projectTitle").value||project.name,ratio:project.ratio,resolution:project.resolution,fps:project.fps,createdAt:project.createdAt,updatedAt:project.updatedAt},clips:clone(clips),assets:assets.map(a=>({id:a.id,name:a.name,type:a.type,mime:a.mime,size:a.size,duration:a.duration,origin:a.origin})),mediaNote:"Original imported video, audio and image files remain on this device. Reimport them on another device and relink the timeline."}}):null,restoreProject:restoreCloudProject});
 initialise();
