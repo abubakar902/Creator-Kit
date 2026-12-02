@@ -43,8 +43,8 @@ export function mountNotificationCenter({workerRequest}){
  const list=document.createElement("div");list.id="txNotificationList";list.setAttribute("aria-live","polite");
  panel.append(header,list);root.append(bell);nav.append(root);document.body.append(panel);
  const count=bell.querySelector("#txNotificationCount");
- let notifications=[],busy=false;
- function setCount(value){const n=Math.max(0,Number(value)||0);count.textContent=n>99?"99+":String(n);count.hidden=n===0;bell.setAttribute("aria-label",n?("Open notification center, "+n+" unread"):"Open notification center");markAll.disabled=n===0;}
+ let notifications=[],busy=false,unreadCount=0;
+ function setCount(value){const n=Math.max(0,Number(value)||0);unreadCount=n;count.textContent=n>99?"99+":String(n);count.hidden=n===0;bell.setAttribute("aria-label",n?("Open notification center, "+n+" unread"):"Open notification center");markAll.disabled=n===0;}
  function closePanel(){panel.classList.remove("open");bell.setAttribute("aria-expanded","false");}
  function safeTarget(href){
   if(!href)return "";
@@ -87,7 +87,7 @@ export function mountNotificationCenter({workerRequest}){
  }
  bell.addEventListener("click",async()=>{const open=!panel.classList.contains("open");if(open){panel.classList.add("open");bell.setAttribute("aria-expanded","true");await refresh();}else closePanel();});
  close.addEventListener("click",()=>{closePanel();bell.focus();});
- markAll.addEventListener("click",async()=>{markAll.disabled=true;try{await workerRequest({action:"notification_mark_all_read"});await refresh();}catch(error){showError(error?.message||"Could not mark notifications as read.");}finally{markAll.disabled=false;}});
+ markAll.addEventListener("click",async()=>{markAll.disabled=true;try{await workerRequest({action:"notification_mark_all_read"});await refresh();}catch(error){showError(error?.message||"Could not mark notifications as read.");}finally{markAll.disabled=unreadCount===0;}});
  document.addEventListener("keydown",event=>{if(event.key==="Escape"&&panel.classList.contains("open")){closePanel();bell.focus();}});
  refresh().catch(()=>{});
 }
