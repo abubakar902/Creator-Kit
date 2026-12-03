@@ -104,6 +104,7 @@ button,input{font:inherit}button,a{ -webkit-tap-highlight-color:transparent}
  <a class="brand" href="../" aria-label="TrivexaAI Home"><span class="brand-mark">✦</span><span>TrivexaAI<small>CREATOR ACCOUNT</small></span></a>
  <nav class="nav-actions" aria-label="Account navigation">
   <a class="nav-btn" href="../">⌂ Home</a>
+  <a class="nav-btn" href="../brand-kit/">✦ Brand Kit</a>
   <a class="nav-btn" href="./support.html">✉ Helpdesk</a>
   <a class="nav-btn" id="admin" href="./admin.html" hidden>⚙ Admin Console</a>
   <button class="nav-btn primary" id="out" type="button">Sign out ↗</button>
@@ -151,9 +152,9 @@ button,input{font:inherit}button,a{ -webkit-tap-highlight-color:transparent}
    <p class="project-scope">Photo Editor projects are stored locally. Video Studio and Shorts Maker project ownership is not yet linked to your account dashboard.</p>
   </article>
   <article class="panel">
-   <div class="panel-head"><div><span class="panel-kicker">USAGE ANALYTICS</span><h2>Last 30 Days</h2><p class="panel-sub">Successful tracked AI tool requests.</p></div><span class="access-symbol">↗</span></div>
+   <div class="panel-head"><div><span class="panel-kicker">USAGE ANALYTICS</span><h2>Last 30 Days</h2><p class="panel-sub">Successful server-tracked AI requests for your signed-in account.</p></div><span class="access-symbol">↗</span></div>
    <div class="usage-total" id="usageTotal">—</div><div class="usage-note" id="usageNote">Loading usage analytics…</div>
-   <div class="usage-bars" id="usageBars"></div>
+   <div class="usage-bars" id="usageBars"></div><p class="project-scope">This count includes only selected successful server-side AI actions recorded by TrivexaAI. Local browser-only edits and operations are not counted. This is usage history, not a monthly credit balance; no monthly credit reset is configured.</p>
   </article>
   <article class="panel wide">
    <div class="panel-head"><div><span class="panel-kicker">YOUR TIMELINE</span><h2>Recent Activity</h2><p class="panel-sub">Your latest successful tracked tool requests.</p></div></div>
@@ -276,7 +277,7 @@ async function loadDashboardAnalytics(){
   const data=await workerRequest({action:"dashboard_data"});
   const total=Number(data.total||0),items=Array.isArray(data.byAction)?data.byAction:[];
   $("usageTotal").textContent=String(total);
-  $("usageNote").textContent=total?"Successful tracked requests in the last 30 days. Most used: "+actionLabel(items[0]?.action||"")+" ("+Number(items[0]?.total||0)+").":"No tracked tool requests in the last 30 days yet.";
+  $("usageNote").textContent=total?"Successful server-tracked AI requests in the last 30 days. Most used: "+actionLabel(items[0]?.action||"")+" ("+Number(items[0]?.total||0)+").":"No server-tracked AI requests in the last 30 days yet.";
   bars.replaceChildren();
   if(items.length){
    const max=Math.max(1,...items.map(item=>Number(item.total||0)));
