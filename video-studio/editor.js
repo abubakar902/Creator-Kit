@@ -226,6 +226,10 @@ function renderTimeline(){
 function renderAll(){renderAssets();renderTimeline();renderInspector();renderPreview();}
 function selectClip(id){selectedId=id;renderTimeline();renderInspector();renderPreview();}
 function selectedClip(){return clips.find(c=>c.id===selectedId)||null;}
+function openBrandKit(){const w=window.open("../brand-kit/?target=video-studio","trivexaBrandKit");if(!w)notify("Allow pop-ups to open your Brand Kit.");}
+document.getElementById("brandKitLink")?.addEventListener("click",event=>{event.preventDefault();openBrandKit();});
+window.addEventListener("message",event=>{if(event.origin!==location.origin||event.source===window||event.data?.type!=="trivexaai:apply-brand-kit")return;const b=event.data.brand||{};if(!project){notify("Open a Video Studio project before applying a brand kit.");return;}const selected=selectedClip(),targets=selected&&selected.type==="text"?[selected]:clips.filter(c=>c.type==="text");if(!targets.length){notify("Add a text clip to the timeline before applying brand styles.");return;}if(!confirm("Apply “"+String(b.name||"Brand Kit")+"”?\n\n"+targets.length+" text clip(s) will receive the selected brand colors and font. Text, timing and layout will remain unchanged."))return;snapshot();targets.forEach((clip,index)=>{clip.color=[b.primary,b.secondary,b.accent][index%3];clip.font=String(b.font||"Arial, sans-serif");});renderAll();scheduleSave();notify("Brand styles applied to "+targets.length+" text clip(s).");});
+
 function animationBase(c){return{x:Number(c.x??0),y:Number(c.y??0),scale:Number(c.scale??1),rotation:Number(c.rotation??0),opacity:Number(c.opacity??1)};}
 function animatedValues(c,local){
  const base=animationBase(c),frames=Array.isArray(c.keyframes)?c.keyframes.slice().sort((a,b)=>a.time-b.time):[];
