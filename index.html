@@ -3361,7 +3361,6 @@
         <a class="nav-link nav-auth-link pricing-nav-link" href="#pricing">Pricing</a>
         <button type="button" class="nav-link nav-auth-link website-guide-nav-trigger" data-tool="website-guide">✦ AI Agent</button>
         <a class="nav-link nav-auth-link" id="navSignIn" href="auth/login.html">Sign in</a>
-        <a class="nav-link nav-auth-link" id="navBrandKit" href="brand-kit/" hidden>✦ Brand Kit</a>
         <a class="nav-link nav-auth-link nav-profile-link" id="navMyAccount" href="auth/account.html" hidden aria-label="Open your account" title="My account">
  <span class="nav-profile-fallback" id="navProfileFallback">T</span>
  <img class="nav-profile-image" id="navProfileImage" alt="Your profile" referrerpolicy="no-referrer" hidden>
@@ -5486,7 +5485,6 @@
   import { auth, authReady } from "./auth/auth-client.js";
   const signInLink = document.getElementById("navSignIn");
   const accountLink = document.getElementById("navMyAccount");
-  const brandKitLink = document.getElementById("navBrandKit");
   const profileImage = document.getElementById("navProfileImage");
   const profileFallback = document.getElementById("navProfileFallback");
   function updateAccountNavigation() {
@@ -5494,7 +5492,6 @@
     const signedIn = Boolean(user);
     if (signInLink) signInLink.hidden = signedIn;
     if (accountLink) accountLink.hidden = !signedIn;
-    if (brandKitLink) brandKitLink.hidden = !signedIn;
     if (!signedIn) return;
     const name = user.displayName || user.email || "Creator";
     if (accountLink) {

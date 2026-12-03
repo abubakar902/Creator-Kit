@@ -86,6 +86,13 @@ button,input{font:inherit}button,a{ -webkit-tap-highlight-color:transparent}
 .invite-input-row input:focus{border-color:#ad82ff;box-shadow:0 0 0 3px #9463ff22}
 .invite-input-row button{flex:0 0 auto;padding:11px 15px;border:0;border-radius:11px;color:white;background:linear-gradient(105deg,#753ef0,#b143e7);font-size:11px;font-weight:900;cursor:pointer;box-shadow:0 7px 20px #873fe944}
 .invite-input-row button:disabled{opacity:.55;cursor:wait}
+.brand-kit-feature{position:relative;isolation:isolate;overflow:hidden;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:18px;margin:0 0 16px;padding:21px 23px;border:1px solid rgba(169,128,255,.58);border-radius:20px;background:radial-gradient(ellipse at 8% 0%,rgba(158,105,255,.25),transparent 48%),linear-gradient(110deg,#24194b,#191b3e 62%,#14233f);box-shadow:0 16px 42px rgba(0,0,0,.28),inset 0 1px rgba(255,255,255,.1);color:var(--text);text-decoration:none;transition:transform .2s,border-color .2s,box-shadow .2s}
+.brand-kit-feature:hover{transform:translateY(-2px);border-color:#c5a7ff;box-shadow:0 20px 48px rgba(94,59,180,.28),inset 0 1px rgba(255,255,255,.13)}
+.brand-kit-feature:focus-visible{outline:3px solid #b99aff;outline-offset:3px}
+.brand-kit-icon{width:54px;height:54px;display:grid;place-items:center;border:1px solid #c19aff66;border-radius:17px;background:linear-gradient(140deg,#8d5af0,#bd4fe2 65%,#269bd8);box-shadow:0 9px 26px #8749e655;font-size:26px}
+.brand-kit-copy{min-width:0}.brand-kit-kicker{display:block;color:#d6c2ff;font-size:9px;font-weight:900;letter-spacing:1.8px}.brand-kit-copy strong{display:block;margin-top:4px;font-size:clamp(16px,2.4vw,21px);letter-spacing:-.45px;line-height:1.25}.brand-kit-copy small{display:block;margin-top:5px;color:#c4bddf;font-size:11px;line-height:1.55}
+.brand-kit-cta{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:11px 15px;border:1px solid #d3b9ff66;border-radius:12px;background:linear-gradient(110deg,#7545e9,#ad45db 65%,#247fca);box-shadow:0 8px 22px #7845e94a;color:white;font-size:11px;font-weight:900;white-space:nowrap}
+@media(max-width:580px){.brand-kit-feature{grid-template-columns:auto minmax(0,1fr);gap:12px;padding:16px}.brand-kit-icon{width:46px;height:46px;border-radius:14px;font-size:22px}.brand-kit-cta{grid-column:1/-1;width:100%}}
 #message{min-height:20px;margin:11px 0 0;color:#d6c9ff;font-size:11px;line-height:1.5}
 #profileMessage{margin:13px 0 0;color:#f5becb;font-size:11px;line-height:1.5}
 #retryProfile{display:inline-flex;margin-top:8px;padding:9px 12px;border:1px solid #7961b4;border-radius:10px;background:#302452;color:white;font-size:11px;font-weight:800;cursor:pointer}
@@ -104,7 +111,7 @@ button,input{font:inherit}button,a{ -webkit-tap-highlight-color:transparent}
  <a class="brand" href="../" aria-label="TrivexaAI Home"><span class="brand-mark">✦</span><span>TrivexaAI<small>CREATOR ACCOUNT</small></span></a>
  <nav class="nav-actions" aria-label="Account navigation">
   <a class="nav-btn" href="../">⌂ Home</a>
-  <a class="nav-btn" href="../brand-kit/">✦ Brand Kit</a>
+  
   <a class="nav-btn" href="./support.html">✉ Helpdesk</a>
   <a class="nav-btn" id="admin" href="./admin.html" hidden>⚙ Admin Console</a>
   <button class="nav-btn primary" id="out" type="button">Sign out ↗</button>
@@ -144,6 +151,12 @@ button,input{font:inherit}button,a{ -webkit-tap-highlight-color:transparent}
   <article class="stat"><div class="stat-top"><span>CREATOR TOOLS</span><span class="stat-icon">✧</span></div><strong id="creatorStatus">Checking</strong><small>Core tools and workspace</small></article>
   <article class="stat"><div class="stat-top"><span>PREMIUM ACCESS</span><span class="stat-icon">♛</span></div><strong id="premiumStatus">Checking</strong><small>Advanced creator features</small></article>
  </section>
+
+ <a class="brand-kit-feature" href="../brand-kit/" aria-label="Open your Creator Brand Kit">
+  <span class="brand-kit-icon" aria-hidden="true">✦</span>
+  <span class="brand-kit-copy"><span class="brand-kit-kicker">CREATOR IDENTITY STUDIO</span><strong>Creator Brand Kit</strong><small>Save your brand colors, typography and logo, then apply consistent styles in Photo Editor and Video Studio.</small></span>
+  <span class="brand-kit-cta">Manage Brand Kit <span aria-hidden="true">↗</span></span>
+ </a>
 
  <section class="dashboard-grid" aria-label="Creator dashboard">
   <article class="panel">
