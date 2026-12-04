@@ -2866,8 +2866,8 @@ Use the uploaded reference photo as the exact same person, not a lookalike. Pres
         for (const submitted of competitors) {
           try {
             const candidate = new URL(submitted);
-            const host = candidate.hostname.toLowerCase().replace(/^www\\./,"");
-            const match = candidate.pathname.replace(/\\/+$/,"").match(/^\\/channel\\/(UC[a-zA-Z0-9_-]{22})$/);
+            const host = candidate.hostname.toLowerCase().replace(/^www\./,"");
+            const match = candidate.pathname.replace(/\/+$/,"").match(/^\/channel\/(UC[a-zA-Z0-9_-]{22})$/);
             if (!["youtube.com","m.youtube.com"].includes(host) || !match) continue;
             const competitorId = match[1];
             const response = await fetch("https://www.youtube.com/feeds/videos.xml?channel_id="+encodeURIComponent(competitorId),{
@@ -2877,13 +2877,13 @@ Use the uploaded reference photo as the exact same person, not a lookalike. Pres
             const xml = await response.text();
             if (xml.length>512000 || !xml.includes("<feed")) continue;
             const decodeXml = value => String(value||"").replace(/&amp;/g,"&").replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/&quot;/g,'"').replace(/&#39;|&apos;/g,"'");
-            const title = decodeXml((xml.match(/<title>([\\s\\S]*?)<\\/title>/i)||[])[1]||"").replace(/\\s*-\\s*YouTube$/i,"").slice(0,120);
-            const entries = xml.match(/<entry>[\\s\\S]*?<\\/entry>/gi)||[];
+            const title = decodeXml((xml.match(/<title>([\s\S]*?)<\/title>/i)||[])[1]||"").replace(/\s*-\s*YouTube$/i,"").slice(0,120);
+            const entries = xml.match(/<entry>[\s\S]*?<\/entry>/gi)||[];
             const uploads=[];
             for(const entry of entries.slice(0,10)){
-              const videoId=decodeXml((entry.match(/<yt:videoId>([\\s\\S]*?)<\\/yt:videoId>/i)||[])[1]||"").trim();
-              const videoTitle=decodeXml((entry.match(/<title>([\\s\\S]*?)<\\/title>/i)||[])[1]||"").trim().slice(0,150);
-              const published=decodeXml((entry.match(/<published>([\\s\\S]*?)<\\/published>/i)||[])[1]||"").trim();
+              const videoId=decodeXml((entry.match(/<yt:videoId>([\s\S]*?)<\/yt:videoId>/i)||[])[1]||"").trim();
+              const videoTitle=decodeXml((entry.match(/<title>([\s\S]*?)<\/title>/i)||[])[1]||"").trim().slice(0,150);
+              const published=decodeXml((entry.match(/<published>([\s\S]*?)<\/published>/i)||[])[1]||"").trim();
               if(/^[A-Za-z0-9_-]{11}$/.test(videoId)&&videoTitle)uploads.push({title:videoTitle,published,source:"verified_public"});
             }
             competitorPublicFacts.push({submitted:submitted.slice(0,200),channelTitle:title,videos:uploads});
