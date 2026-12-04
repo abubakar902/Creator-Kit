@@ -8,7 +8,7 @@ export const RUBRICS = Object.freeze({
 export function scoreRubric(ratings, rubric){
  const criteria=RUBRICS[rubric]; if(!criteria) throw new Error("Unknown scoring rubric.");
  let earned=0,possible=0,assessed=0;
- const details=criteria.map(([name,weight],i)=>{const value=Number(ratings?.[i]);if(!Number.isFinite(value)||value<0||value>5)return {name,weight,rating:null,assessed:false};assessed++;possible+=weight;earned+=(value/5)*weight;return {name,weight,rating:value,assessed:true};});
+ const details=criteria.map(([name,weight],i)=>{const raw=ratings?.[i];if(raw===null||raw===undefined||raw===""||typeof raw==="boolean")return {name,weight,rating:null,assessed:false};const value=Number(raw);if(!Number.isFinite(value)||value<0||value>5)return {name,weight,rating:null,assessed:false};assessed++;possible+=weight;earned+=(value/5)*weight;return {name,weight,rating:value,assessed:true};});
  return {score:possible?Math.round(earned/(possible/100)):null,coverage:Math.round(criteria.reduce((n,x)=>n+x[1],0)?possible/criteria.reduce((n,x)=>n+x[1],0)*100:0),assessed,total:criteria.length,details,limitations:"This is a rubric-based content-quality assessment, not a YouTube algorithm score or a prediction of views, CTR, rankings or subscriber growth."};
 }
 export function localChecks(input){
