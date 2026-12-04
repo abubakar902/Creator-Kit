@@ -2975,13 +2975,25 @@ Use the uploaded reference photo as the exact same person, not a lookalike. Pres
           return {score:assessedWeight?Math.round(weighted/assessedWeight*100):null,coverage:Math.round(assessedWeight/100*100),limitations:"Weighted rubric assessment based only on the supplied evidence. Not a YouTube algorithm score or performance prediction.",criteria};
         };
         for (const key of ["readiness","title","description","strategy"]) report.scores[key]=normalizeRubric(key,report.scores?.[key]);
-        report.sections.overviewSource="user_provided";
+        report.sections.overviewSource=provider==="local-rules"?"estimated":"ai_interpretation";
+        report.sections.userProvidedFacts=[
+          "Channel name: "+safeInput.channelName,
+          "Niche: "+safeInput.niche,
+          "Language: "+(safeInput.language||"Not supplied"),
+          "Format: "+(safeInput.format||"Not supplied"),
+          "Audience: "+(safeInput.audience||"Not supplied"),
+          "Subscriber count: "+(safeInput.subscribers===null?"Not supplied":String(safeInput.subscribers)+" (self-reported)"),
+          "Typical views: "+(safeInput.averageViews===null?"Not supplied":String(safeInput.averageViews)+" (self-reported)"),
+          "Recent titles supplied: "+videos.length,
+          "Channel description: "+(description?"Supplied by user":"Not supplied")
+        ];
+        report.sections.userProvidedFactsSource="user_provided";
         report.sections.competitorSource=competitorPublicFacts.length?"ai_interpretation":"user_provided";
         report.sections.competitorPublicUploads=competitorPublicFacts.length?competitorPublicFacts.map(v=>v.channelTitle+" (user-submitted channel): "+(v.videos||[]).map(x=>x.title).join(" | ")) : ["No competitor public RSS data could be verified. Names and handles alone are not enough for a factual comparison."];
         report.sections.competitorPublicUploadsSource="verified_public";
         if(!competitorPublicFacts.length) report.sections.competitors=competitors.length?"Competitor channels were supplied, but no public channel-ID feed could be verified. No competitor performance or content claims are made.":"No competitor channels were supplied.";
         report.sections.thumbnail="Not assessed by AI. Thumbnail image files remain in the browser in this MVP; only local technical measurements are available.";
-        report.sections.thumbnailSource=thumbnailCount?"user_provided":"ai_interpretation";
+        report.sections.thumbnailSource="estimated";
         report.sections.publicUploads=feedAvailable
           ? publicVideos.map(v=>v.title+(v.published?" — "+v.published:""))
           : ["No public RSS entries could be independently verified for this channel."];
