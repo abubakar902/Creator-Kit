@@ -325,13 +325,13 @@ async function accountAction(body, env, user, reply) {
       const xml = await response.text();
       if (xml.length > 512000 || !xml.includes("<feed")) return reply({available:false,source:"public_feed",error:"The public feed response was invalid or too large."},200);
       const decodeXml = value => String(value || "").replace(/&amp;/g,"&").replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/&quot;/g,'"').replace(/&#39;|&apos;/g,"'");
-      const channelTitle = decodeXml((xml.match(/<title>([\\s\\S]*?)<\\/title>/i)||[])[1] || "").replace(/\\s*-\\s*YouTube$/i,"").slice(0,120);
+      const channelTitle = decodeXml((xml.match(/<title>([\s\S]*?)<\/title>/i)||[])[1] || "").replace(/\s*-\s*YouTube$/i,"").slice(0,120);
       const videos = [];
-      const entries = xml.match(/<entry>[\\s\\S]*?<\\/entry>/gi) || [];
+      const entries = xml.match(/<entry>[\s\S]*?<\/entry>/gi) || [];
       for (const entry of entries.slice(0,15)) {
-        const videoId = decodeXml((entry.match(/<yt:videoId>([\\s\\S]*?)<\\/yt:videoId>/i)||[])[1] || "").trim();
-        const title = decodeXml((entry.match(/<title>([\\s\\S]*?)<\\/title>/i)||[])[1] || "").trim().slice(0,150);
-        const published = decodeXml((entry.match(/<published>([\\s\\S]*?)<\\/published>/i)||[])[1] || "").trim();
+        const videoId = decodeXml((entry.match(/<yt:videoId>([\s\S]*?)<\/yt:videoId>/i)||[])[1] || "").trim();
+        const title = decodeXml((entry.match(/<title>([\s\S]*?)<\/title>/i)||[])[1] || "").trim().slice(0,150);
+        const published = decodeXml((entry.match(/<published>([\s\S]*?)<\/published>/i)||[])[1] || "").trim();
         if (/^[A-Za-z0-9_-]{11}$/.test(videoId) && title) videos.push({videoId,title,published,source:"verified_public",url:"https://www.youtube.com/watch?v="+videoId});
       }
       return reply({available:true,source:"youtube_public_rss",channelId,channelTitle,videos});
@@ -2853,14 +2853,14 @@ Use the uploaded reference photo as the exact same person, not a lookalike. Pres
           "Competitors are only the names/URLs the user supplied. Do not discover or invent competitor facts. If no competitor data exists, say comparison is limited.",
           "Do not promise or predict views, CTR, subscribers, rankings, revenue or growth. SEO review is editorial quality only.",
           "Return one valid JSON object, no markdown, with keys scores and sections. scores: readiness,title,description,strategy; each score object has score (0-100 or null), coverage (0-100), limitations. sections: overview (string), overviewSource (user_provided or verified_public), seo (string), thumbnail (string), thumbnailSource (user_provided or ai_interpretation), strategy (array of 3-5 strings), ideas (array of 5 objects or strings), competitors (string), competitorSource (user_provided), plan7 (array of 7 strings), plan30 (array of 4 strings). If data is insufficient use null score and explain."
-        ].join("\\n");
-        const userPrompt = "Audit this channel using only the supplied data. Return the exact JSON schema requested.\\nDATA:\\n" + JSON.stringify(payload).slice(0,12000);
+        ].join("\n");
+        const userPrompt = "Audit this channel using only the supplied data. Return the exact JSON schema requested.\nDATA:\n" + JSON.stringify(payload).slice(0,12000);
         let generatedText = "", provider = "";
         if (env.GEMINI_API_KEY) {
           try {
             const response = await fetchGeminiWithRetry("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",{
               method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":env.GEMINI_API_KEY},
-              body:JSON.stringify({contents:[{role:"user",parts:[{text:systemPrompt+"\\n\\n"+userPrompt}]}],generationConfig:{temperature:0.2,maxOutputTokens:3600,responseMimeType:"application/json"}})
+              body:JSON.stringify({contents:[{role:"user",parts:[{text:systemPrompt+"\n\n"+userPrompt}]}],generationConfig:{temperature:0.2,maxOutputTokens:3600,responseMimeType:"application/json"}})
             });
             const data=await response.json().catch(()=>({}));
             if(!response.ok)throw Object.assign(new Error(String(data.error?.message||"Gemini request failed.").slice(0,300)),{status:response.status});
@@ -2875,7 +2875,7 @@ Use the uploaded reference photo as the exact same person, not a lookalike. Pres
         let report=null;
         if(generatedText.trim()){
           try{
-            const clean=generatedText.trim().replace(/^\`\`\`(?:json)?/i,"").replace(/\`\`\`$/,"").trim();
+            const clean=generatedText.trim().replace(/^\x60\x60\x60(?:json)?/i,"").replace(/\x60\x60\x60$/,"").trim();
             report=JSON.parse(clean);
           }catch(error){return reply({error:"The AI provider returned an invalid report. Please try again.",code:"CHANNEL_DOCTOR_INVALID_REPORT"},502);}
         } else {
