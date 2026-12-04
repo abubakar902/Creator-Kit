@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#100b20">
+<title>AI Channel Doctor | TrivexaAI</title>
+<meta name="description" content="Audit your YouTube channel with evidence-aware AI recommendations, content strategy and practical action plans.">
+<link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+<header class="topbar"><a class="brand" href="../"><span class="brand-mark">T</span><span>Trivexa<span class="brand-accent">AI</span></span></a><a class="back-link" href="../#panelProjects">← Creator Hub</a></header>
+<main class="shell">
+<section id="loading" class="state-card"><div class="spinner"></div><h1>Preparing your workspace</h1><p>Checking your TrivexaAI account access…</p></section>
+<section id="blocked" class="state-card" hidden><div class="large-icon">🔒</div><h1 id="blockedTitle">Advanced Access Required</h1><p id="blockedText">Sign in with an approved TrivexaAI account to use AI Channel Doctor.</p><a class="button secondary" href="../auth/account.html">Open My Account</a></section>
+<div id="app" hidden>
+<section class="hero">
+<div><div class="eyebrow"><span class="pulse"></span> CREATOR INTELLIGENCE WORKSPACE</div><h1>AI Channel <span>Doctor</span></h1><p>Understand your channel, improve your content packaging and build a realistic publishing plan — with clear evidence and honest limitations.</p><div class="hero-pills"><span>✦ Evidence-aware audit</span><span>◈ Transparent scores</span><span>⌁ $0-only architecture</span></div></div>
+<div class="hero-art"><div class="orbit orbit-one"></div><div class="orbit orbit-two"></div><div class="doctor-icon">✚</div><div class="hero-art-label"><strong>Channel health check</strong><small>Facts · Analysis · Action</small></div></div>
+</section>
+<section class="notice"><strong>Before you begin</strong><span>Public facts, information you provide and AI recommendations are labelled separately. Scores assess content quality — they do not predict views, CTR, rankings or subscriber growth.</span></section>
+<section class="workspace-grid">
+<div class="panel form-panel">
+<div class="panel-heading"><div><span class="step-label">AUDIT SETUP</span><h2>Tell us about your channel</h2><p>Use a public channel URL, manual details, or both.</p></div><span class="panel-icon">01</span></div>
+<form id="auditForm">
+<label for="channelUrl">YouTube channel URL <span class="optional">Optional</span></label>
+<input id="channelUrl" name="channelUrl" type="url" maxlength="300" placeholder="https://www.youtube.com/@YourChannel">
+<small class="help">Supported: youtube.com/channel/UC… and youtube.com/@handle. A public feed may not be available for every URL.</small>
+<div class="field-grid">
+<div><label for="channelName">Channel name <span class="required">*</span></label><input id="channelName" name="channelName" maxlength="100" required placeholder="Example Tech"></div>
+<div><label for="niche">Main niche <span class="required">*</span></label><input id="niche" name="niche" maxlength="120" required placeholder="Technology tutorials"></div>
+<div><label for="language">Main language</label><select id="language" name="language"><option>English</option><option>Urdu</option><option>Roman Urdu</option><option>Hindi</option><option>English and Urdu</option><option>Other / mixed</option></select></div>
+<div><label for="format">Content format</label><select id="format" name="format"><option>Mixed Shorts and long-form</option><option>Shorts</option><option>Long-form videos</option><option>Live streams</option><option>Mixed formats</option></select></div>
+</div>
+<label for="description">Channel description</label><textarea id="description" name="description" rows="4" maxlength="5000" placeholder="Paste your public channel description…"></textarea>
+<div class="field-grid">
+<div><label for="audience">Target audience</label><input id="audience" name="audience" maxlength="200" placeholder="Beginners, students…"></div>
+<div><label for="goal">Main channel goal</label><select id="goal" name="goal"><option>Build a consistent content strategy</option><option>Improve titles and descriptions</option><option>Improve thumbnails</option><option>Reach a clearer audience</option><option>Plan the next 30 days</option></select></div>
+<div><label for="subscribers">Subscribers <span class="optional">Self-reported</span></label><input id="subscribers" name="subscribers" type="number" min="0" max="1000000000" placeholder="Optional"></div>
+<div><label for="averageViews">Typical views per video <span class="optional">Self-reported</span></label><input id="averageViews" name="averageViews" type="number" min="0" max="1000000000" placeholder="Optional"></div>
+</div>
+<label for="recentVideos">Recent video titles <span class="optional">Up to 15, one per line</span></label><textarea id="recentVideos" name="recentVideos" rows="5" maxlength="5000" placeholder="How to build your first website&#10;Best free editing tools for beginners&#10;…"></textarea>
+<div class="section-divider"></div>
+<div class="panel-heading compact"><div><span class="step-label">OPTIONAL INPUTS</span><h3>Competitors and thumbnails</h3><p>Only channels and images you choose to provide.</p></div></div>
+<label for="competitors">Competitor channel URLs or names <span class="optional">Up to 3, one per line</span></label><textarea id="competitors" name="competitors" rows="3" maxlength="1200" placeholder="https://www.youtube.com/@CompetitorOne&#10;Competitor Two"></textarea>
+<label for="thumbnailFiles">Thumbnail images <span class="optional">Up to 5 · JPEG, PNG or WebP · 5 MB each</span></label><input id="thumbnailFiles" type="file" accept="image/jpeg,image/png,image/webp" multiple>
+<div id="thumbnailPreview" class="thumbnail-preview" aria-live="polite"></div>
+<label class="check-row"><input id="includePlan" type="checkbox" checked><span>Include 7-day and 30-day action plans</span></label>
+<label class="check-row"><input id="consent" type="checkbox" required><span>I understand that submitted text and selected images may be processed by an available free AI provider. I will not submit private or sensitive information.</span></label>
+<button class="button primary full" id="runAudit" type="submit"><span>Run Channel Audit</span><span>→</span></button>
+<p class="form-foot">Free-tier availability is not guaranteed. If an AI provider is unavailable, the workspace will show a clear fallback or error — it will not switch to a paid service.</p>
+</form>
+</div>
+<div class="side-column">
+<div class="panel side-panel"><span class="step-label">WHAT YOU'LL GET</span><h2>Your audit report</h2><div class="module-list"><div><i>01</i><span><b>Channel overview</b><small>Identity, audience and evidence</small></span></div><div><i>02</i><span><b>Title & description review</b><small>Clarity, relevance and structure</small></span></div><div><i>03</i><span><b>Thumbnail analysis</b><small>Visual review when images are supplied</small></span></div><div><i>04</i><span><b>Content strategy</b><small>Content pillars and opportunities</small></span></div><div><i>05</i><span><b>Video ideas</b><small>Topics, hooks and packaging</small></span></div><div><i>06</i><span><b>Competitor comparison</b><small>Only your selected competitors</small></span></div><div><i>07</i><span><b>Action roadmaps</b><small>7-day and 30-day priorities</small></span></div></div></div>
+<div class="panel privacy-panel"><div class="privacy-icon">⌑</div><h3>Private by design</h3><p>Reports are saved in this browser only. Audit prompts and images are not intentionally stored in TrivexaAI D1. Clearing browser data may remove saved reports.</p><span class="privacy-tag">LOCAL REPORT STORAGE</span></div>
+</div>
+</section>
+<section id="progress" class="panel progress-panel" hidden><div class="progress-top"><div><span class="step-label">AUDIT IN PROGRESS</span><h2 id="progressTitle">Reviewing your channel</h2><p id="progressText">Preparing the evidence and audit sections…</p></div><div class="spinner"></div></div><div class="progress-track"><span id="progressBar"></span></div></section>
+<section id="report" class="report" hidden><div class="report-header"><div><span class="step-label">YOUR CHANNEL REPORT</span><h2 id="reportTitle">Channel audit</h2><p id="reportSubtitle"></p></div><div class="report-actions"><button id="copyReport" class="button secondary">Copy report</button><button id="downloadReport" class="button secondary">Export .txt</button><button id="deleteReport" class="button quiet">Delete</button></div></div><div id="reportContent"></div></section>
+<section class="saved-section"><div class="saved-heading"><div><span class="step-label">YOUR WORKSPACE</span><h2>Saved reports</h2></div><button id="clearReports" class="button quiet">Clear all</button></div><div id="savedReports" class="saved-list"><p class="empty">Your saved reports will appear here.</p></div></section>
+</div>
+</main>
+<footer>TrivexaAI · AI Channel Doctor · Honest insights, practical actions.</footer>
+<script type="module" src="./app.js"></script>
+</body></html>
