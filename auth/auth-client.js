@@ -35,6 +35,7 @@ function getActivityToolId(){
  if(path.includes("/video-studio/"))return "video-studio";
  if(path.includes("/shorts-maker/"))return "shorts-maker";
  if(path.includes("/creator-intelligence/"))return "creator-intelligence";
+ if(path.includes("/channel-doctor/"))return "channel-doctor";
  if(/\/auth\/admin\.html$/.test(path))return "admin-dashboard";
  if(/\/auth\/(?:account|login)\.html$/.test(path))return "account";
  if(/\/auth\/support\.html$/.test(path))return "support";
