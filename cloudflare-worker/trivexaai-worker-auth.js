@@ -959,6 +959,7 @@ const legacyWorker = {
             shorts_analyze: 6,
             shorts_caption: 10,
             creator_intelligence_generate: 8,
+            channel_doctor_audit: 3,
             photo_editor_prompt_writer: 12,
             photo_editor_thumbnail_critic: 5,
             video_studio_ai_assistant: 8,
