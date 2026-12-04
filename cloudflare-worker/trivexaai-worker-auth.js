@@ -314,6 +314,8 @@ async function accountAction(body, env, user, reply) {
     return reply({allowed:true,workspace:"channel-doctor",access:"approved"});
   }
   if (a === "channel_doctor_feed_fetch") {
+    const allowed = user.status === "active" && (user.role === "admin" || user.advanced_access === "approved");
+    if (!allowed) return reply({error:"AI Channel Doctor requires Advanced Access approval.",code:"ADVANCED_ACCESS_REQUIRED",allowed:false},403);
     const channelId = String(body.channelId || "").trim();
     if (!/^UC[a-zA-Z0-9_-]{22}$/.test(channelId)) return reply({error:"A valid public YouTube channel ID is required.",code:"INVALID_CHANNEL_ID"},400);
     try {
