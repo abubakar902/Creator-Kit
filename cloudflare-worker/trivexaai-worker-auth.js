@@ -2995,8 +2995,8 @@ Use the uploaded reference photo as the exact same person, not a lookalike. Pres
         report.sections.thumbnail="Not assessed by AI. Thumbnail image files remain in the browser in this MVP; only local technical measurements are available.";
         report.sections.thumbnailSource="estimated";
         report.sections.publicUploads=feedAvailable
-          ? publicVideos.map(v=>v.title+(v.published?" — "+v.published:""))
-          : ["No public RSS entries could be independently verified for this channel."];
+          ? ["Public feed title for supplied channel ID "+channelId+": "+(channelTitle||"Not provided by feed"),...publicVideos.map(v=>v.title+(v.published?" — "+v.published:""))]
+          : ["No public RSS entries could be independently verified for the supplied channel ID."];
         report.sections.publicUploadsSource="verified_public";
         const allowedScores=["readiness","title","description","strategy"];
         for(const key of allowedScores){
