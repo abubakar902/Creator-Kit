@@ -2871,7 +2871,7 @@ Use the uploaded reference photo as the exact same person, not a lookalike. Pres
           "Thumbnail image bytes are NOT supplied. Do not claim to have visually inspected thumbnails; state that visual analysis is not assessed.",
           "Competitors are only the names/URLs the user supplied. Do not discover or invent competitor facts. If no competitor data exists, say comparison is limited.",
           "Do not promise or predict views, CTR, subscribers, rankings, revenue or growth. SEO review is editorial quality only.",
-          "Return one valid JSON object, no markdown, with keys scores and sections. scores: readiness,title,description,strategy; each score object has score (0-100 or null), coverage (0-100), limitations. sections: overview (string), overviewSource (user_provided or verified_public), seo (string), thumbnail (string), thumbnailSource (user_provided or ai_interpretation), strategy (array of 3-5 strings), ideas (array of 5 objects or strings), competitors (string), competitorSource (user_provided), plan7 (array of 7 strings), plan30 (array of 4 strings). If data is insufficient use null score and explain."
+          "Return one valid JSON object, no markdown, with keys scores and sections. For each score return criteria:[{name,rating,reason}], where rating is 0-5 or null. Use these exact weighted criteria: readiness = Channel positioning clarity 25, Audience definition 20, Description and metadata 20, Content pillar consistency 20, Publishing plan clarity 15; title = Topic relevance 30, Clarity 25, Specificity 20, Accuracy 15, Readability 10; description = Opening clarity 25, Topic relevance 25, Useful information 20, Natural keyword usage 15, Readability and structure 15; strategy = Niche consistency 25, Audience relevance 25, Content pillars 20, Originality and differentiation 15, Sustainable planning 15. The Worker computes the weighted score; do not supply your own score. Use null ratings when evidence is missing. sections: overview (string), seo (string), thumbnail (string), strategy (array of 3-5 strings), ideas (array of 5 objects or strings), competitors (string), plan7 (array of 7 strings), plan30 (array of 4 strings). Do not provide source labels; the Worker assigns those from trusted sources. If data is insufficient say so."
         ].join("\n");
         const userPrompt = "Audit this channel using only the supplied data. Return the exact JSON schema requested.\nDATA:\n" + JSON.stringify(payload).slice(0,12000);
         let generatedText = "", provider = "";
@@ -2921,6 +2921,39 @@ Use the uploaded reference photo as the exact same person, not a lookalike. Pres
           }};
           provider="local-rules";
         }
+        const rubricDefinitions = {
+          readiness:[["Channel positioning clarity",25],["Audience definition",20],["Description and metadata",20],["Content pillar consistency",20],["Publishing plan clarity",15]],
+          title:[["Topic relevance",30],["Clarity",25],["Specificity",20],["Accuracy",15],["Readability",10]],
+          description:[["Opening clarity",25],["Topic relevance",25],["Useful information",20],["Natural keyword usage",15],["Readability and structure",15]],
+          strategy:[["Niche consistency",25],["Audience relevance",25],["Content pillars",20],["Originality and differentiation",15],["Sustainable planning",15]]
+        };
+        const makeLocalCriteria = (key,ratings) => ({criteria:rubricDefinitions[key].map(([name,weight],i)=>({name,rating:ratings[i]??null,reason:"Rule-based fallback from the information supplied; no semantic AI score was available."}))});
+        if (provider === "local-rules") {
+          report.scores.readiness = makeLocalCriteria("readiness",[safeInput.channelName&&safeInput.niche?4:null,safeInput.audience?3:null,description?3:null,(videos.length||publicVideos.length)?3:null,input.includePlan?3:null]);
+          report.scores.title = makeLocalCriteria("title",videos.length?[3,3,3,4,3]:[null,null,null,null,null]);
+          report.scores.description = makeLocalCriteria("description",description?[3,3,3,3,3]:[null,null,null,null,null]);
+          report.scores.strategy = makeLocalCriteria("strategy",[safeInput.niche?3:null,safeInput.audience?3:null,(videos.length||publicVideos.length)?3:null,null,input.includePlan?3:null]);
+        }
+        const normalizeRubric = (key,source) => {
+          const definitions=rubricDefinitions[key],raw=Array.isArray(source?.criteria)?source.criteria:[];
+          let assessedWeight=0,weighted=0;
+          const criteria=definitions.map(([name,weight])=>{
+            const item=raw.find(x=>x&&String(x.name||"").trim().toLowerCase()===name.toLowerCase());
+            const rating=item&&item.rating!==null&&item.rating!==undefined&&Number.isFinite(Number(item.rating))&&Number(item.rating)>=0&&Number(item.rating)<=5?Number(item.rating):null;
+            if(rating!==null){assessedWeight+=weight;weighted+=(rating/5)*weight;}
+            return {name,weight,rating,reason:String(item?.reason||"Insufficient evidence for a criterion-level explanation.").slice(0,240)};
+          });
+          return {score:assessedWeight?Math.round(weighted/assessedWeight*100):null,coverage:Math.round(assessedWeight/100*100),limitations:"Weighted rubric assessment based only on the supplied evidence. Not a YouTube algorithm score or performance prediction.",criteria};
+        };
+        for (const key of ["readiness","title","description","strategy"]) report.scores[key]=normalizeRubric(key,report.scores?.[key]);
+        report.sections.overviewSource="user_provided";
+        report.sections.competitorSource="user_provided";
+        report.sections.thumbnail="Not assessed by AI. Thumbnail image files remain in the browser in this MVP; only local technical measurements are available.";
+        report.sections.thumbnailSource=thumbnailCount?"user_provided":"ai_interpretation";
+        report.sections.publicUploads=feedAvailable
+          ? publicVideos.map(v=>v.title+(v.published?" — "+v.published:""))
+          : ["No public RSS entries could be independently verified for this channel."];
+        report.sections.publicUploadsSource="verified_public";
         const allowedScores=["readiness","title","description","strategy"];
         for(const key of allowedScores){
           const score=report?.scores?.[key];
