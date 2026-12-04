@@ -2921,6 +2921,8 @@ Use the uploaded reference photo as the exact same person, not a lookalike. Pres
           }};
           provider="local-rules";
         }
+        if (!report || typeof report !== "object" || !report.sections || typeof report.sections !== "object") return reply({error:"The audit report is incomplete.",code:"CHANNEL_DOCTOR_INVALID_REPORT"},502);
+        if (!report.scores || typeof report.scores !== "object") report.scores = {};
         const rubricDefinitions = {
           readiness:[["Channel positioning clarity",25],["Audience definition",20],["Description and metadata",20],["Content pillar consistency",20],["Publishing plan clarity",15]],
           title:[["Topic relevance",30],["Clarity",25],["Specificity",20],["Accuracy",15],["Readability",10]],
