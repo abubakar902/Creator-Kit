@@ -2932,9 +2932,9 @@ Use the uploaded reference photo as the exact same person, not a lookalike. Pres
         const makeLocalCriteria = (key,ratings) => ({criteria:rubricDefinitions[key].map(([name,weight],i)=>({name,rating:ratings[i]??null,reason:"Rule-based fallback from the information supplied; no semantic AI score was available."}))});
         if (provider === "local-rules") {
           report.scores.readiness = makeLocalCriteria("readiness",[safeInput.channelName&&safeInput.niche?4:null,safeInput.audience?3:null,description?3:null,(videos.length||publicVideos.length)?3:null,input.includePlan?3:null]);
-          report.scores.title = makeLocalCriteria("title",videos.length?[3,3,3,4,3]:[null,null,null,null,null]);
-          report.scores.description = makeLocalCriteria("description",description?[3,3,3,3,3]:[null,null,null,null,null]);
-          report.scores.strategy = makeLocalCriteria("strategy",[safeInput.niche?3:null,safeInput.audience?3:null,(videos.length||publicVideos.length)?3:null,null,input.includePlan?3:null]);
+          report.scores.title = makeLocalCriteria("title",[null,null,null,null,null]);
+          report.scores.description = makeLocalCriteria("description",[null,null,null,null,null]);
+          report.scores.strategy = makeLocalCriteria("strategy",[null,null,null,null,null]);
         }
         const normalizeRubric = (key,source) => {
           const definitions=rubricDefinitions[key],raw=Array.isArray(source?.criteria)?source.criteria:[];
