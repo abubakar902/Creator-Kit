@@ -733,7 +733,7 @@
       if (toolWorkspaceView.hidden) return;
 
       if (event.key === "Tab") {
-        const nestedEditor = toolWorkspaceView.querySelector(".thumbnail-editor-overlay");
+        const nestedEditor = document.querySelector(".thumbnail-editor-overlay");
         const focusScope = nestedEditor || toolWorkspaceView;
         const focusable = Array.from(focusScope.querySelectorAll(
           'a[href],button:not(:disabled),input:not(:disabled):not([type="hidden"]),select:not(:disabled),textarea:not(:disabled),[tabindex]:not([tabindex="-1"])'
@@ -756,7 +756,7 @@
       }
 
       if (event.key === "Escape" && !event.defaultPrevented) {
-        if (toolWorkspaceView.querySelector(".thumbnail-editor-overlay")) return;
+        if (document.querySelector(".thumbnail-editor-overlay")) return;
         event.preventDefault();
         requestToolWorkspaceBack();
       }
@@ -4451,7 +4451,8 @@
           overlay.innerHTML = '<div class="thumbnail-editor-overlay-topbar"><button type="button" class="secondary" data-close-thumbnail-editor>← Back to Thumbnail</button><strong>TRIVEXAAI THUMBNAIL STUDIO</strong><span class="thumbnail-editor-note">Your original result stays safe</span></div>';
           if (editorWorkspace) editorWorkspace.inert = true;
           // Keep the editor inside its dedicated tool workspace; its fixed positioning still fills the viewport.
-          toolWorkspaceView.appendChild(overlay);
+          // Mount outside the scrolling tool workspace so fixed positioning covers the real browser viewport.
+          document.body.appendChild(overlay);
           document.body.style.overflow = "hidden";
 
           const closeEditor = (restoreFocus = true) => {
