@@ -632,6 +632,7 @@
 
     let activeToolViewName = null;
     let activeToolViewTrigger = null;
+    let activeThumbnailEditorClose = null;
     let toolWorkspaceHistoryActive = false;
     let toolWorkspacePreviousBodyOverflow = "";
     let toolWorkspacePreviousHtmlOverflow = "";
@@ -657,6 +658,7 @@
 
     function openToolWorkspaceView(toolName, trigger, workspace, pushHistory = true) {
       if (!workspace) return;
+      if (activeThumbnailEditorClose) activeThumbnailEditorClose(false);
       if (toolWorkspaceView.hidden) lockCreatorHubBehindToolView();
       hideAllToolWorkspaces();
       workspace.style.display = "block";
@@ -687,6 +689,7 @@
 
     function closeToolWorkspaceView() {
       if (toolWorkspaceView.hidden) return;
+      if (activeThumbnailEditorClose) activeThumbnailEditorClose(false);
       toolWorkspaceView.hidden = true;
       hideAllToolWorkspaces();
       document.querySelectorAll(".tool[data-tool], .website-guide-nav-trigger[data-tool]").forEach(item => item.classList.remove("active"));
@@ -730,8 +733,8 @@
       if (toolWorkspaceView.hidden) return;
 
       if (event.key === "Tab") {
-        const nestedEditor = toolWorkspaceView.querySelector(".thumbnail-editor-overlay");
-        const focusScope = nestedEditor || toolWorkspaceView;
+        const thumbnailEditorOverlay = document.querySelector(".thumbnail-editor-overlay");
+        const focusScope = thumbnailEditorOverlay || toolWorkspaceView;
         const focusable = Array.from(focusScope.querySelectorAll(
           'a[href],button:not(:disabled),input:not(:disabled):not([type="hidden"]),select:not(:disabled),textarea:not(:disabled),[tabindex]:not([tabindex="-1"])'
         )).filter(element => !element.closest("[hidden], [inert]") && element.getClientRects().length > 0);
@@ -742,10 +745,10 @@
         }
         const first = focusable[0];
         const last = focusable[focusable.length - 1];
-        if (event.shiftKey && (document.activeElement === first || !toolWorkspaceView.contains(document.activeElement))) {
+        if (event.shiftKey && (document.activeElement === first || !focusScope.contains(document.activeElement))) {
           event.preventDefault();
           last.focus();
-        } else if (!event.shiftKey && (document.activeElement === last || !toolWorkspaceView.contains(document.activeElement))) {
+        } else if (!event.shiftKey && (document.activeElement === last || !focusScope.contains(document.activeElement))) {
           event.preventDefault();
           first.focus();
         }
@@ -753,7 +756,7 @@
       }
 
       if (event.key === "Escape" && !event.defaultPrevented) {
-        if (toolWorkspaceView.querySelector(".thumbnail-editor-overlay")) return;
+        if (document.querySelector(".thumbnail-editor-overlay")) return;
         event.preventDefault();
         requestToolWorkspaceBack();
       }
@@ -4445,24 +4448,30 @@
           const previousBodyOverflow = document.body.style.overflow;
           const editorWorkspace = editButton.closest(".workspace");
           const previousEditorWorkspaceInert = editorWorkspace ? editorWorkspace.inert : false;
+          const previousToolWorkspaceInert = toolWorkspaceView.inert;
           overlay.innerHTML = '<div class="thumbnail-editor-overlay-topbar"><button type="button" class="secondary" data-close-thumbnail-editor>← Back to Thumbnail</button><strong>TRIVEXAAI THUMBNAIL STUDIO</strong><span class="thumbnail-editor-note">Your original result stays safe</span></div>';
           if (editorWorkspace) editorWorkspace.inert = true;
-          toolWorkspaceView.appendChild(overlay);
+          toolWorkspaceView.inert = true;
+          // Mount at the document root so workspace scrolling/overflow can never crop the editor.
+          document.body.appendChild(overlay);
           document.body.style.overflow = "hidden";
 
-          const closeEditor = () => {
+          const closeEditor = (restoreFocus = true) => {
             overlay.remove();
             if (editorWorkspace) editorWorkspace.inert = previousEditorWorkspaceInert;
+            toolWorkspaceView.inert = previousToolWorkspaceInert;
             document.body.style.overflow = previousBodyOverflow;
             document.removeEventListener("keydown", handleEditorEscape);
-            editButton.focus();
+            activeThumbnailEditorClose = null;
+            if (restoreFocus && editButton.isConnected) editButton.focus();
           };
           const handleEditorEscape = event => {
             if (event.key === "Escape") closeEditor();
           };
-          overlay.querySelector("[data-close-thumbnail-editor]").addEventListener("click", closeEditor);
+          overlay.querySelector("[data-close-thumbnail-editor]").addEventListener("click", () => closeEditor());
           overlay.querySelector("[data-close-thumbnail-editor]").focus();
           document.addEventListener("keydown", handleEditorEscape);
+          activeThumbnailEditorClose = closeEditor;
 
           const hasCharacterToMove = !!characterReferenceFile || characterType !== "no character";
           const editor = createThumbnailLayerEditor(generatedImageUrl, headline, accent, position, { hasCharacter: hasCharacterToMove, sceneBrief: instruction, visualStyle: style, characterType: characterType });
