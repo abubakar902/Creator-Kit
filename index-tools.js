@@ -733,8 +733,8 @@
       if (toolWorkspaceView.hidden) return;
 
       if (event.key === "Tab") {
-        const thumbnailEditorOverlay = document.querySelector(".thumbnail-editor-overlay");
-        const focusScope = thumbnailEditorOverlay || toolWorkspaceView;
+        const nestedEditor = toolWorkspaceView.querySelector(".thumbnail-editor-overlay");
+        const focusScope = nestedEditor || toolWorkspaceView;
         const focusable = Array.from(focusScope.querySelectorAll(
           'a[href],button:not(:disabled),input:not(:disabled):not([type="hidden"]),select:not(:disabled),textarea:not(:disabled),[tabindex]:not([tabindex="-1"])'
         )).filter(element => !element.closest("[hidden], [inert]") && element.getClientRects().length > 0);
@@ -756,7 +756,7 @@
       }
 
       if (event.key === "Escape" && !event.defaultPrevented) {
-        if (document.querySelector(".thumbnail-editor-overlay")) return;
+        if (toolWorkspaceView.querySelector(".thumbnail-editor-overlay")) return;
         event.preventDefault();
         requestToolWorkspaceBack();
       }
@@ -4448,18 +4448,15 @@
           const previousBodyOverflow = document.body.style.overflow;
           const editorWorkspace = editButton.closest(".workspace");
           const previousEditorWorkspaceInert = editorWorkspace ? editorWorkspace.inert : false;
-          const previousToolWorkspaceInert = toolWorkspaceView.inert;
           overlay.innerHTML = '<div class="thumbnail-editor-overlay-topbar"><button type="button" class="secondary" data-close-thumbnail-editor>← Back to Thumbnail</button><strong>TRIVEXAAI THUMBNAIL STUDIO</strong><span class="thumbnail-editor-note">Your original result stays safe</span></div>';
           if (editorWorkspace) editorWorkspace.inert = true;
-          toolWorkspaceView.inert = true;
-          // Mount at the document root so workspace scrolling/overflow can never crop the editor.
-          document.body.appendChild(overlay);
+          // Keep the editor inside its dedicated tool workspace; its fixed positioning still fills the viewport.
+          toolWorkspaceView.appendChild(overlay);
           document.body.style.overflow = "hidden";
 
           const closeEditor = (restoreFocus = true) => {
             overlay.remove();
             if (editorWorkspace) editorWorkspace.inert = previousEditorWorkspaceInert;
-            toolWorkspaceView.inert = previousToolWorkspaceInert;
             document.body.style.overflow = previousBodyOverflow;
             document.removeEventListener("keydown", handleEditorEscape);
             activeThumbnailEditorClose = null;
