@@ -3346,6 +3346,10 @@
     #panelHub .hub-tool-shortcut:hover{transform:none}
   }
 </style>
+<style id="qa-summarize-button-visibility-fix">
+  /* The shared result toolbar must not override the hidden state on other tools. */
+  #qaModeToggleButton[hidden] { display: none !important; }
+</style>
 </head>
 <body>
 
