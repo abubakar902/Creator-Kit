@@ -4308,15 +4308,17 @@
         : "";
       const thumbnailPrompt = "Premium 16:9 YouTube thumbnail. Scene/action: " +
         sceneAndAiPose + ". " +
-        (characterType === "no character"
-          ? (characterReferenceFile ? "Use the uploaded person as the only person; add no extra character. " : "No people or characters. ")
-          : "Add one " + aiCharacterDescription + " as a distinct second character; follow the scene action and do not merge the two people. ") +
+        (characterReferenceFile
+          ? "Use the uploaded person as the only person in the image. Do not add, invent or duplicate any other person or character. "
+          : characterType === "no character"
+            ? "No people or characters. "
+            : "Use " + aiCharacterDescription + " styling only for a person or character explicitly described in the scene instructions. Do not invent or add an extra person, a second character, or any subject that the scene does not request. ") +
         "Style: " + style + ". " +
-        (position === "left" ? "Keep left 42% clear for headline; subjects right. " :
-          position === "right" ? "Keep right 42% clear for headline; subjects left. " :
-          position === "top" ? "Keep top 30% clear; subjects below. " :
-          "Keep bottom 30% clear; subjects above. ") +
-        (characterReferenceFile ? faceIdentityInstruction + "Uploaded-person pose only: " + (poseInstruction || "natural pose fitting the scene") + ". Keep this person separate from the AI character. " : "") +
+        (position === "left" ? "Keep left 42% clear for headline; requested subject on the right. " :
+          position === "right" ? "Keep right 42% clear for headline; requested subject on the left. " :
+          position === "top" ? "Keep top 30% clear; requested subject below. " :
+          "Keep bottom 30% clear; requested subject above. ") +
+        (characterReferenceFile ? faceIdentityInstruction + "Uploaded-person pose only: " + (poseInstruction || "natural pose fitting the scene") + ". Keep the uploaded person as the only person; do not add an AI character. " : "") +
         "Sharp detail, vivid lighting. No text, logos, borders or collage.";
 
       if (thumbnailPrompt.length > 1400) {
