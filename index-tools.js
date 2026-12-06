@@ -2507,6 +2507,7 @@
       mobilePreviewPanel.className = "thumbnail-mobile-preview-panel";
       mobilePreviewPanel.hidden = true;
       mobilePreviewPanel.innerHTML = [
+        '<div class="thumbnail-mobile-preview-header"><div><strong>Mobile Preview</strong><small>See how your thumbnail looks in a phone feed</small></div><button type="button" class="secondary" data-close-mobile-preview aria-label="Close mobile preview">✕ Close</button></div>',
         '<div class="thumbnail-mobile-preview-device">',
           '<div class="thumbnail-mobile-preview-appbar"><span class="thumbnail-mobile-preview-appicon">▶</span><strong>Mobile feed preview</strong><span class="thumbnail-mobile-preview-live">LIVE</span></div>',
           '<div class="thumbnail-mobile-preview-channel"><span class="thumbnail-mobile-preview-avatar">T</span><span><strong>Your channel</strong><small>Suggested video</small></span><span class="thumbnail-mobile-preview-menu">•••</span></div>',
@@ -2518,13 +2519,15 @@
       ].join("");
       canvasArea.append(mobilePreviewPanel);
       const mobilePreviewViewport = mobilePreviewPanel.querySelector("[data-mobile-preview-viewport]");
-      mobilePreviewButton.addEventListener("click", () => {
-        const open = mobilePreviewPanel.hidden;
+      const setMobilePreviewOpen = open => {
         mobilePreviewPanel.hidden = !open;
         mobilePreviewButton.setAttribute("aria-expanded", String(open));
         mobilePreviewButton.textContent = open ? "✕ Close Mobile Preview" : "📱 Mobile Preview";
         if (open) updateMobilePreview();
-      });
+        else mobilePreviewButton.focus({ preventScroll:true });
+      };
+      mobilePreviewButton.addEventListener("click", () => setMobilePreviewOpen(mobilePreviewPanel.hidden));
+      mobilePreviewPanel.querySelector("[data-close-mobile-preview]").addEventListener("click", () => setMobilePreviewOpen(false));
 
       const inspectorRail = document.createElement("aside");
       inspectorRail.className = "thumbnail-studio-inspector";
@@ -3374,8 +3377,10 @@
           row.className = "thumbnail-layer-row"; row.draggable = true;
           const chip = document.createElement("button"); chip.type = "button";
           chip.className = "secondary thumbnail-layer-chip" + (layer.id === selectedId ? " active" : "");
-          chip.textContent = (layer.type === "image" ? "🖼️ " : layer.type === "shape" ? "⬡ " : "T ") + (layer.name || (layer.type === "image" ? "Image " + (index + 1) : layer.type === "shape" ? layer.shape + " shape" : (layer.text || "Text").slice(0, 20)));
-          chip.title = "Select layer";
+          const layerLabel = layer.name || (layer.type === "image" ? "Image " + (index + 1) : layer.type === "shape" ? layer.shape + " shape" : (layer.text || "Text").slice(0, 20));
+          chip.textContent = (layer.type === "image" ? "🖼️ " : layer.type === "shape" ? "⬡ " : "T ") + layerLabel;
+          chip.title = layerLabel;
+          chip.setAttribute("aria-label", "Select layer: " + layerLabel);
           chip.addEventListener("click", () => { selectedId = layer.id; renderLayers(); syncControls(); });
           const miniButton = (label, title, action) => { const b=document.createElement("button"); b.type="button"; b.className="secondary thumbnail-layer-mini"; b.textContent=label; b.title=title; b.setAttribute("aria-label",title); b.addEventListener("click", action); return b; };
           row.append(chip,
