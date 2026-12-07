@@ -2824,7 +2824,7 @@
 .pt-accordion{display:block;padding:0;overflow:hidden}.pt-accordion-summary{list-style:none;display:flex;align-items:center;gap:11px;min-height:54px;padding:13px 15px;cursor:pointer;color:var(--text);font-size:13px;font-weight:850;user-select:none}.pt-accordion-summary::-webkit-details-marker{display:none}.pt-accordion-summary:hover{background:rgba(155,108,255,.09)}.pt-accordion-icon{width:30px;height:30px;display:grid;place-items:center;flex:0 0 30px;border-radius:9px;background:rgba(155,108,255,.16);font-size:15px}.pt-accordion-summary>span:nth-child(2){flex:1}.pt-accordion-chevron{color:#c4b5fd;font-size:19px;transition:transform .2s ease}.pt-accordion[open]>.pt-accordion-summary{border-bottom:1px solid var(--border);background:rgba(155,108,255,.07)}.pt-accordion[open]>.pt-accordion-summary .pt-accordion-chevron{transform:rotate(180deg)}.pt-accordion-body{display:grid;gap:10px;padding:14px}.pt-accordion-body>.pt-panel{margin:0}.pt-accordion:focus-within{border-color:#8b5cf6}
 </style>
   <script type="module" src="auth/auth-client.js"></script>
-  <script src="./index-tools.js?v=20261206-thumbnail-editor-controls-polish-4" defer></script>
+  <script src="./index-tools.js?v=20261207-thumbnail-preview-layer-nochar-fix-1" defer></script>
 
   <style id="video-studio-home-card-styles">
     /* MAIN PROJECT DIRECTORY */
@@ -5009,6 +5009,87 @@
       .thumbnail-mobile-preview-device { padding:9px; }
     }
 
+
+    /* THUMBNAIL EDITOR — MOBILE PREVIEW MODAL AND FULL-WIDTH LAYER ROWS */
+    .thumbnail-editor-layers .thumbnail-layer-row {
+      grid-template-columns:repeat(3,minmax(0,1fr)) !important;
+      justify-content:stretch !important;
+      align-content:start;
+      gap:6px !important;
+    }
+    .thumbnail-editor-layers .thumbnail-layer-mini {
+      width:100% !important;
+      min-width:0 !important;
+      justify-self:stretch !important;
+    }
+    .thumbnail-mobile-preview-panel {
+      position:fixed !important;
+      inset:0 !important;
+      z-index:1000002 !important;
+      display:grid !important;
+      place-items:center !important;
+      width:100vw !important;
+      height:100dvh !important;
+      max-width:none !important;
+      max-height:none !important;
+      margin:0 !important;
+      padding:12px !important;
+      box-sizing:border-box !important;
+      overflow:auto !important;
+      border:0 !important;
+      border-radius:0 !important;
+      background:rgba(5,3,13,.84) !important;
+      transform:none !important;
+      box-shadow:none !important;
+      overscroll-behavior:contain;
+    }
+    .thumbnail-mobile-preview-panel[hidden] { display:none !important; }
+    .thumbnail-mobile-preview-card {
+      display:block;
+      width:min(520px,100%);
+      max-height:calc(100dvh - 24px);
+      box-sizing:border-box;
+      overflow-x:hidden;
+      overflow-y:auto;
+      overscroll-behavior:contain;
+      padding:14px;
+      border:1px solid var(--border-strong);
+      border-radius:18px;
+      background:rgba(8,4,18,.99);
+      box-shadow:0 18px 48px rgba(0,0,0,.62);
+    }
+    .thumbnail-mobile-preview-viewport {
+      width:100%;
+      aspect-ratio:16/9;
+      overflow:hidden;
+      background:#090611;
+      border-radius:8px;
+    }
+    .thumbnail-mobile-preview-stage {
+      width:850px;
+      height:478.125px;
+      min-width:850px;
+      max-width:none;
+      aspect-ratio:16/9;
+      transform-origin:top left;
+    }
+    @media(max-width:680px) {
+      .thumbnail-mobile-preview-panel {
+        padding:max(8px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left)) !important;
+      }
+      .thumbnail-mobile-preview-card {
+        width:100%;
+        max-height:100%;
+        padding:10px;
+        border-radius:14px;
+      }
+      .thumbnail-mobile-preview-header { gap:8px; margin-bottom:8px; }
+      .thumbnail-mobile-preview-header button { min-height:34px; padding:5px 8px; font-size:10px; }
+      .thumbnail-mobile-preview-device { width:100%; max-width:370px; padding:8px; box-sizing:border-box; }
+      .thumbnail-mobile-preview-appbar { gap:6px; font-size:10px; }
+      .thumbnail-mobile-preview-viewport { width:100%; aspect-ratio:16/9; }
+      .thumbnail-mobile-preview-caption strong { font-size:11px; line-height:1.4; }
+    }
 </style>
 
     <!-- AI CREATOR ASSISTANT WORKSPACE -->
