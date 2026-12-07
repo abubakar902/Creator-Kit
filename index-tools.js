@@ -2507,15 +2507,17 @@
       mobilePreviewPanel.className = "thumbnail-mobile-preview-panel";
       mobilePreviewPanel.hidden = true;
       mobilePreviewPanel.innerHTML = [
-        '<div class="thumbnail-mobile-preview-header"><div><strong>Mobile Preview</strong><small>See how your thumbnail looks in a phone feed</small></div><button type="button" class="secondary" data-close-mobile-preview aria-label="Close mobile preview">✕ Close</button></div>',
-        '<div class="thumbnail-mobile-preview-device">',
-          '<div class="thumbnail-mobile-preview-appbar"><span class="thumbnail-mobile-preview-appicon">▶</span><strong>Mobile feed preview</strong><span class="thumbnail-mobile-preview-live">LIVE</span></div>',
-          '<div class="thumbnail-mobile-preview-channel"><span class="thumbnail-mobile-preview-avatar">T</span><span><strong>Your channel</strong><small>Suggested video</small></span><span class="thumbnail-mobile-preview-menu">•••</span></div>',
-          '<div class="thumbnail-mobile-preview-viewport" data-mobile-preview-viewport></div>',
-          '<div class="thumbnail-mobile-preview-caption"><strong>Your video title appears here — see how the thumbnail stands out in a mobile feed.</strong><small>Your channel · 12K views · 2 hours ago</small></div>',
-          '<div class="thumbnail-mobile-preview-actions"><span>♡ Like</span><span>↗ Share</span><span>＋ Save</span></div>',
-        '</div>',
-        '<p class="thumbnail-editor-note">Preview uses your current canvas layers. This is a visual size check, not an exact copy of any video platform interface.</p>'
+        '<div class="thumbnail-mobile-preview-card">',
+          '<div class="thumbnail-mobile-preview-header"><div><strong>Mobile Preview</strong><small>See how your thumbnail looks in a phone feed</small></div><button type="button" class="secondary" data-close-mobile-preview aria-label="Close mobile preview">✕ Close</button></div>',
+          '<div class="thumbnail-mobile-preview-device">',
+            '<div class="thumbnail-mobile-preview-appbar"><span class="thumbnail-mobile-preview-appicon">▶</span><strong>Mobile feed preview</strong><span class="thumbnail-mobile-preview-live">LIVE</span></div>',
+            '<div class="thumbnail-mobile-preview-channel"><span class="thumbnail-mobile-preview-avatar">T</span><span><strong>Your channel</strong><small>Suggested video</small></span><span class="thumbnail-mobile-preview-menu">•••</span></div>',
+            '<div class="thumbnail-mobile-preview-viewport" data-mobile-preview-viewport></div>',
+            '<div class="thumbnail-mobile-preview-caption"><strong>Your video title appears here — see how the thumbnail stands out in a mobile feed.</strong><small>Your channel · 12K views · 2 hours ago</small></div>',
+            '<div class="thumbnail-mobile-preview-actions"><span>♡ Like</span><span>↗ Share</span><span>＋ Save</span></div>',
+          '</div>',
+          '<p class="thumbnail-editor-note">Preview uses your current canvas layers. This is a visual size check, not an exact copy of any video platform interface.</p>',
+        '</div>'
       ].join("");
       canvasArea.append(mobilePreviewPanel);
       const mobilePreviewViewport = mobilePreviewPanel.querySelector("[data-mobile-preview-viewport]");
@@ -2989,12 +2991,12 @@
 
       function updateMobilePreview() {
         if (mobilePreviewPanel.hidden) return;
-        const previewWidth = mobilePreviewViewport.clientWidth || 300;
+        const previewWidth = Math.max(160, Math.floor(mobilePreviewViewport.getBoundingClientRect().width || mobilePreviewViewport.clientWidth || 300));
         const scale = previewWidth / 850;
         const previewStage = document.createElement("div");
         previewStage.className = "thumbnail-editor-stage thumbnail-mobile-preview-stage";
-        previewStage.style.cssText = "position:relative;display:block;width:850px;height:478.125px;max-width:none;aspect-ratio:16/9;margin:0;border:0;border-radius:0;overflow:hidden;transform-origin:top left;transform:scale(" + scale + ");";
-        Array.from(stage.children).forEach(child => {
+        previewStage.style.cssText = "position:relative;display:block;width:850px;height:478.125px;max-width:none;min-width:850px;aspect-ratio:16/9;margin:0;border:0;border-radius:0;overflow:hidden;transform-origin:top left;transform:scale(" + scale + ");";
+        Array.from(stageElement.children).forEach(child => {
           if (child === safeGuides || child.classList.contains("thumbnail-mask-cursor")) return;
           const copy = child.cloneNode(true);
           if (copy.classList.contains("thumbnail-editor-layer")) {
@@ -3004,7 +3006,7 @@
           previewStage.append(copy);
         });
         mobilePreviewViewport.replaceChildren(previewStage);
-        const sourceCanvases = stage.querySelectorAll("canvas");
+        const sourceCanvases = stageElement.querySelectorAll("canvas");
         const previewCanvases = previewStage.querySelectorAll("canvas");
         sourceCanvases.forEach((source, index) => {
           const target = previewCanvases[index];
@@ -3017,8 +3019,37 @@
           }
         });
       }
-      stage.addEventListener("pointerup", updateMobilePreview);
-      stage.addEventListener("pointercancel", updateMobilePreview);
+
+      let mobilePreviewUpdateFrame = 0;
+      const scheduleMobilePreviewUpdate = () => {
+        if (mobilePreviewPanel.hidden || mobilePreviewUpdateFrame) return;
+        mobilePreviewUpdateFrame = requestAnimationFrame(() => {
+          mobilePreviewUpdateFrame = 0;
+          updateMobilePreview();
+        });
+      };
+      stageElement.addEventListener("pointerup", scheduleMobilePreviewUpdate);
+      stageElement.addEventListener("pointercancel", scheduleMobilePreviewUpdate);
+      shell.addEventListener("input", scheduleMobilePreviewUpdate, true);
+      shell.addEventListener("change", scheduleMobilePreviewUpdate, true);
+      window.addEventListener("resize", scheduleMobilePreviewUpdate);
+      const mobilePreviewObserver = new MutationObserver(scheduleMobilePreviewUpdate);
+      mobilePreviewObserver.observe(stageElement, { attributes:true, childList:true, characterData:true, subtree:true });
+
+      const handleMobilePreviewEscape = event => {
+        if (event.key !== "Escape" || mobilePreviewPanel.hidden) return;
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        setMobilePreviewOpen(false);
+      };
+      document.addEventListener("keydown", handleMobilePreviewEscape);
+      shell._cleanupThumbnailPreview = () => {
+        mobilePreviewObserver.disconnect();
+        window.removeEventListener("resize", scheduleMobilePreviewUpdate);
+        document.removeEventListener("keydown", handleMobilePreviewEscape);
+        if (mobilePreviewUpdateFrame) cancelAnimationFrame(mobilePreviewUpdateFrame);
+        mobilePreviewUpdateFrame = 0;
+      };
 
       let activeBackgroundUrl = backgroundUrl;
       const backgroundAssetCache = new Map([["generated", backgroundUrl]]);
@@ -4304,6 +4335,8 @@
               : characterType === "3D game character"
                 ? "Detailed 3D video-game character with realistic materials. "
                 : "";
+      const noCharacterMode = characterType === "no character" && !characterReferenceFile;
+      const noCharacterDirective = "STRICT NO-CHARACTER RULE: show no people, humans, faces, heads, bodies, avatars, players, characters, silhouettes or human-like figures. Show only the non-human environment, objects, scenery and effects described. If the scene mentions a person or role such as a gamer, player, builder or hero, show only the related objects and environment and omit that person completely. This rule overrides any person-related wording in the scene.";
       const characterPlacement = characterType === "no character" ? "No people. " :
         position === "left" ? "Character on RIGHT, fully visible. " :
         position === "right" ? "Character on LEFT, fully visible. " :
@@ -4314,19 +4347,21 @@
       const faceIdentityInstruction = characterReferenceFile
         ? "Uploaded person: preserve the exact same individual, not a lookalike. Face identity is the highest priority. Keep the same facial geometry and features: head shape, eyes and spacing, eyebrows, nose, lips, cheeks, jaw, hairline, hairstyle and skin tone. Do not beautify, smooth, reshape, stylize, age, de-age, swap or invent a new face. Change only the requested pose, body position, clothing and scene. If anything conflicts, preserve the reference face first. "
         : "";
-      const thumbnailPrompt = "Premium 16:9 YouTube thumbnail. Scene/action: " +
+      const thumbnailPrompt = "Premium 16:9 YouTube thumbnail. " +
+        (noCharacterMode ? "Non-human scene and environment only: " : "Scene/action: ") +
         sceneAndAiPose + ". " +
         (characterReferenceFile
           ? "Use the uploaded person as the only person in the image. Do not add, invent or duplicate any other person or character. "
-          : characterType === "no character"
-            ? "No people or characters. "
+          : noCharacterMode
+            ? noCharacterDirective + " "
             : "Use " + aiCharacterDescription + " styling only for a person or character explicitly described in the scene instructions. Do not invent or add an extra person, a second character, or any subject that the scene does not request. ") +
         "Style: " + style + ". " +
         (position === "left" ? "Keep left 42% clear for headline; requested subject on the right. " :
           position === "right" ? "Keep right 42% clear for headline; requested subject on the left. " :
           position === "top" ? "Keep top 30% clear; requested subject below. " :
-          "Keep bottom 30% clear; requested subject above. ") +
+          "Keep bottom 30% clear for headline; requested subject above. ") +
         (characterReferenceFile ? faceIdentityInstruction + "Uploaded-person pose only: " + (poseInstruction || "natural pose fitting the scene") + ". Keep the uploaded person as the only person; do not add an AI character. " : "") +
+        (noCharacterMode ? "No human or character may appear anywhere in the finished image. " : "") +
         "Sharp detail, vivid lighting. No text, logos, borders or collage.";
 
       if (thumbnailPrompt.length > 1400) {
@@ -4389,17 +4424,22 @@
             characterType === "cartoon character" ? "one colourful cartoon character" :
             characterType === "superhero character" ? "one original superhero character with no logos" :
             "one detailed 3D game character";
-          const retryPrompt = "Premium 16:9 YouTube thumbnail. Scene and AI character pose: " +
+          const retryPrompt = "Premium 16:9 YouTube thumbnail. " +
+            (noCharacterMode ? "Non-human scene and environment only: " : "Scene and AI character pose: ") +
             instruction.slice(0, 190) + ". " +
-            (characterType === "no character"
-              ? (characterReferenceFile ? "Do not add another character; show only the uploaded person. " : "Show no people. ")
-              : "Show " + retryType + " as one person AND keep the uploaded reference person as a SECOND, separate person if an image is attached. Never merge them. The AI character follows the scene pose instruction. ") +
+            (noCharacterMode
+              ? noCharacterDirective + " "
+              : characterType === "no character"
+                ? (characterReferenceFile ? "Do not add another character; show only the uploaded person. " : "Show no people. ")
+                : "Show " + retryType + " as one person AND keep the uploaded reference person as a SECOND, separate person if an image is attached. Never merge them. The AI character follows the scene pose instruction. ") +
             (characterReferenceFile ? faceIdentityInstruction + "Uploaded-person pose only: " + (poseInstruction || "natural pose fitting the scene") + ". " : "") +
             (position === "left" ? "Leave left side clear for headline; subjects on right. " :
               position === "right" ? "Leave right side clear for headline; subjects on left. " :
               position === "top" ? "Leave top area clear for headline; subjects below. " :
               "Leave bottom area clear for headline; subjects above. ") +
+            (noCharacterMode ? "No human or character may appear anywhere in the finished image. " : "") +
             "Use " + style + ", vivid colours, clear subject separation and strong lighting. No text, logos or collage.";
+
           try {
             generatedImage = await sendThumbnailRequest(retryPrompt);
           } catch (secondAttemptError) {
@@ -4461,6 +4501,7 @@
           document.body.style.overflow = "hidden";
 
           const closeEditor = (restoreFocus = true) => {
+            overlay.querySelector(".thumbnail-editor-shell")?._cleanupThumbnailPreview?.();
             overlay.remove();
             if (editorWorkspace) editorWorkspace.inert = previousEditorWorkspaceInert;
             document.body.style.overflow = previousBodyOverflow;
