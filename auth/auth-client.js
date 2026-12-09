@@ -1,5 +1,5 @@
 import {initializeApp} from "https://www.gstatic.com/firebasejs/13.3.0/firebase-app.js";
-import {getAuth,GoogleAuthProvider,signInWithPopup,signInWithRedirect,setPersistence,browserLocalPersistence,onAuthStateChanged,signOut} from "https://www.gstatic.com/firebasejs/13.3.0/firebase-auth.js";
+import {getAuth,GoogleAuthProvider,signInWithPopup,signInWithRedirect,setPersistence,browserLocalPersistence,onAuthStateChanged,signOut,createUserWithEmailAndPassword,signInWithEmailAndPassword,sendEmailVerification,sendPasswordResetEmail,reload} from "https://www.gstatic.com/firebasejs/13.3.0/firebase-auth.js";
 import {firebaseConfig} from "./firebase-config.js";
 export const WORKER_URL="https://creatorkit-ai.abubakar647648.workers.dev";
 const workerOrigin=new URL(WORKER_URL).origin, nativeFetch=window.fetch.bind(window);
@@ -11,9 +11,41 @@ const provider=new GoogleAuthProvider();provider.setCustomParameters({prompt:"se
 function login(){const u=new URL("./login.html",import.meta.url);u.searchParams.set("next",location.href);location.assign(u.href);}
 export function getSafeNextUrl(){const candidate=new URLSearchParams(location.search).get("next");const fallback=new URL("../",import.meta.url);try{const u=new URL(candidate||fallback.href,fallback);return u.origin===location.origin&&u.pathname.startsWith(fallback.pathname)?u.href:fallback.href;}catch{return fallback.href;}}
 async function json(r){let d={};try{d=await r.json();}catch{}if(!r.ok){const e=new Error(d.error||"Request failed ("+r.status+")");e.status=r.status;e.code=d.code||"REQUEST_FAILED";e.details=typeof d.details==="string"?d.details:"";throw e;}return d;}
-export async function workerRequest(payload){if(!authConfigured||!auth)throw new Error("Google sign-in is not configured yet.");await authReady;const u=auth.currentUser||firstUser;if(!u){login();throw new Error("Please sign in with Google.");}const token=await u.getIdToken();const r=await nativeFetch(WORKER_URL,{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},body:JSON.stringify(payload),cache:"no-store"});return json(r);}
-export async function authenticatedFetch(input,init={}){if(!authConfigured||!auth)throw Object.assign(new Error("Google sign-in is not configured yet."),{code:"AUTH_NOT_CONFIGURED"});await authReady;const u=auth.currentUser||firstUser;if(!u){login();throw Object.assign(new Error("Please sign in with Google."),{code:"AUTH_REQUIRED"});}let token;try{token=await u.getIdToken();}catch(e){throw Object.assign(new Error("Your Google sign-in session could not be refreshed. Please sign in again."),{code:"AUTH_TOKEN_UNAVAILABLE"});}const headers=new Headers(input instanceof Request?input.headers:undefined);new Headers(init.headers||{}).forEach((v,k)=>headers.set(k,v));headers.set("Authorization","Bearer "+token);return nativeFetch(input,{...init,headers,cache:"no-store"});}
+export async function workerRequest(payload){if(!authConfigured||!auth)throw new Error("Sign-in is not configured yet.");await authReady;const u=auth.currentUser||firstUser;if(!u){login();throw new Error("Please sign in.");}const token=await u.getIdToken();const r=await nativeFetch(WORKER_URL,{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},body:JSON.stringify(payload),cache:"no-store"});return json(r);}
+export async function authenticatedFetch(input,init={}){if(!authConfigured||!auth)throw Object.assign(new Error("Sign-in is not configured yet."),{code:"AUTH_NOT_CONFIGURED"});await authReady;const u=auth.currentUser||firstUser;if(!u){login();throw Object.assign(new Error("Please sign in."),{code:"AUTH_REQUIRED"});}let token;try{token=await u.getIdToken();}catch(e){throw Object.assign(new Error("Your sign-in session could not be refreshed. Please sign in again."),{code:"AUTH_TOKEN_UNAVAILABLE"});}const headers=new Headers(input instanceof Request?input.headers:undefined);new Headers(init.headers||{}).forEach((v,k)=>headers.set(k,v));headers.set("Authorization","Bearer "+token);return nativeFetch(input,{...init,headers,cache:"no-store"});}
 export async function signInWithGoogle(){if(!authConfigured||!auth)throw new Error("Firebase has not been configured yet.");try{await signInWithPopup(auth,provider);}catch(e){if(e.code==="auth/popup-blocked"||e.code==="auth/operation-not-supported-in-this-environment"){await signInWithRedirect(auth,provider);return {redirecting:true};}throw e;}return workerRequest({action:"auth_me"});}
+function emailVerificationSettings(){return {url:new URL("./login.html?verified=1",import.meta.url).href};}
+function authError(message,code){const error=new Error(message);error.code=code;return error;}
+export async function signUpWithEmail(email,password){
+ if(!authConfigured||!auth)throw authError("Firebase sign-in is not configured yet.","AUTH_NOT_CONFIGURED");
+ const value=String(email||"").trim().toLowerCase();
+ const credential=await createUserWithEmailAndPassword(auth,value,password);
+ try{await sendEmailVerification(credential.user,emailVerificationSettings());}
+ catch(error){await signOut(auth);throw error;}
+ await signOut(auth);
+ return {verificationSent:true,email:value};
+}
+export async function signInWithEmail(email,password){
+ if(!authConfigured||!auth)throw authError("Firebase sign-in is not configured yet.","AUTH_NOT_CONFIGURED");
+ const credential=await signInWithEmailAndPassword(auth,String(email||"").trim().toLowerCase(),password);
+ await reload(credential.user);
+ if(!credential.user.emailVerified){await signOut(auth);throw authError("Verify your email from the link we sent before signing in.","EMAIL_NOT_VERIFIED");}
+ try{const profile=await getAccountProfile();return {credential,profile};}
+ catch(error){await signOut(auth);throw error;}
+}
+export async function resendEmailVerification(email,password){
+ if(!authConfigured||!auth)throw authError("Firebase sign-in is not configured yet.","AUTH_NOT_CONFIGURED");
+ const credential=await signInWithEmailAndPassword(auth,String(email||"").trim().toLowerCase(),password);
+ await reload(credential.user);
+ if(credential.user.emailVerified){await signOut(auth);return {alreadyVerified:true};}
+ try{await sendEmailVerification(credential.user,emailVerificationSettings());}
+ finally{await signOut(auth);}
+ return {sent:true};
+}
+export async function sendPasswordReset(email){
+ if(!authConfigured||!auth)throw authError("Firebase sign-in is not configured yet.","AUTH_NOT_CONFIGURED");
+ return sendPasswordResetEmail(auth,String(email||"").trim().toLowerCase());
+}
 export async function getAccountProfile(){return workerRequest({action:"auth_me"});}
 let activityHeartbeatTimer=null,activityHeartbeatBusy=false,activitySessionId="";
 function getActivitySessionId(){
@@ -106,4 +138,4 @@ if(authConfigured&&auth){
    }else login();
  },true);
 }
-window.TrivexaAuth=Object.freeze({configured:authConfigured,auth,ready:authReady,signInWithGoogle,signOut:signOutTrivexaAI,getProfile:getAccountProfile,workerRequest,getSafeNextUrl,getInitializationError});
+window.TrivexaAuth=Object.freeze({configured:authConfigured,auth,ready:authReady,signInWithGoogle,signInWithEmail,signUpWithEmail,resendEmailVerification,sendPasswordReset,signOut:signOutTrivexaAI,getProfile:getAccountProfile,workerRequest,getSafeNextUrl,getInitializationError});

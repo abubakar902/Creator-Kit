@@ -34,6 +34,20 @@
     .back{display:inline-flex;align-items:center;justify-content:center;margin-top:22px;color:#d9c9ff;font-size:12px;font-weight:700;text-decoration:none}
     .back:hover{color:#fff}
     .foot{text-align:center;margin:17px 0 0;color:#7f748f;font-size:10px}
+    .auth-tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:5px;margin:22px 0 17px;border:1px solid rgba(196,181,253,.14);border-radius:14px;background:rgba(10,7,20,.25)}
+    .auth-tab{min-height:40px;border:0;border-radius:10px;background:transparent;color:var(--muted);font:inherit;font-size:12px;font-weight:800;cursor:pointer}
+    .auth-tab.active{background:rgba(155,108,255,.2);color:#fff;box-shadow:inset 0 0 0 1px rgba(196,181,253,.16)}
+    #emailForm{text-align:left}
+    .field-label{display:block;margin:12px 0 7px;color:#e7def5;font-size:12px;font-weight:750}
+    .auth-input{display:block;width:100%;min-height:48px;padding:12px 14px;border:1px solid var(--border);border-radius:12px;background:rgba(10,7,20,.48);color:var(--text);font:inherit;font-size:14px}
+    .auth-input:focus{outline:2px solid rgba(155,108,255,.7);outline-offset:1px}
+    .email-btn{width:100%;min-height:50px;margin-top:18px;border:0;border-radius:13px;background:linear-gradient(100deg,#9b6cff,#c05eea);color:#fff;font:inherit;font-size:14px;font-weight:850;cursor:pointer}
+    .email-btn:disabled,.text-button:disabled{opacity:.62;cursor:wait}
+    .text-button{display:block;margin:10px auto 0;padding:7px 10px;border:0;background:transparent;color:#d9c9ff;font:inherit;font-size:12px;font-weight:750;cursor:pointer}
+    .text-button:hover{color:#fff}
+    .divider{display:flex;align-items:center;gap:12px;margin:15px 0;color:#9387a9;font-size:11px}
+    .divider:before,.divider:after{content:"";height:1px;flex:1;background:rgba(196,181,253,.16)}
+    [hidden]{display:none!important}
     @media(max-width:390px){.card{padding:24px 18px;border-radius:21px}.brand{margin-bottom:17px}.brand img{width:47px;height:47px}.brand-name{font-size:24px}.benefits{gap:7px}.benefit{padding:10px 8px;font-size:10px}}
     @media(prefers-reduced-motion:reduce){*,*:before,*:after{transition:none!important}}
   </style>
@@ -46,48 +60,95 @@
     </a>
     <section class="card">
       <div class="eyebrow"><span aria-hidden="true">✦</span> Your creator workspace</div>
-      <h1>Bring your ideas to life.</h1>
-      <p class="intro">Sign in with Google to open your TrivexaAI workspace, use creator tools and manage your account.</p>
+      <h1 id="heading">Welcome back.</h1>
+      <p class="intro" id="intro">Sign in to open your TrivexaAI workspace and creator tools.</p>
       <div class="benefits" aria-label="Account benefits">
         <div class="benefit"><span aria-hidden="true">⚡</span> Access your tools</div>
         <div class="benefit"><span aria-hidden="true">☁️</span> Your account dashboard</div>
         <div class="benefit"><span aria-hidden="true">🎨</span> Creative workspace</div>
-        <div class="benefit"><span aria-hidden="true">🔐</span> Secure Google sign-in</div>
+        <div class="benefit"><span aria-hidden="true">🔐</span> Protected sign-in</div>
       </div>
+      <div class="auth-tabs" role="group" aria-label="Choose sign-in or sign-up">
+        <button class="auth-tab active" id="loginMode" type="button" aria-pressed="true">Log in</button>
+        <button class="auth-tab" id="signupMode" type="button" aria-pressed="false">Create account</button>
+      </div>
+      <form id="emailForm" novalidate>
+        <label class="field-label" for="email">Email address</label>
+        <input class="auth-input" id="email" name="email" type="email" autocomplete="email" required maxlength="254">
+        <label class="field-label" for="password">Password</label>
+        <input class="auth-input" id="password" name="password" type="password" autocomplete="current-password" required minlength="6" maxlength="128">
+        <button class="email-btn" id="emailSubmit" type="submit">Log in with email</button>
+        <button class="text-button" id="forgot" type="button">Forgot password?</button>
+      </form>
+      <div id="resendWrap" hidden><button class="text-button" id="resend" type="button">Resend verification email</button></div>
+      <div class="divider"><span>or</span></div>
       <button class="google-btn" id="go" type="button"><span class="google-g" aria-hidden="true">G</span><span>Continue with Google</span></button>
-      <div id="status" role="status" aria-live="polite">Your Google password is handled by Google. TrivexaAI never sees it.</div>
+      <div id="status" role="status" aria-live="polite">Use your email and password, or continue with Google.</div>
       <div class="secure"><span aria-hidden="true">🔒</span> Sign-in protected by Firebase Authentication</div>
       <a class="back" href="../">← Back to TrivexaAI</a>
     </section>
     <p class="foot">© 2026 TrivexaAI · Create something worth sharing.</p>
   </main>
   <script type="module">
-    import {auth,authReady,authConfigured,signInWithGoogle,getAccountProfile,getSafeNextUrl} from "./auth-client.js";
-    const button=document.getElementById("go");
-    const status=document.getElementById("status");
-    const next=getSafeNextUrl();
-    if(!authConfigured){
-      button.disabled=true;
-      status.textContent="Google sign-in is not configured yet. Please try again later.";
-    }else{
-      authReady.then(async()=>{
-        if(auth?.currentUser){
-          try{await getAccountProfile();location.replace(next);}
-          catch(error){status.textContent=error.message||"We could not load your account. Please try again.";}
-        }
-      });
+    import {auth,authReady,authConfigured,signInWithGoogle,signInWithEmail,signUpWithEmail,resendEmailVerification,sendPasswordReset,signOutTrivexaAI,getAccountProfile,getSafeNextUrl} from "./auth-client.js";
+    const $=id=>document.getElementById(id);
+    const form=$("emailForm"),email=$("email"),password=$("password"),submit=$("emailSubmit"),status=$("status"),resendWrap=$("resendWrap"),resend=$("resend");
+    const next=getSafeNextUrl();let mode="login";
+    function setMode(value){
+      mode=value;$("loginMode").classList.toggle("active",mode==="login");$("signupMode").classList.toggle("active",mode==="signup");
+      $("loginMode").setAttribute("aria-pressed",String(mode==="login"));$("signupMode").setAttribute("aria-pressed",String(mode==="signup"));
+      $("heading").textContent=mode==="signup"?"Create your account.":"Welcome back.";
+      $("intro").textContent=mode==="signup"?"Create a TrivexaAI account, then verify your email from the link we send.":"Sign in to open your TrivexaAI workspace and creator tools.";
+      submit.textContent=mode==="signup"?"Create account":"Log in with email";password.autocomplete=mode==="signup"?"new-password":"current-password";
+      password.minLength=mode==="signup"?8:6;$("forgot").hidden=mode==="signup";resendWrap.hidden=true;
+      status.textContent=mode==="signup"?"Email verification is required before your account can access TrivexaAI.":"Use your email and password, or continue with Google.";
     }
-    button.onclick=async()=>{
-      button.disabled=true;
-      status.textContent="Connecting securely to Google…";
+    $("loginMode").onclick=()=>setMode("login");$("signupMode").onclick=()=>setMode("signup");
+    if(new URLSearchParams(location.search).get("verified")==="1")status.textContent="Email verified. Log in with your email and password.";
+    if(!authConfigured){$("go").disabled=true;submit.disabled=true;status.textContent="Firebase sign-in is not configured yet. Please try again later.";}
+    else authReady.then(async()=>{
+      const user=auth?.currentUser;if(!user)return;
+      if(user.providerData?.some(p=>p.providerId==="password")&&!user.emailVerified){await signOutTrivexaAI();return;}
+      try{await getAccountProfile();location.replace(next);}
+      catch(error){status.textContent=error.message||"We could not load your account. Please try again.";}
+    });
+    form.addEventListener("submit",async event=>{
+      event.preventDefault();resendWrap.hidden=true;submit.disabled=true;const value=email.value.trim().toLowerCase(),secret=password.value;
       try{
-        const result=await signInWithGoogle();
-        if(!result?.redirecting)location.replace(next);
+        if(!value||!email.validity.valid)throw new Error("Enter a valid email address.");
+        if(mode==="signup"){
+          if(secret.length<8)throw new Error("Use a password with at least 8 characters.");
+          status.textContent="Creating your account and sending a verification link…";
+          await signUpWithEmail(value,secret);status.textContent="Check your inbox and open the verification link. Then log in with your email and password.";password.value="";
+        }else{
+          if(secret.length<6)throw new Error("Enter your password.");
+          status.textContent="Signing in securely…";await signInWithEmail(value,secret);location.replace(next);
+        }
       }catch(error){
-        status.textContent=error.message||"Sign-in failed. Please try again.";
-        button.disabled=false;
-      }
+        if(mode==="signup"&&(error.code==="auth/email-already-in-use"||error.code==="auth/account-exists-with-different-credential")){
+          setMode("login");email.value=value;status.textContent="An account may already use this email. Log in with its password, or choose Google if that is how you signed up.";
+        }else if(error.code==="EMAIL_NOT_VERIFIED"){
+          status.textContent="Verify your email from the link we sent before logging in. You can request another link below.";resendWrap.hidden=false;
+        }else if(error.code==="auth/operation-not-allowed")status.textContent="Email and password sign-in is not enabled for this Firebase project yet.";
+        else if(["auth/invalid-credential","auth/user-not-found","auth/wrong-password"].includes(error.code))status.textContent="Email or password is incorrect. New here? Choose Create account.";
+        else status.textContent=error.message||"Sign-in failed. Please try again.";
+      }finally{submit.disabled=false;}
+    });
+    $("forgot").onclick=async()=>{
+      const value=email.value.trim().toLowerCase();if(!value||!email.validity.valid){status.textContent="Enter your email first, then choose Forgot password.";return;}
+      const button=$("forgot");button.disabled=true;
+      try{await sendPasswordReset(value);status.textContent="If an account uses this email, password reset instructions have been sent.";}
+      catch(error){status.textContent=error.message||"Password reset could not be sent. Please try again.";}
+      finally{button.disabled=false;}
     };
+    resend.onclick=async()=>{
+      const value=email.value.trim().toLowerCase(),secret=password.value;if(!value||!secret){status.textContent="Enter your email and password first, then request another verification link.";return;}
+      resend.disabled=true;status.textContent="Sending a new verification link…";
+      try{const result=await resendEmailVerification(value,secret);status.textContent=result.alreadyVerified?"Your email is already verified. Log in now.":"A new verification link has been sent. Check your inbox.";if(result.alreadyVerified)resendWrap.hidden=true;}
+      catch(error){status.textContent=error.message||"The verification link could not be sent. Please wait and try again.";}
+      finally{resend.disabled=false;}
+    };
+    $("go").onclick=async()=>{const button=$("go");button.disabled=true;status.textContent="Connecting securely to Google…";try{const result=await signInWithGoogle();if(!result?.redirecting)location.replace(next);}catch(error){status.textContent=error.message||"Google sign-in failed. Please try again.";button.disabled=false;}};
   </script>
 </body>
 </html>
