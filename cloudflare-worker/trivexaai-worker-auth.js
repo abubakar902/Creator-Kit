@@ -243,8 +243,8 @@ async function verifyIdToken(token, env) {
   if (!claims.sub || claims.sub.length > 128 || !Number.isFinite(claims.exp) || claims.exp <= now) throw new Error("Token expired or invalid.");
   if (!Number.isFinite(claims.iat) || claims.iat > now+300 || !Number.isFinite(claims.auth_time) || claims.auth_time > now+300) throw new Error("Token time invalid.");
   if (claims.nbf !== undefined && (!Number.isFinite(claims.nbf) || claims.nbf > now + 300 || claims.nbf > now)) throw new Error("Token not yet valid.");
-  if (claims.email_verified !== true || typeof claims.email !== "string" || !claims.email.includes("@")) throw new Error("Verified Google email required.");
-  if (claims.firebase?.sign_in_provider !== "google.com") throw new Error("Google sign-in required.");
+  if (claims.email_verified !== true || typeof claims.email !== "string" || !claims.email.includes("@")) throw new Error("Verified email required.");
+  if (!["google.com","password"].includes(claims.firebase?.sign_in_provider)) throw new Error("Sign-in provider rejected.");
   const key = await getSigningKey(head.kid);
   const valid = await crypto.subtle.verify("RSASSA-PKCS1-v1_5", key, b64u(parts[2]), new TextEncoder().encode(parts[0]+"."+parts[1]));
   if (!valid) throw new Error("Token signature invalid.");
@@ -256,7 +256,13 @@ function safeUser(r) {
 async function getUser(env, c) {
   const db = env.TRIVEXA_DB, now = Math.floor(Date.now()/1000);
   const email = c.email.trim().toLowerCase();
+  const existing = await db.prepare("SELECT uid FROM users WHERE uid=?").bind(c.sub).first();
   const owner = Boolean(env.ADMIN_EMAIL && email === String(env.ADMIN_EMAIL).trim().toLowerCase() && c.email_verified === true);
+  const domain = email.slice(email.lastIndexOf("@")+1);
+  const approvedDomains = new Set(["gmail.com","googlemail.com","outlook.com","hotmail.com","live.com","yahoo.com"]);
+  if (!existing && !owner && !approvedDomains.has(domain)) {
+    throw Object.assign(new Error("Email domain is not approved for new accounts."),{code:"SIGNUP_DOMAIN_NOT_ALLOWED"});
+  }
   await db.prepare(`INSERT INTO users (uid,email,display_name,photo_url,role,status,advanced_access,created_at,updated_at,last_seen_at)
     VALUES(?,?,?,?,?,'active',?,?,?,?) ON CONFLICT(uid) DO UPDATE SET
     email=excluded.email,display_name=excluded.display_name,photo_url=excluded.photo_url,updated_at=excluded.updated_at,last_seen_at=excluded.last_seen_at`)
@@ -3024,16 +3030,16 @@ export default {
   }
   if(!env.TRIVEXA_DB||!env.FIREBASE_PROJECT_ID)return reply({error:"Authentication is not configured yet.",code:"AUTH_NOT_CONFIGURED"},503);
   const match=(request.headers.get("Authorization")||"").match(/^Bearer\s+(.+)$/i);
-  if(!match)return reply({error:"Please sign in with Google.",code:"AUTH_REQUIRED"},401);
+  if(!match)return reply({error:"Please sign in.",code:"AUTH_REQUIRED"},401);
   let claims;
-  try{claims=await verifyIdToken(match[1],env);}catch(e){console.warn("Auth rejected:",e?.message);return reply({error:"Google sign-in could not be verified. Please sign in again.",code:"AUTH_INVALID"},401);}
+  try{claims=await verifyIdToken(match[1],env);}catch(e){console.warn("Auth rejected:",e?.message);return reply({error:"Sign-in could not be verified. Please sign in again.",code:"AUTH_INVALID"},401);}
   let body;
   try{body=await readJsonBodyLimited(request);}catch(e){
     if(e?.code==="REQUEST_TOO_LARGE")return reply({error:"Request body exceeds the 8 MB limit.",code:"REQUEST_TOO_LARGE"},413);
     return reply({error:"Send valid JSON."},400);
   }
   let user;
-  try{user=await getUser(env,claims);}catch(e){console.error("Account database error:",e);return reply({error:"Could not load your TrivexaAI account.",code:"ACCOUNT_UNAVAILABLE"},503);}
+  try{user=await getUser(env,claims);}catch(e){if(e?.code==="SIGNUP_DOMAIN_NOT_ALLOWED")return reply({error:"This email domain is not approved for new accounts.",code:e.code},403);console.error("Account database error:",e);return reply({error:"Could not load your TrivexaAI account.",code:"ACCOUNT_UNAVAILABLE"},503);}
   if(!user)return reply({error:"Account unavailable."},503);
   const accountActionName=String(body.action||"").toLowerCase();
   const usageAction=getTrackedUsageAction(body,accountActionName||"generate_text");
