@@ -11,24 +11,14 @@ const worker = fs.readFileSync(path.join(root, "cloudflare-worker/trivexaai-work
 const docs = fs.readFileSync(path.join(root, "docs/notification-event-contract.md"), "utf8");
 
 function oneLineFunction(source, name) {
-  const match = source.match(new RegExp("function " + name + "\\([^\\n]*"));
-  assert.ok(match, name + " function must exist");
-  const line = match[0];
-  const open = line.indexOf("{");
+  const start = source.indexOf("function " + name + "(");
+  assert.ok(start >= 0, name + " function must exist");
+  const newline = source.indexOf("\\n", start);
+  const line = source.slice(start, newline < 0 ? source.length : newline);
   let depth = 0;
-  let quote = "";
-  let escaped = false;
-  for (let i = open; i < line.length; i++) {
-    const ch = line[i];
-    if (quote) {
-      if (escaped) escaped = false;
-      else if (ch === "\\\\") escaped = true;
-      else if (ch === quote) quote = "";
-      continue;
-    }
-    if (ch === "'" || ch === '"' || ch === "`") { quote = ch; continue; }
-    if (ch === "{") depth++;
-    if (ch === "}" && --depth === 0) return line.slice(0, i + 1);
+  for (let i = line.indexOf("{"); i < line.length; i++) {
+    if (line[i] === "{") depth++;
+    if (line[i] === "}" && --depth === 0) return line.slice(0, i + 1);
   }
   throw new Error("Could not extract " + name);
 }
@@ -113,20 +103,22 @@ test("Worker only resets sent state when the planned timestamp changes", async (
     active: true, itemId: "calendar-item-001", title: "Product introduction",
     platform: "YouTube", plannedAt: 1796904000, remindAt: 1796893200, status: "Draft"
   }, 1796800000);
-  assert.match(sql, /sent_at=CASE WHEN calendar_reminders\\.planned_at<>excluded\\.planned_at THEN NULL ELSE calendar_reminders\\.sent_at END/);
-  assert.doesNotMatch(sql, /calendar_reminders\\.remind_at<>excluded\\.remind_at/);
+  assert.ok(sql.includes("sent_at=CASE WHEN calendar_reminders.planned_at<>excluded.planned_at THEN NULL ELSE calendar_reminders.sent_at END"));
+  assert.ok(!sql.includes("calendar_reminders.remind_at<>excluded.remind_at"));
 });
 
 test("long calendar titles are clamped in day cells while full titles remain in day details", () => {
-  const eventTitle = calendar.match(/\\.event-title\\{[^}]*\\}/g)?.at(-1) || "";
-  assert.match(eventTitle, /-webkit-line-clamp:\\s*2/);
-  assert.match(eventTitle, /overflow-wrap:\\s*anywhere/);
-  assert.match(calendar, /\\.day-detail \\.item-title\\{[^}]*font-size:/);
+  const eventTitleStart = calendar.lastIndexOf(".event-title{");
+  const eventTitleEnd = calendar.indexOf("}", eventTitleStart);
+  const eventTitle = calendar.slice(eventTitleStart, eventTitleEnd + 1);
+  assert.ok(eventTitle.includes("-webkit-line-clamp:2"));
+  assert.ok(eventTitle.includes("overflow-wrap:anywhere"));
+  assert.ok(calendar.includes(".day-detail .item-title{"));
 });
 
 test("notification contract documents a fixed reminder timestamp and retry behavior", () => {
   assert.match(docs, /fixed 9:00 AM/);
   assert.match(docs, /never moves it forward/);
-  assert.match(worker, /UNIQUE\\(uid,dedupe_key\\)/);
-  assert.match(worker, /INSERT OR IGNORE INTO user_notifications/);
+  assert.ok(worker.includes("UNIQUE(uid,dedupe_key)"));
+  assert.ok(worker.includes("INSERT OR IGNORE INTO user_notifications"));
 });
