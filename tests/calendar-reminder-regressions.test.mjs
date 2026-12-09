@@ -127,7 +127,9 @@ test("notification contract documents a fixed reminder timestamp and retry behav
 test("Worker and embedded calendar module pass JavaScript syntax checks", () => {
   const workerCheck = spawnSync(process.execPath, ["--input-type=module", "--check"], { input: worker, encoding: "utf8" });
   assert.equal(workerCheck.status, 0, workerCheck.stderr || workerCheck.stdout);
-  const script = calendar.match(/<script type="module">([\\s\\S]*?)<\\/script>/)?.[1];
+  const scriptStart = calendar.indexOf('<script type="module">');
+  const scriptEnd = calendar.indexOf("</script>", scriptStart);
+  const script = scriptStart >= 0 && scriptEnd > scriptStart ? calendar.slice(scriptStart + '<script type="module">'.length, scriptEnd) : "";
   assert.ok(script, "calendar module script must exist");
   const calendarCheck = spawnSync(process.execPath, ["--input-type=module", "--check"], { input: script, encoding: "utf8" });
   assert.equal(calendarCheck.status, 0, calendarCheck.stderr || calendarCheck.stdout);
