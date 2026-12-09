@@ -14,18 +14,11 @@ async function json(r){let d={};try{d=await r.json();}catch{}if(!r.ok){const e=n
 export async function workerRequest(payload){if(!authConfigured||!auth)throw new Error("Sign-in is not configured yet.");await authReady;const u=auth.currentUser||firstUser;if(!u){login();throw new Error("Please sign in.");}const token=await u.getIdToken();const r=await nativeFetch(WORKER_URL,{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},body:JSON.stringify(payload),cache:"no-store"});return json(r);}
 export async function authenticatedFetch(input,init={}){if(!authConfigured||!auth)throw Object.assign(new Error("Sign-in is not configured yet."),{code:"AUTH_NOT_CONFIGURED"});await authReady;const u=auth.currentUser||firstUser;if(!u){login();throw Object.assign(new Error("Please sign in."),{code:"AUTH_REQUIRED"});}let token;try{token=await u.getIdToken();}catch(e){throw Object.assign(new Error("Your sign-in session could not be refreshed. Please sign in again."),{code:"AUTH_TOKEN_UNAVAILABLE"});}const headers=new Headers(input instanceof Request?input.headers:undefined);new Headers(init.headers||{}).forEach((v,k)=>headers.set(k,v));headers.set("Authorization","Bearer "+token);return nativeFetch(input,{...init,headers,cache:"no-store"});}
 export async function signInWithGoogle(){if(!authConfigured||!auth)throw new Error("Firebase has not been configured yet.");try{await signInWithPopup(auth,provider);}catch(e){if(e.code==="auth/popup-blocked"||e.code==="auth/operation-not-supported-in-this-environment"){await signInWithRedirect(auth,provider);return {redirecting:true};}throw e;}return workerRequest({action:"auth_me"});}
-const approvedSignupDomains=new Set(["gmail.com","googlemail.com","outlook.com","hotmail.com","live.com","yahoo.com"]);
-export function isApprovedSignupEmail(email){
- const value=String(email||"").trim().toLowerCase();
- const at=value.lastIndexOf("@");
- return at>0&&approvedSignupDomains.has(value.slice(at+1));
-}
 function emailVerificationSettings(){return {url:new URL("./login.html?verified=1",import.meta.url).href};}
 function authError(message,code){const error=new Error(message);error.code=code;return error;}
 export async function signUpWithEmail(email,password){
  if(!authConfigured||!auth)throw authError("Firebase sign-in is not configured yet.","AUTH_NOT_CONFIGURED");
  const value=String(email||"").trim().toLowerCase();
- if(!isApprovedSignupEmail(value))throw authError("Use an approved email domain to create a new account.","SIGNUP_DOMAIN_NOT_ALLOWED");
  const credential=await createUserWithEmailAndPassword(auth,value,password);
  try{await sendEmailVerification(credential.user,emailVerificationSettings());}
  catch(error){await signOut(auth);throw error;}
