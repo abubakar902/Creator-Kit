@@ -26,7 +26,7 @@ Tool completion notifications for arbitrary AI jobs/exports are not wired becaus
 
 Calendar entries and their briefs remain local to the signed-in browser. When a reminder is enabled, the calendar sends only the item ID, title (up to 100 characters), platform, planned timestamp, reminder timestamp, workflow status and enabled state to the authenticated Worker. The Worker derives the UID from the verified Firebase session; the client never submits an owner UID.
 
-- The reminder checkbox is on by default. The reminder time is 9:00 AM in the browser's local timezone, or the planned time if that is earlier. If the reminder time has already passed on the same day, it is queued to be delivered promptly.
+- The reminder checkbox is on by default. The reminder time is a fixed 9:00 AM in the browser's local timezone for that planned date, or the planned time if that is earlier. If the reminder time has already passed, it remains at that original timestamp and is delivered on the next Worker schedule; syncing or reopening the calendar never moves it forward.
 - `calendar_reminder_sync` upserts at most 100 reminder records per request and cancels deleted item IDs. Each user's rows are scoped by the verified UID.
 - Marking an item Published, turning its reminder off, or deleting it cancels an unsent reminder. A reminder is deduplicated by user, item and reminder timestamp.
 - The Worker stores only reminder metadata in D1. It does not receive the brief, notes, drafts, media, or content itself.
