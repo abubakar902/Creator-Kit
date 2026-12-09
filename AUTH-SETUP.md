@@ -5,8 +5,8 @@ This is a staged implementation. It is on a separate branch and is not live unti
 ## Policy
 - Public homepage, SEO and information pages remain open.
 - Verified Google or email/password sign-in is required for all Worker-backed tools.
-- New email/password accounts must verify their email from Firebase's verification link before they can access the Worker.
-- New account email domains are limited to Gmail, Googlemail, Outlook, Hotmail, Live, and Yahoo. The Worker enforces this when it first creates a D1 user row; existing D1 user rows keep their current access.
+- New email/password accounts can use any valid email address and must verify it from Firebase's verification link before they can access the Worker.
+- Google sign-in remains available. Existing D1 users keep their current account access and status.
 - Active users get basic tools automatically.
 - AI image generation, AI voice generation, advanced features and Video Studio actions require invite or admin approval.
 - Only the Google email stored as the Worker secret ADMIN_EMAIL becomes the initial owner admin.
