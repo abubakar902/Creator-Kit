@@ -6,7 +6,13 @@ const workerOrigin=new URL(WORKER_URL).origin, nativeFetch=window.fetch.bind(win
 export const authConfigured=Boolean(firebaseConfig?.apiKey&&!firebaseConfig.apiKey.startsWith("PASTE_")&&firebaseConfig?.projectId&&!firebaseConfig.projectId.startsWith("YOUR_")&&firebaseConfig?.appId&&!firebaseConfig.appId.startsWith("PASTE_"));
 export let auth=null;let firstUser=null;let initError=null;let resolveReady;
 export const authReady=new Promise(resolve=>resolveReady=resolve);
-if(authConfigured){try{auth=getAuth(initializeApp(firebaseConfig));await setPersistence(auth,browserLocalPersistence);onAuthStateChanged(auth,u=>{firstUser=u;resolveReady(u);window.dispatchEvent(new CustomEvent("trivexaai-auth-state",{detail:{signedIn:!!u}}));if(u)startActivityHeartbeat();else stopActivityHeartbeat();});}catch(e){initError=e;resolveReady(null);console.error("TrivexaAI Firebase init:",e);}}else resolveReady(null);
+let authReadyTimeout=null;
+if(authConfigured){try{
+ auth=getAuth(initializeApp(firebaseConfig));
+ authReadyTimeout=window.setTimeout(()=>resolveReady(auth?.currentUser||firstUser||null),12000);
+ onAuthStateChanged(auth,u=>{firstUser=u;if(authReadyTimeout!==null){clearTimeout(authReadyTimeout);authReadyTimeout=null;}resolveReady(u);window.dispatchEvent(new CustomEvent("trivexaai-auth-state",{detail:{signedIn:!!u}}));if(u)startActivityHeartbeat();else stopActivityHeartbeat();});
+ setPersistence(auth,browserLocalPersistence).catch(e=>{initError=e;console.error("TrivexaAI Firebase persistence:",e);});
+ }catch(e){initError=e;if(authReadyTimeout!==null){clearTimeout(authReadyTimeout);authReadyTimeout=null;}resolveReady(null);console.error("TrivexaAI Firebase init:",e);}}else resolveReady(null);
 const provider=new GoogleAuthProvider();provider.setCustomParameters({prompt:"select_account"});
 function login(){const u=new URL("./login.html",import.meta.url);u.searchParams.set("next",location.href);location.assign(u.href);}
 export function getSafeNextUrl(){const candidate=new URLSearchParams(location.search).get("next");const fallback=new URL("../",import.meta.url);try{const u=new URL(candidate||fallback.href,fallback);return u.origin===location.origin&&u.pathname.startsWith(fallback.pathname)?u.href:fallback.href;}catch{return fallback.href;}}
