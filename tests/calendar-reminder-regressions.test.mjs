@@ -108,7 +108,7 @@ test("Worker only resets sent state when the planned timestamp changes", async (
 });
 
 test("long calendar titles are clamped in day cells while full titles remain in day details", () => {
-  const eventTitleStart = calendar.lastIndexOf(".event-title{");
+  const eventTitleStart = calendar.indexOf(".event-title{display:-webkit-box;");
   const eventTitleEnd = calendar.indexOf("}", eventTitleStart);
   const eventTitle = calendar.slice(eventTitleStart, eventTitleEnd + 1);
   assert.ok(eventTitle.includes("-webkit-line-clamp:2"));
