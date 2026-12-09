@@ -90,7 +90,7 @@
     <p class="foot">© 2026 TrivexaAI · Create something worth sharing.</p>
   </main>
   <script type="module">
-    import {auth,authReady,authConfigured,signInWithGoogle,signInWithEmail,signUpWithEmail,resendEmailVerification,sendPasswordReset,signOutTrivexaAI,getAccountProfile,getSafeNextUrl,isApprovedSignupEmail} from "./auth-client.js";
+    import {auth,authReady,authConfigured,signInWithGoogle,signInWithEmail,signUpWithEmail,resendEmailVerification,sendPasswordReset,signOutTrivexaAI,getAccountProfile,getSafeNextUrl} from "./auth-client.js";
     const $=id=>document.getElementById(id);
     const form=$("emailForm"),email=$("email"),password=$("password"),submit=$("emailSubmit"),status=$("status"),resendWrap=$("resendWrap"),resend=$("resend");
     const next=getSafeNextUrl();let mode="login";
@@ -117,7 +117,6 @@
       try{
         if(!value||!email.validity.valid)throw new Error("Enter a valid email address.");
         if(mode==="signup"){
-          if(!isApprovedSignupEmail(value))throw new Error("Use Gmail, Outlook, Hotmail, Live, or Yahoo to create an account.");
           if(secret.length<8)throw new Error("Use a password with at least 8 characters.");
           status.textContent="Creating your account and sending a verification link…";
           await signUpWithEmail(value,secret);status.textContent="Check your inbox and open the verification link. Then log in with your email and password.";password.value="";
@@ -130,7 +129,6 @@
           setMode("login");email.value=value;status.textContent="An account may already use this email. Log in with its password, or choose Google if that is how you signed up.";
         }else if(error.code==="EMAIL_NOT_VERIFIED"){
           status.textContent="Verify your email from the link we sent before logging in. You can request another link below.";resendWrap.hidden=false;
-        }else if(error.code==="SIGNUP_DOMAIN_NOT_ALLOWED")status.textContent="This email domain is not approved for new accounts.";
         else if(error.code==="auth/operation-not-allowed")status.textContent="Email and password sign-in is not enabled for this Firebase project yet.";
         else if(["auth/invalid-credential","auth/user-not-found","auth/wrong-password"].includes(error.code))status.textContent="Email or password is incorrect. New here? Choose Create account.";
         else status.textContent=error.message||"Sign-in failed. Please try again.";
