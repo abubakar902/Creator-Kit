@@ -142,7 +142,7 @@ async function upsertCalendarReminder(env,uid,item,now){
  ON CONFLICT(uid,item_id) DO UPDATE SET
  title=excluded.title,platform=excluded.platform,planned_at=excluded.planned_at,remind_at=excluded.remind_at,status=excluded.status,
  cancelled_at=excluded.cancelled_at,
- sent_at=CASE WHEN calendar_reminders.remind_at<>excluded.remind_at THEN NULL ELSE calendar_reminders.sent_at END,
+ sent_at=CASE WHEN calendar_reminders.planned_at<>excluded.planned_at THEN NULL ELSE calendar_reminders.sent_at END,
  updated_at=excluded.updated_at`).bind(uid,item.itemId,item.title,item.platform,item.plannedAt,item.remindAt,item.status,cancelledAt,now).run();
 }
 async function handleCalendarReminderSync(body,env,user,reply,now){
