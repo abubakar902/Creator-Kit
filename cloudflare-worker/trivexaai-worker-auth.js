@@ -103,10 +103,78 @@ async function ensureNotificationSchema(env){
 }
 async function addUserNotification(env,input){
  if(!input?.uid)return;await ensureNotificationSchema(env);
- const categories=new Set(["account","support","cloud","tools","calendar"]),allowedHrefs=new Set(["auth/account.html","auth/support.html","photo-editor/","video-studio/","shorts-maker/"]);
+ const categories=new Set(["account","support","cloud","tools","calendar"]),allowedHrefs=new Set(["auth/account.html","auth/support.html","photo-editor/","video-studio/","shorts-maker/","content-calendar/"]);
  const category=categories.has(input.category)?input.category:"tools",title=String(input.title||"TrivexaAI update").trim().slice(0,100),body=String(input.body||"").trim().slice(0,220),href=allowedHrefs.has(input.href)?input.href:"",dedupeKey=String(input.dedupeKey||"").slice(0,180),now=Number(input.now)||Math.floor(Date.now()/1000);
  if(!title||!dedupeKey)return;
  await env.TRIVEXA_DB.prepare("INSERT OR IGNORE INTO user_notifications(id,uid,category,title,body,href,dedupe_key,created_at) VALUES(?,?,?,?,?,?,?,?)").bind(crypto.randomUUID(),input.uid,category,title,body,href,dedupeKey,now).run();
+}
+let calendarReminderSchemaReady=false;
+async function ensureCalendarReminderSchema(env){
+ if(calendarReminderSchemaReady)return;
+ await env.TRIVEXA_DB.prepare(`CREATE TABLE IF NOT EXISTS calendar_reminders (
+  uid TEXT NOT NULL REFERENCES users(uid) ON DELETE CASCADE,
+  item_id TEXT NOT NULL,
+  title TEXT NOT NULL,
+  platform TEXT NOT NULL CHECK(platform IN ('YouTube','Instagram','TikTok','Facebook','LinkedIn','X','Other')),
+  planned_at INTEGER NOT NULL,
+  remind_at INTEGER NOT NULL,
+  status TEXT NOT NULL CHECK(status IN ('Idea','Draft','Ready','Published')),
+  cancelled_at INTEGER,
+  sent_at INTEGER,
+  updated_at INTEGER NOT NULL,
+  PRIMARY KEY(uid,item_id)
+ )`).run();
+ await env.TRIVEXA_DB.prepare("CREATE INDEX IF NOT EXISTS idx_calendar_reminders_due ON calendar_reminders(remind_at,sent_at,cancelled_at)").run();
+ calendarReminderSchemaReady=true;
+}
+function normalizeCalendarReminder(input,now){
+ if(!input||typeof input!=="object"||Array.isArray(input))return null;
+ const itemId=String(input.itemId||"").trim(),title=String(input.title||"").trim().replace(/[<>]/g,"").replace(/[\u0000-\u001f\u007f]/g," ").replace(/\s+/g," ").slice(0,100),platform=String(input.platform||"").trim(),status=String(input.status||"").trim(),plannedAt=Number(input.plannedAt),remindAt=Number(input.remindAt);
+ const platforms=new Set(["YouTube","Instagram","TikTok","Facebook","LinkedIn","X","Other"]),statuses=new Set(["Idea","Draft","Ready","Published"]);
+ if(!/^[A-Za-z0-9_-]{3,100}$/.test(itemId)||!title||!platforms.has(platform)||!statuses.has(status)||!Number.isSafeInteger(plannedAt)||!Number.isSafeInteger(remindAt)||plannedAt<1||remindAt<1||remindAt>plannedAt||remindAt<plannedAt-86400)return null;
+ const active=input.enabled===true&&status!=="Published"&&plannedAt>now-86400&&plannedAt<=now+366*86400;
+ return {itemId,title,platform,status,plannedAt,remindAt,active};
+}
+async function upsertCalendarReminder(env,uid,item,now){
+ const cancelledAt=item.active?null:now;
+ await env.TRIVEXA_DB.prepare(`INSERT INTO calendar_reminders(uid,item_id,title,platform,planned_at,remind_at,status,cancelled_at,sent_at,updated_at)
+ VALUES(?,?,?,?,?,?,?,?,NULL,?)
+ ON CONFLICT(uid,item_id) DO UPDATE SET
+ title=excluded.title,platform=excluded.platform,planned_at=excluded.planned_at,remind_at=excluded.remind_at,status=excluded.status,
+ cancelled_at=excluded.cancelled_at,
+ sent_at=CASE WHEN calendar_reminders.remind_at<>excluded.remind_at THEN NULL ELSE calendar_reminders.sent_at END,
+ updated_at=excluded.updated_at`).bind(uid,item.itemId,item.title,item.platform,item.plannedAt,item.remindAt,item.status,cancelledAt,now).run();
+}
+async function handleCalendarReminderSync(body,env,user,reply,now){
+ try{
+  if(!Array.isArray(body.items)||body.items.length>100)return reply({error:"Send no more than 100 calendar reminders at a time.",code:"INVALID_CALENDAR_REMINDERS"},400);
+  const cancelled=body.cancelledItemIds===undefined?[]:body.cancelledItemIds;
+  if(!Array.isArray(cancelled)||cancelled.length>100||cancelled.some(id=>typeof id!=="string"||!/^[A-Za-z0-9_-]{3,100}$/.test(id)))return reply({error:"The reminder cancellation list is invalid.",code:"INVALID_CALENDAR_REMINDERS"},400);
+  const normalized=body.items.map(item=>normalizeCalendarReminder(item,now));
+  if(normalized.some(item=>!item))return reply({error:"One or more calendar reminders are invalid.",code:"INVALID_CALENDAR_REMINDERS"},400);
+  await ensureCalendarReminderSchema(env);
+  for(const item of normalized)await upsertCalendarReminder(env,user.uid,item,now);
+  for(const itemId of cancelled)await env.TRIVEXA_DB.prepare("UPDATE calendar_reminders SET cancelled_at=?,updated_at=? WHERE uid=? AND item_id=? AND sent_at IS NULL").bind(now,now,user.uid,itemId).run();
+  return reply({success:true,synced:normalized.length,cancelled:cancelled.length});
+ }catch(error){console.error("Calendar reminder sync failed:",error?.message||error);return reply({error:"Calendar reminders are temporarily unavailable.",code:"CALENDAR_REMINDERS_UNAVAILABLE"},503);}
+}
+async function deliverDueCalendarReminders(env){
+ if(!env.TRIVEXA_DB)return;
+ const now=Math.floor(Date.now()/1000);
+ try{
+  await ensureNotificationSchema(env);await ensureCalendarReminderSchema(env);
+  await env.TRIVEXA_DB.prepare("UPDATE calendar_reminders SET cancelled_at=?,updated_at=? WHERE sent_at IS NULL AND cancelled_at IS NULL AND planned_at<=?").bind(now,now,now-86400).run();
+  const due=await env.TRIVEXA_DB.prepare("SELECT r.uid,r.item_id,r.title,r.platform,r.remind_at FROM calendar_reminders r JOIN users u ON u.uid=r.uid AND u.status='active' WHERE r.sent_at IS NULL AND r.cancelled_at IS NULL AND r.remind_at<=? AND r.planned_at>? ORDER BY r.remind_at ASC LIMIT 50").bind(now,now-86400).all();
+  const rows=due.results||[];if(!rows.length)return;
+  const statements=[];
+  for(const row of rows){
+   const dedupeKey="calendar-reminder:"+row.item_id+":"+row.remind_at;
+   const body=("Today: "+String(row.title||"Planned content").slice(0,100)+" · "+String(row.platform||"Content")+". Reminder only; nothing was published.").slice(0,220);
+   statements.push(env.TRIVEXA_DB.prepare("INSERT OR IGNORE INTO user_notifications(id,uid,category,title,body,href,dedupe_key,created_at) VALUES(?,?,?,?,?,?,?,?)").bind(crypto.randomUUID(),row.uid,"calendar","Today's planned content",body,"content-calendar/",dedupeKey,now));
+   statements.push(env.TRIVEXA_DB.prepare("UPDATE calendar_reminders SET sent_at=?,updated_at=? WHERE uid=? AND item_id=? AND sent_at IS NULL AND cancelled_at IS NULL").bind(now,now,row.uid,row.item_id));
+  }
+  await env.TRIVEXA_DB.batch(statements);
+ }catch(error){console.error("Due calendar reminder delivery failed:",error?.message||error);}
 }
 function validCloudProjectData(tool,data){
  const plain=value=>!!value&&typeof value==="object"&&!Array.isArray(value)&&Object.getPrototypeOf(value)===Object.prototype;
@@ -313,6 +381,7 @@ async function consumeD1RateLimit(env, key, maxRequests = 20, periodSeconds = 60
 
 async function accountAction(body, env, user, reply) {
   const now = Math.floor(Date.now()/1000), a = String(body.action||"");
+  if(a==="calendar_reminder_sync")return handleCalendarReminderSync(body,env,user,reply,now);
   if(a.startsWith("notification_")){
     try{
       await ensureNotificationSchema(env);
@@ -3050,7 +3119,8 @@ export default {
   // Protect invite-code guessing and sensitive admin mutations. These routes
   // are handled before legacyWorker, so they need their own limiter check.
   const cloudProjectRequest=accountActionName.startsWith("cloud_project_");
-  const needsAccountRateLimit=accountActionName==="auth_redeem_invite"||accountActionName==="dashboard_data"||accountActionName==="activity_heartbeat"||accountActionName.startsWith("admin_")||accountActionName.startsWith("support_")||cloudProjectRequest;
+  const calendarReminderRequest=accountActionName==="calendar_reminder_sync";
+  const needsAccountRateLimit=accountActionName==="auth_redeem_invite"||accountActionName==="dashboard_data"||accountActionName==="activity_heartbeat"||accountActionName.startsWith("admin_")||accountActionName.startsWith("support_")||cloudProjectRequest||calendarReminderRequest;
   if(needsAccountRateLimit){
    try{
     const clientIP=request.headers.get("CF-Connecting-IP")||"unknown";
@@ -3097,6 +3167,9 @@ export default {
   headers.set("Access-Control-Allow-Methods","POST, OPTIONS");
   headers.set("Vary","Origin");
   return new Response(response.body,{status:response.status,statusText:response.statusText,headers});
+ },
+ async scheduled(controller,env,ctx){
+  ctx.waitUntil(deliverDueCalendarReminders(env));
  }
 };
 // AI integration source update marker
