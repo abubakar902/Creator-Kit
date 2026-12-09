@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import vm from "node:vm";
+import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -121,4 +122,18 @@ test("notification contract documents a fixed reminder timestamp and retry behav
   assert.match(docs, /never moves it forward/);
   assert.ok(worker.includes("UNIQUE(uid,dedupe_key)"));
   assert.ok(worker.includes("INSERT OR IGNORE INTO user_notifications"));
+});
+
+test("Worker and embedded calendar module pass JavaScript syntax checks", () => {
+  const workerCheck = spawnSync(process.execPath, ["--input-type=module", "--check"], { input: worker, encoding: "utf8" });
+  assert.equal(workerCheck.status, 0, workerCheck.stderr || workerCheck.stdout);
+  const script = calendar.match(/<script type="module">([\\s\\S]*?)<\\/script>/)?.[1];
+  assert.ok(script, "calendar module script must exist");
+  const calendarCheck = spawnSync(process.execPath, ["--input-type=module", "--check"], { input: script, encoding: "utf8" });
+  assert.equal(calendarCheck.status, 0, calendarCheck.stderr || calendarCheck.stdout);
+});
+
+test("Worker scheduled handler invokes the due-reminder delivery job", () => {
+  assert.ok(worker.includes("async scheduled(controller,env,ctx)"));
+  assert.ok(worker.includes("ctx.waitUntil(deliverDueCalendarReminders(env))"));
 });
