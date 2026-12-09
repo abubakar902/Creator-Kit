@@ -89,5 +89,7 @@ export function mountNotificationCenter({workerRequest}){
  close.addEventListener("click",()=>{closePanel();bell.focus();});
  markAll.addEventListener("click",async()=>{markAll.disabled=true;try{await workerRequest({action:"notification_mark_all_read"});await refresh();}catch(error){showError(error?.message||"Could not mark notifications as read.");}finally{markAll.disabled=unreadCount===0;}});
  document.addEventListener("keydown",event=>{if(event.key==="Escape"&&panel.classList.contains("open")){closePanel();bell.focus();}});
+ window.setInterval(()=>{if(document.visibilityState==="visible")void refresh();},60000);
+ document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")void refresh();});
  refresh().catch(()=>{});
 }
