@@ -1,0 +1,29 @@
+name: Calendar reminder regression tests
+
+on:
+  pull_request:
+    paths:
+      - "content-calendar/**"
+      - "cloudflare-worker/trivexaai-worker-auth.js"
+      - "docs/notification-event-contract.md"
+      - "tests/calendar-reminder-regressions.test.mjs"
+      - ".github/workflows/calendar-reminder-regressions.yml"
+  push:
+    branches: [main]
+    paths:
+      - "content-calendar/**"
+      - "cloudflare-worker/trivexaai-worker-auth.js"
+      - "docs/notification-event-contract.md"
+      - "tests/calendar-reminder-regressions.test.mjs"
+      - ".github/workflows/calendar-reminder-regressions.yml"
+
+jobs:
+  calendar-reminders:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run calendar reminder regression tests
+        run: node --test tests/calendar-reminder-regressions.test.mjs
