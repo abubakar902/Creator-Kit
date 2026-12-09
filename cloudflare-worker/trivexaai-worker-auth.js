@@ -256,7 +256,13 @@ function safeUser(r) {
 async function getUser(env, c) {
   const db = env.TRIVEXA_DB, now = Math.floor(Date.now()/1000);
   const email = c.email.trim().toLowerCase();
+  const existing = await db.prepare("SELECT uid FROM users WHERE uid=?").bind(c.sub).first();
   const owner = Boolean(env.ADMIN_EMAIL && email === String(env.ADMIN_EMAIL).trim().toLowerCase() && c.email_verified === true);
+  const signupDomains = new Set(["gmail.com","googlemail.com","yahoo.com","hotmail.com","outlook.com","live.com"]);
+  const domain = email.slice(email.lastIndexOf("@")+1);
+  if(!existing&&!owner&&!signupDomains.has(domain)){
+    throw Object.assign(new Error("Email domain is not approved for new accounts."),{code:"SIGNUP_DOMAIN_NOT_ALLOWED"});
+  }
   await db.prepare(`INSERT INTO users (uid,email,display_name,photo_url,role,status,advanced_access,created_at,updated_at,last_seen_at)
     VALUES(?,?,?,?,?,'active',?,?,?,?) ON CONFLICT(uid) DO UPDATE SET
     email=excluded.email,display_name=excluded.display_name,photo_url=excluded.photo_url,updated_at=excluded.updated_at,last_seen_at=excluded.last_seen_at`)
@@ -3033,7 +3039,7 @@ export default {
     return reply({error:"Send valid JSON."},400);
   }
   let user;
-  try{user=await getUser(env,claims);}catch(e){console.error("Account database error:",e);return reply({error:"Could not load your TrivexaAI account.",code:"ACCOUNT_UNAVAILABLE"},503);}
+  try{user=await getUser(env,claims);}catch(e){if(e?.code==="SIGNUP_DOMAIN_NOT_ALLOWED")return reply({error:"Only Gmail, Yahoo, Hotmail, Outlook, and Live email domains can create new accounts.",code:e.code},403);console.error("Account database error:",e);return reply({error:"Could not load your TrivexaAI account.",code:"ACCOUNT_UNAVAILABLE"},503);}
   if(!user)return reply({error:"Account unavailable."},503);
   const accountActionName=String(body.action||"").toLowerCase();
   const usageAction=getTrackedUsageAction(body,accountActionName||"generate_text");
