@@ -9,7 +9,7 @@ on:
       - "tests/calendar-reminder-regressions.test.mjs"
       - ".github/workflows/calendar-reminder-regressions.yml"
   push:
-    branches: [main]
+    branches: [main, feat/month-calendar-reminders]
     paths:
       - "content-calendar/**"
       - "cloudflare-worker/trivexaai-worker-auth.js"
