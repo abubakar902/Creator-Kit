@@ -129,7 +129,7 @@
           setMode("login");email.value=value;status.textContent="An account may already use this email. Log in with its password, or choose Google if that is how you signed up.";
         }else if(error.code==="EMAIL_NOT_VERIFIED"){
           status.textContent="Verify your email from the link we sent before logging in. You can request another link below.";resendWrap.hidden=false;
-        else if(error.code==="auth/operation-not-allowed")status.textContent="Email and password sign-in is not enabled for this Firebase project yet.";
+        }else if(error.code==="auth/operation-not-allowed")status.textContent="Email and password sign-in is not enabled for this Firebase project yet.";
         else if(["auth/invalid-credential","auth/user-not-found","auth/wrong-password"].includes(error.code))status.textContent="Email or password is incorrect. New here? Choose Create account.";
         else status.textContent=error.message||"Sign-in failed. Please try again.";
       }finally{submit.disabled=false;}
