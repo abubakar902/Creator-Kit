@@ -1,6 +1,6 @@
 # TrivexaAI Sign-in & Access Control — Setup
 
-This is a staged implementation. It is on a separate branch and is not live until Firebase, Cloudflare D1, Worker variables and the protected Worker are configured and tested.
+Email/password sign-in with Firebase verification links is live on GitHub Pages and the Cloudflare Worker. Google sign-in remains available. End-to-end signup and login with a real account have not been exercised.
 
 ## Policy
 - Public homepage, SEO and information pages remain open.
@@ -35,8 +35,13 @@ Secret:
 
 Keep all existing bindings and secrets for current tools (AI, CREATOR_LIMITER, GEMINI_API_KEY, VIDEO_DOWNLOADER_API_KEY, SAVEAPI_API_KEY, SAVERAPI_KEY, and anything else currently used). Do not delete them.
 
-## 4. Before deployment
-The prepared Worker reuses the latest saved Worker source supplied for this setup. Compare it with the actual currently deployed Worker first; if later edits exist, merge them before replacing the live code. Configure D1 and variables before deploying, or the Worker will reject protected requests as not configured. Deploy the Worker first, then the website files. Test unauthenticated POST returns 401, verified Google and email/password accounts get basic access, unverified email/password accounts cannot access the Worker, advanced actions return 403 until invited, and owner account can open `auth/admin.html`.
+## 4. Deployment status
+- Firebase Email/Password provider is enabled; the existing Google provider remains enabled.
+- Cloudflare Worker `creatorkit-ai` has the verified-email requirement and accepts Firebase Google and password providers.
+- GitHub PR #131 was merged to `main`; GitHub Pages is serving the email/password login and signup screen.
+- Cloudflare D1 binding `TRIVEXA_DB` and the existing Worker variables/secrets are in place.
+- Signup emails can use any valid domain. Firebase verification must be completed before the Worker grants access.
+- No end-to-end account signup or login has been performed.
 
 ## 5. Files
 - `auth/login.html`: email/password login and signup, email verification, password reset, and Google sign-in screen.
