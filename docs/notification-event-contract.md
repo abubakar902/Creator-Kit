@@ -22,41 +22,27 @@ Deduplication uses a unique per-user `dedupe_key` in D1. The notification list a
 
 Tool completion notifications for arbitrary AI jobs/exports are not wired because the current tool paths do not expose one common, verified asynchronous job-completion event. Add a notification only at the server-side point where success/failure is definitive and the owning UID is known. Do not notify on ordinary edits or clicks.
 
-## Future Content Calendar event contract (not implemented yet)
+## Content Calendar reminder contract
 
-The Content Calendar is a future feature. It must create only minimal reminder metadata, never upload draft content or media to the notification system.
+Calendar entries and their briefs remain local to the signed-in browser. When a reminder is enabled, the calendar sends only the item ID, title (up to 100 characters), platform, planned timestamp, reminder timestamp, workflow status and enabled state to the authenticated Worker. The Worker derives the UID from the verified Firebase session; the client never submits an owner UID.
 
-Suggested authenticated Worker request shape:
+- The reminder checkbox is on by default. The reminder time is 9:00 AM in the browser's local timezone, or the planned time if that is earlier. If the reminder time has already passed on the same day, it is queued to be delivered promptly.
+- `calendar_reminder_sync` upserts at most 100 reminder records per request and cancels deleted item IDs. Each user's rows are scoped by the verified UID.
+- Marking an item Published, turning its reminder off, or deleting it cancels an unsent reminder. A reminder is deduplicated by user, item and reminder timestamp.
+- The Worker stores only reminder metadata in D1. It does not receive the brief, notes, drafts, media, or content itself.
+- The month grid clips long titles to fit each day cell; the selected-day panel shows the complete title and item details.
 
-```json
-{
-  "action": "calendar_reminder_upsert",
-  "itemId": "calendar-item-id",
-  "title": "Video title",
-  "platform": "youtube",
-  "plannedAt": 1796209200,
-  "remindAt": 1796205600,
-  "status": "scheduled"
-}
-```
+### Background schedule and delivery
 
-The Worker must derive UID from the Firebase token and validate:
-- `itemId` is a bounded stable identifier.
-- `title` is plain text, trimmed and limited to 100 characters.
-- `platform` is from an explicit allowlist.
-- `plannedAt` and `remindAt` are valid Unix timestamps, with `remindAt` no later than `plannedAt`.
-- Only scheduled/draft items with an active reminder can be queued.
+The Worker now has a `scheduled()` handler that checks due D1 reminders and adds one `calendar` entry to the existing Notification Center. It skips disabled accounts and reminders more than 24 hours past their planned time. Delivery does not publish content.
 
-Use a D1 reminder row containing only UID, item ID, title, platform, planned timestamp, reminder timestamp, status and sent/cancelled state. Upsert on reschedule, cancel on delete, and suppress/cancel immediately when status becomes Published. Deduplicate each delivery by UID + item ID + reminder timestamp. Never claim that content was published; a reminder is only a reminder.
+The repository has no Wrangler configuration file, so the Cloudflare Cron Trigger must be enabled for the deployed Worker after deploying this Worker source:
 
-### Background scheduling dependency
+1. Open Cloudflare Workers & Pages and select the existing `creatorkit-ai` Worker.
+2. Deploy the Worker source that contains the `scheduled()` handler.
+3. Open **Settings → Triggers → Cron Triggers** and add `*/15 * * * *`.
 
-No Wrangler configuration file or existing `scheduled()` handler is present in this repository, and the Content Calendar data model does not exist yet. Therefore background reminder scheduling is deliberately not enabled in this change. A browser timer would not run reliably while the site is closed.
-
-When the Content Calendar is built, add a Cloudflare Cron Trigger to the existing Worker deployment, for example `*/15 * * * *`, and implement the Worker `scheduled(controller, env, ctx)` handler to select due D1 reminders, insert one in-app notification per dedupe key, and mark each reminder sent in the same safe processing flow. Configure the Cron Trigger in the Cloudflare dashboard (Worker > Settings/Triggers > Cron Triggers) or add `[triggers]\ncrons = ["*/15 * * * *"]` to the Wrangler config used for deployment. The owner must deploy that Worker configuration before reminders can run with the browser closed.
-
-No auto-publishing, external notification vendors, paid storage, or paid APIs are part of this contract.
-
+The trigger checks every 15 minutes. The notification appears in the TrivexaAI in-app bell (the bell refreshes while the page is open and checks again when reopened). It is not a Windows/browser push notification when the website is closed. No push vendor, email/SMS delivery, paid API, or auto-publishing integration is used.
 
 ## Cloud project restore coverage
 
