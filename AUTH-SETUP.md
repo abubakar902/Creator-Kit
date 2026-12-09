@@ -40,7 +40,8 @@ Keep all existing bindings and secrets for current tools (AI, CREATOR_LIMITER, G
 - Cloudflare Worker `creatorkit-ai` has the verified-email requirement and accepts Firebase Google and password providers.
 - GitHub PR #131 was merged to `main`; GitHub Pages is serving the email/password login and signup screen.
 - Cloudflare D1 binding `TRIVEXA_DB` and the existing Worker variables/secrets are in place.
-- Signup emails can use any valid domain. Firebase verification must be completed before the Worker grants access.
+- New signups and first-time Worker accounts are limited to Gmail (gmail.com and googlemail.com), Yahoo (yahoo.com), Hotmail (hotmail.com), Outlook (outlook.com), and Live (live.com) addresses. Firebase verification must be completed before the Worker grants access.
+- Existing D1 users keep their current account access and status.
 - No end-to-end account signup or login has been performed.
 
 ## 5. Files
