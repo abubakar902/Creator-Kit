@@ -256,7 +256,6 @@ function safeUser(r) {
 async function getUser(env, c) {
   const db = env.TRIVEXA_DB, now = Math.floor(Date.now()/1000);
   const email = c.email.trim().toLowerCase();
-  const existing = await db.prepare("SELECT uid FROM users WHERE uid=?").bind(c.sub).first();
   const owner = Boolean(env.ADMIN_EMAIL && email === String(env.ADMIN_EMAIL).trim().toLowerCase() && c.email_verified === true);
   await db.prepare(`INSERT INTO users (uid,email,display_name,photo_url,role,status,advanced_access,created_at,updated_at,last_seen_at)
     VALUES(?,?,?,?,?,'active',?,?,?,?) ON CONFLICT(uid) DO UPDATE SET
