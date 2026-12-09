@@ -21,6 +21,24 @@ button,input,select,textarea{font:inherit}button,a{-webkit-tap-highlight-color:t
 @media(max-width:850px){.filters{grid-template-columns:repeat(2,minmax(0,1fr))}.week-grid{grid-template-columns:1fr 1fr}.week-day{min-height:92px}}
 @media(max-width:600px){main{width:95%;margin-top:20px}.topbar{padding-inline:12px}.brand{font-size:13px}.back{min-height:36px;padding:7px 9px;font-size:10px}.hero{align-items:stretch;flex-direction:column}.hero .primary{width:100%}.toolbar{align-items:stretch;flex-direction:column}.date-nav{justify-content:space-between}.date-label{min-width:0;flex:1}.filters{grid-template-columns:1fr 1fr;padding:9px}.filter-field.search{grid-column:1/-1}.filter-date{grid-column:1/-1}.month-cell{min-height:73px;padding:5px 4px}.weekday{font-size:8px;padding:6px 1px}.event{padding:3px;font-size:8px}.item-card{grid-template-columns:auto minmax(0,1fr)}.item-actions{grid-column:2;justify-content:flex-start}.form-grid{grid-template-columns:1fr}.field.full{grid-column:auto}.dialog-actions{flex-direction:column-reverse}.dialog-actions-right{justify-content:flex-end}.list-toolbar{align-items:flex-start;flex-direction:column}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+
+/* Agenda-first visual refresh */
+.toolbar{padding:10px 12px}
+.filters{display:grid;grid-template-columns:1fr auto;align-items:center;padding:10px}
+.filters .filter-field:not(.search),.filters .filter-date{display:none}
+.filters .filter-field.search{display:block}
+.month-cell{min-height:38px;border:0;border-radius:50%;background:transparent;text-align:center;padding:8px 4px}
+.month-grid{gap:2px}.weekday{padding:6px 2px}
+#monthPanel{max-width:520px;margin:0 auto}.month-cell .event{display:none}
+.week-grid{grid-template-columns:1fr;gap:7px}
+.week-day{min-height:0;display:grid;grid-template-columns:72px minmax(0,1fr);align-items:start;padding:11px 13px;border-radius:11px}
+.week-day strong{grid-row:1;grid-column:1;font-size:11px}
+.week-day>span{grid-row:2;grid-column:1;margin:3px 0;color:var(--soft);font-size:10px}
+.week-day .event{grid-column:2;grid-row:1 / span 2;margin:0 0 5px;padding:8px 10px;font-size:11px}
+.week-day .event-title{font-size:12px}.week-day .event-meta{font-size:10px}
+.week-day:has(.event){background:rgba(155,108,255,.055)}
+.activity{margin-top:14px}
+@media(max-width:600px){.week-grid{grid-template-columns:1fr}.week-day{grid-template-columns:58px minmax(0,1fr);padding:10px}.filters{grid-template-columns:1fr auto}.filters .filter-field.search{grid-column:1}.month-cell{min-height:34px;padding:7px 2px}}
 </style>
 </head>
 <body>
@@ -115,7 +133,7 @@ const $=id=>document.getElementById(id);
 const app=$("calendarApp"),authLoading=$("authLoading"),statuses=["Idea","Draft","Ready","Published"];
 const platformNames=["YouTube","Instagram","TikTok","Facebook","LinkedIn","X","Other"];
 const typeNames=["Short video","Long video","Reel","Carousel","Static post","Story","Blog","Newsletter","Other"];
-let ownerUid="",items=[],activity=[],selected=new Set(),view="month",cursor=new Date(),editingId="",pendingPreset=[];
+let ownerUid="",items=[],activity=[],selected=new Set(),view="week",cursor=new Date(),editingId="",pendingPreset=[];
 cursor.setHours(0,0,0,0);
 const today=new Date();today.setHours(0,0,0,0);
 function showStatus(message,isError){const node=$("statusMessage");node.textContent=message||"";node.classList.toggle("error",!!isError);}
