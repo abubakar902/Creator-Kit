@@ -98,16 +98,40 @@ function applyTemplateStylePreset(item){
  document.getElementById("typeStatus").textContent=item.name+" style preset applied. You can customize every setting.";
 }
 function loadTemplateFootage(item){
- const video=document.getElementById("backgroundPreview"),status=document.getElementById("uploadStatus");
+ const video=document.getElementById("backgroundPreview"),status=document.getElementById("uploadStatus"),state=document.getElementById("previewState");
  if(!item.footageUrl)return;
+ let loadTimer=0,retriedWithoutCors=false;
+ const clearLoadTimer=()=>{if(loadTimer)window.clearTimeout(loadTimer);loadTimer=0;};
+ video.pause();video.removeAttribute("src");video.load();
  video.crossOrigin="anonymous";video.muted=true;video.loop=true;video.playsInline=true;video.hidden=false;
+ video.dataset.canvasSafe="pending";
  video.onloadeddata=()=>{
-  try{const probe=document.createElement("canvas");probe.width=2;probe.height=2;const probeContext=probe.getContext("2d");probeContext.drawImage(video,0,0,2,2);probeContext.getImageData(0,0,1,1);}
-  catch(error){video.pause();video.hidden=true;video.removeAttribute("src");video.load();status.textContent="This source does not allow safe canvas export in this browser. Choose another template or upload your own video.";document.getElementById("previewState").textContent="FOOTAGE BLOCKED";return;}
-  video.play().then(()=>{status.textContent="Licensed footage loaded · "+item.footageDetails+" · browser playback and canvas access verified.";}).catch(()=>{status.textContent="Footage is loaded. Press play on the preview to start it.";});
+  clearLoadTimer();
+  try{const probe=document.createElement("canvas");probe.width=2;probe.height=2;const probeContext=probe.getContext("2d");probeContext.drawImage(video,0,0,2,2);probeContext.getImageData(0,0,1,1);video.dataset.canvasSafe="true";}
+  catch(error){video.dataset.canvasSafe="false";}
+  video.play().then(()=>{
+   status.textContent=video.dataset.canvasSafe==="true"
+    ?"Licensed footage playing · "+item.footageDetails+" · preview and local export access verified."
+    :"Preview is playing. This source blocks canvas export in this browser; you can still edit the poetry, but choose another video or upload your own to export.";
+  }).catch(()=>{
+   status.textContent="Video is loaded. Press the play button on the preview to start it.";
+  });
  };
- video.onerror=()=>{video.hidden=true;status.textContent="Could not load the online licensed footage. Check your internet connection or upload your own background video.";document.getElementById("previewState").textContent="FOOTAGE OFFLINE";};
- video.src=item.footageUrl;video.load();status.textContent="Loading licensed footage from Wikimedia Commons…";
+ video.onerror=()=>{
+  clearLoadTimer();
+  if(!retriedWithoutCors){
+   retriedWithoutCors=true;video.dataset.canvasSafe="false";video.removeAttribute("crossorigin");
+   status.textContent="Retrying this video in preview-only mode…";
+   video.src=item.footageUrl;video.load();loadTimer=window.setTimeout(()=>{if(video.readyState<2){video.hidden=true;state.textContent="SCENE PREVIEW";status.textContent="This video could not start in this browser. Try another cinematic template or upload your own MP4/WebM video."; }},18000);
+   return;
+  }
+  video.hidden=true;state.textContent="SCENE PREVIEW";
+  status.textContent="This video format or source is not supported here. Try another template or upload your own MP4/WebM video.";
+ };
+ video.src=item.footageUrl;video.load();status.textContent="Loading licensed footage…";
+ loadTimer=window.setTimeout(()=>{
+  if(video.readyState<2){video.hidden=true;state.textContent="SCENE PREVIEW";status.textContent="This video is taking too long to load. Try another template or upload your own video.";}
+ },18000);
 }
 function selectTemplate(item){
  activeTemplate=item;clearUploadedVideo(false);
@@ -429,7 +453,7 @@ function setupTimeline(){
   timelineFrame=Number(el("playhead").value);timelineFrameHandle=requestAnimationFrame(step);
  });
  el("timelineStop").addEventListener("click",()=>{stopTimeline();setPlayhead(0);});
- const liveCopy=el("previewCopy");liveCopy.hidden=false;liveCopy.classList.add("timeline-layer");liveCopy.dataset.layerId=String(timelineLayers[0].id);liveCopy.querySelector(".preview-kicker").hidden=true;liveCopy.querySelector(".preview-author").hidden=true;
+ const legacyCopy=el("previewCopy");if(legacyCopy)legacyCopy.remove();
  loadSelectedLayer();
  el("animationNav").addEventListener("click",()=>{document.getElementById("animationHeading").scrollIntoView({behavior:"smooth",block:"center"});});
 }
