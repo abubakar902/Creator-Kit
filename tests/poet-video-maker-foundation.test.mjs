@@ -219,3 +219,11 @@ test("all fourteen curated templates use real licensed footage with source metad
  assert.match(js,/video\.crossOrigin="anonymous"/);
  assert.match(js,/probeContext\.getImageData\(0,0,1,1\)/);
 });
+
+test("live poetry preview renders each timeline text layer as an absolutely positioned stage overlay",()=>{
+ assert.match(js,/node\.style\.position="absolute"/);
+ assert.match(js,/node\.querySelector\("strong"\)\.textContent=layer\.text\|\|"Your words appear here"/);
+ assert.match(js,/node\.style\.display=.*layer\.start/);
+ assert.match(css,/\.timeline-layer\{position:absolute/);
+ assert.match(js,/controls\.forEach\(id=>el\(id\)\.addEventListener/);
+});
