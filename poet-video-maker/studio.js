@@ -112,7 +112,7 @@ function selectTemplate(item){
  document.getElementById("selectedTemplateName").textContent=item.name;
  document.getElementById("selectedTemplateDescription").textContent=item.description+" Typography and animation preset included."+(item.footageUrl?" Source: "+item.footageSource+" · Creator: "+(item.footageCreator||"See source page")+" · License: "+item.footageLicense+".":"");
  document.getElementById("previewState").textContent=item.footageUrl?"REAL FOOTAGE":"STYLE PRESET";
- applyTemplateStylePreset(item);if(item.footageUrl)loadTemplateFootage(item);else document.getElementById("uploadStatus").textContent="No custom video selected.";
+ applyTemplateStylePreset(item);const activeLayer=selectedTimelineLayer();if(activeLayer&&typeof setPlayhead==="function"){const entrance=Math.max(.2,Number(activeLayer.entranceDuration)||.8);setPlayhead(Math.min(activeLayer.start+entrance,activeLayer.end-.1));}if(item.footageUrl)loadTemplateFootage(item);else document.getElementById("uploadStatus").textContent="No custom video selected.";
  renderTemplates();
 }
 
@@ -243,7 +243,7 @@ function renderTimelinePreview(){
    node.addEventListener("pointercancel",()=>{});
   }
   node.dataset.layerId=String(layer.id);
-  node.style.position="absolute";
+  node.style.position="absolute";node.style.zIndex="5";node.style.visibility="visible";
   node.setAttribute("aria-label","Poetry text layer "+layer.id);
   node.querySelector("strong").textContent=layer.text||"Your words appear here";
   node.style.left=layer.x+"%";node.style.top=layer.y+"%";
