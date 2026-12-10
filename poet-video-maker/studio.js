@@ -340,6 +340,7 @@ function stopTimeline(){timelinePlaying=false;cancelAnimationFrame(timelineFrame
 let timelineFrameHandle=0;
 function setupTimeline(){
  const el=id=>document.getElementById(id);
+ // The timeline owns the live preview; keep the earlier single-text preview hidden to avoid duplicate text.
  timelineLayers[0].text=el("poemText").value;
  el("addTextLayer").addEventListener("click",()=>{
   if(timelineLayers.length>=12){el("timelineStatus").textContent="Maximum 12 text layers reached.";return;}
@@ -385,6 +386,7 @@ function setupTimeline(){
   timelineFrame=Number(el("playhead").value);timelineFrameHandle=requestAnimationFrame(step);
  });
  el("timelineStop").addEventListener("click",()=>{stopTimeline();setPlayhead(0);});
+ el("previewCopy").hidden=true;
  loadSelectedLayer();
  el("animationNav").addEventListener("click",()=>{document.getElementById("animationHeading").scrollIntoView({behavior:"smooth",block:"center"});});
 }
