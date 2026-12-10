@@ -181,4 +181,12 @@ test("public-domain moving horse footage is a curated template and is canvas-exp
  assert.match(js,/REAL VIDEO · PUBLIC DOMAIN/);
 });
 
-test("colourful Rainbow Falls footage is a CC0 cinematic template with canvas export protection",()=>{\n assert.match(js,/id:"rainbow-falls"/);\n assert.match(js,/https:\\/\\/upload\\.wikimedia\\.org\\/wikipedia\\/commons\\/a\\/a7\\/V8\\.webm/);\n assert.match(js,/footageLicense:"CC0 1\\.0 Universal Public Domain Dedication"/);\n assert.match(js,/Rainbow over Murchison Falls National Park/);\n assert.match(js,/function loadTemplateFootage\\(item\\)/);\n assert.match(js,/probeContext\\.getImageData\\(0,0,1,1\\)/);\n assert.match(js,/REAL VIDEO · PUBLIC DOMAIN/);\n});\n
+test("colourful Rainbow Falls footage is a CC0 cinematic template with canvas export protection",()=>{
+ assert.match(js,/id:"rainbow-falls"/);
+ assert.match(js,/https:\/\/upload\.wikimedia\.org\/wikipedia\/commons\/a\/a7\/V8\.webm/);
+ assert.match(js,/footageLicense:"CC0 1\.0 Universal Public Domain Dedication"/);
+ assert.match(js,/Rainbow over Murchison Falls National Park/);
+ assert.match(js,/function loadTemplateFootage\(item\)/);
+ assert.match(js,/probeContext\.getImageData\(0,0,1,1\)/);
+ assert.match(js,/REAL VIDEO · PUBLIC DOMAIN/);
+});
