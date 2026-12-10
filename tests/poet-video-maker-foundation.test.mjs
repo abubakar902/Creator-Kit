@@ -138,3 +138,20 @@ test("access verification has a bounded timeout before showing the editor",()=>{
 test("local video renderer exports the canvas timeline with browser-supported formats",()=>{
  assert.match(js,/function paintExportFrame/);assert.match(js,/function renderAndDownload/);assert.match(js,/canvas\.captureStream\(fps\)/);assert.match(js,/new MediaRecorder\(stream/);assert.match(js,/MediaRecorder\.isTypeSupported/);assert.match(js,/timelineLayers/);assert.match(js,/audioDestination\.stream/);assert.match(js,/trivexaai-poetry-video/);assert.match(js,/video\.currentTime=0/);assert.match(js,/startVideoExport/);assert.match(js,/profile\?\.access\?\.videoStudio!==true/);assert.doesNotMatch(js,/fetch\(|XMLHttpRequest/);
 });
+
+test("typography has editable outline, weight, shadow, glow, panel and rotation controls",()=>{
+ for(const id of ["fontWeight","outlineEnabled","outlineColor","outlineWidth","shadowEnabled","shadowColor","shadowBlur","shadowOffsetY","glowEnabled","glowColor","glowIntensity","panelColor","panelOpacity","panelRadius","textRotation"])assert.ok(html.includes('id="'+id+'"'),id);
+ for(const feature of ["outlineEnabled","outlineColor","outlineWidth","fontWeight","shadowBlur","glowIntensity","panelOpacity","panelRadius","rotation"])assert.ok(js.includes(feature),feature);
+ assert.match(js,/ctx\.strokeStyle=layer\.outlineColor/);
+ assert.match(js,/ctx\.lineWidth=Number\(layer\.outlineWidth/);
+ assert.match(js,/titleNode\.style\.webkitTextStroke/);
+ assert.match(js,/titleNode\.style\.fontWeight/);
+});
+test("per-layer typography styling is loaded, previewed and included in local render",()=>{
+ assert.match(js,/function applyTypographyToLayer/);
+ assert.match(js,/const styleDefaults=/);
+ assert.match(js,/ctx\.rotate\(\(Number\(layer\.rotation\)/);
+ assert.match(js,/layer\.panelColor/);
+ assert.match(js,/layer\.glowColor/);
+ assert.match(js,/layer\.shadowColor/);
+});
