@@ -53,7 +53,7 @@ test("custom preview exposes playback controls and cleans pending object URLs",(
 });
 
 test("Phase 3 typography editor exposes live text and styling controls",()=>{
- for(const id of ["typographyEditor","poemText","fontFamily","fontSize","textColor","textAlign","lineSpacing","letterSpacing","textOpacity","textEffect","textPanel","resetTypography","positionReadout"])assert.ok(html.includes('id="'+id+'"'),id);
+ for(const id of ["typographyEditor","poemText","fontFamily","fontSize","textColor","textAlign","lineSpacing","letterSpacing","textOpacity","fontWeight","outlineEnabled","outlineColor","outlineWidth","shadowEnabled","shadowColor","shadowBlur","shadowOffsetY","glowEnabled","glowColor","glowIntensity","textPanel","panelColor","panelOpacity","panelRadius","textRotation","resetTypography","positionReadout"])assert.ok(html.includes('id="'+id+'"'),id);
  assert.match(js,/function setupTypography/);
  assert.match(js,/pointerdown/);
  assert.match(js,/pointermove/);
