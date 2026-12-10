@@ -261,7 +261,7 @@ function renderTimeline(){
   clip.addEventListener("click",()=>{selectedLayerId=layer.id;loadSelectedLayer();});
   clip.addEventListener("pointerdown",event=>{
    if(event.target.classList.contains("clip-edge"))return;
-   timelineDrag={id:layer.id,startX:event.clientX,originalStart:layer.start,originalEnd:layer.end,trackWidth:track.getBoundingClientRect().width};
+   timelineDrag={id:layer.id,mode:event.target.classList.contains("start")?"start":event.target.classList.contains("end")?"end":"move",startX:event.clientX,originalStart:layer.start,originalEnd:layer.end,trackWidth:track.getBoundingClientRect().width};
    clip.setPointerCapture(event.pointerId);event.preventDefault();
   });
   clip.addEventListener("pointermove",event=>{
