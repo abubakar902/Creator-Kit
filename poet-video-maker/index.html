@@ -68,7 +68,7 @@
             <div class="preview-head"><div><span class="eyebrow">LIVE PREVIEW</span><h2>Your video stage</h2></div><span class="ratio-pill">9:16 PORTRAIT</span></div>
             <div class="preview-wrap"><div class="preview-stage" id="previewStage" data-scene="rain" aria-label="Selected scene preview">
               <video id="backgroundPreview" class="background-preview" playsinline muted loop controls hidden></video>
-              <div class="scene-glow"></div><div class="preview-copy" id="previewCopy" aria-live="polite"><span class="preview-kicker" id="previewKicker">YOUR WORDS HERE</span><strong id="previewTitle">Some feelings<br>need no <i>sound.</i></strong><span class="preview-author" id="previewAuthor">— YOUR SIGNATURE</span></div><span class="preview-watermark">TRIVEXAAI</span>
+              <div class="scene-glow"></div><div class="preview-copy" id="previewCopy" aria-live="polite"><span class="preview-kicker" id="previewKicker">YOUR WORDS HERE</span><strong id="previewTitle" dir="auto">Some feelings<br>need no <i>sound.</i></strong><span class="preview-author" id="previewAuthor">— YOUR SIGNATURE</span></div><span class="preview-watermark">TRIVEXAAI</span>
             </div></div>
             <div class="preview-footer"><span id="previewCaption">Scene preset · After the rain</span><span class="preview-state" id="previewState">PREVIEW ONLY</span></div>
             <p class="preview-disclaimer">This is a visual preview. Export and timeline editing are scheduled for later phases.</p>
@@ -80,7 +80,8 @@
           <div class="type-layout">
             <div class="type-inputs">
               <label class="control-label" for="poemText">Your poetry / text</label>
-              <textarea id="poemText" rows="4" maxlength="500" placeholder="Write your poetry here…">Some feelings\nneed no sound.</textarea>
+              <textarea id="poemText" rows="4" maxlength="500" placeholder="Write your poetry here…">Some feelings
+need no sound.</textarea>
               <div class="type-row"><label class="control-label" for="fontFamily">Font style<select id="fontFamily"><option value="serif">Classic Serif</option><option value="sans">Modern Sans</option><option value="urdu">Urdu / Arabic Nastaliq fallback</option><option value="elegant">Elegant Display</option></select></label><label class="control-label" for="fontSize">Size <output id="fontSizeValue">26</output> px<input id="fontSize" type="range" min="14" max="54" value="26"></label></div>
               <div class="type-row"><label class="control-label" for="textColor">Text color<input id="textColor" type="color" value="#ffffff"></label><label class="control-label" for="textAlign">Alignment<select id="textAlign"><option value="center">Center</option><option value="left">Left</option><option value="right">Right</option></select></label></div>
               <div class="type-row"><label class="control-label" for="lineSpacing">Line spacing <output id="lineSpacingValue">1.35</output><input id="lineSpacing" type="range" min="1" max="2" step=".05" value="1.35"></label><label class="control-label" for="letterSpacing">Letter spacing <output id="letterSpacingValue">0</output> px<input id="letterSpacing" type="range" min="-1" max="5" step=".5" value="0"></label></div>
