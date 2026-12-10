@@ -90,3 +90,12 @@ The curated entries in this phase are visual scene presets rendered by CSS, not 
 - Browser codec availability varies by browser and operating system.
 - Canvas rendering recreates the editor's styling and motion; exact font appearance depends on device fonts. Cross-browser visual/audio-sync tests remain required.
 - Long renders can use significant memory. A real browser export test with Urdu/Arabic text, uploaded footage and audio is still required.
+
+
+## Typography upgrade — editable style controls
+- Adds editable outline enable/disable, custom stroke color and thickness for each selected text layer.
+- Adds font weight, independent shadow color/blur/vertical offset, independent glow color/intensity, configurable text panel color/opacity/corner radius, and text rotation.
+- Selected-layer settings load back into the controls when switching timeline layers.
+- The same style properties are applied to the live layer preview and canvas export renderer.
+- Emoji characters can be entered directly in poetry text; glyph appearance depends on the browser/device font support.
+- This update does not yet add bundled stock-video footage. Curated scene cards are still visual presets; cinematic footage library remains a separate implementation task and must use properly licensed, locally renderable assets.
