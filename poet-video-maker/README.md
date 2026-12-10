@@ -2,7 +2,16 @@
 
 Separate TrivexaAI Premium Projects studio.
 
-## Delivered in Phase 2\n- Ten visual scene presets, category filters and local background-video preview.\n\n## Delivered in Phase 3\n- Live poetry text editor with a 500-character limit and instant preview updates.\n- Device-local font stacks: classic serif, modern sans, Urdu/Arabic Nastaliq/Naskh fallback and elegant display.\n- Font size, text color, alignment, line spacing, letter spacing and opacity controls.\n- Soft shadow, outline, glow and no-effect styles, plus optional translucent text panel.\n- Drag-to-position text on the portrait preview with a percentage position readout.\n- Responsive controls and touch pointer support; no external font CDN or paid service.
+## Delivered in Phase 2
+- Ten visual scene presets, category filters and local background-video preview.
+
+## Delivered in Phase 3
+- Live poetry text editor with a 500-character limit and instant preview updates.
+- Device-installed font stacks: classic serif, modern sans, Urdu/Arabic Nastaliq/Naskh fallback and elegant display.
+- Font size, text color, alignment, line spacing, letter spacing and opacity controls.
+- Soft shadow, outline, glow and no-effect styles, plus optional translucent text panel.
+- Drag-to-position text on the portrait preview with a percentage position readout.
+- Responsive controls and touch pointer support; no external font CDN or paid service.
 - Ten curated visual scene presets across Sad, Romantic, Motivational, Nature and Dreamy categories.
 - Live search across scene names, categories, mood labels and keywords.
 - Category filters and accessible selected-template states.
@@ -22,7 +31,12 @@ The curated entries in this phase are visual scene presets rendered by CSS, not 
 - No Worker, D1, Firebase configuration, production service or existing editor changes.
 - No third-party APIs, paid dependencies, external media services or cloud media uploads.
 
-## Phase 3 limitations\n- Font names are local-device font stacks, not bundled or downloaded font files; exact Urdu/Nastaliq appearance depends on installed fonts.\n- Text styling and position are preview-only at this phase; project persistence and rendering into an exported video are not implemented.\n- Multiple independent timed text layers are planned with the advanced timeline phase.\n\n## Verification still required
+## Phase 3 limitations
+- Font names are local-device font stacks, not bundled or downloaded font files; exact Urdu/Nastaliq appearance depends on installed fonts.
+- Text styling and position are preview-only at this phase; project persistence and rendering into an exported video are not implemented.
+- Multiple independent timed text layers are planned with the advanced timeline phase.
+
+## Verification still required
 - Automated Node regression tests and JavaScript syntax checks.
 - Manual signed-in / no-access checks.
 - Desktop and mobile browser QA, including actual file playback across supported browsers.
