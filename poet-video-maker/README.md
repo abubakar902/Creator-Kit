@@ -30,7 +30,7 @@ Separate TrivexaAI Premium Projects studio.
 - Responsive timeline layout with touch-friendly clip manipulation and accessible control labels.
 
 ## Curated cinematic footage library
-All 14 curated templates now load real moving video backgrounds rather than CSS-only scene artwork. Each template retains its own typography and motion preset, and the live preview and canvas renderer use the selected footage. The CSS scene remains a visual fallback only when no video source is selected.
+All 18 curated templates now load real moving video backgrounds rather than CSS-only scene artwork. Each template retains its own typography and motion preset, and the live preview and canvas renderer use the selected footage. The CSS scene remains a visual fallback only when no video source is selected.
 - **Vintage Gallop** — Muybridge horse sequence; Public Domain Mark 1.0.
 - **Rainbow Falls** — rainbow over Murchison Falls; CC0 1.0.
 - **Pink Horizon** — pink-and-gold beach sunrise; CC0 1.0.
@@ -143,3 +143,8 @@ All 14 curated templates now load real moving video backgrounds rather than CSS-
 - **Pink Horizon** — a 26-second portrait 1080×1920 beach sunrise clip with pink, yellow and warm sand tones. Source: https://commons.wikimedia.org/wiki/File:Sunrise_Glow_Over_Surf_Beach_with_Pink_Horizon_and_Vibrant_Sand_Tones.webm — creator JaredMcKenzie, CC0 1.0.
 - **Golden Horizon** — a 37-second 1920×1080 golden sunset filmed in Mexico. Source: https://commons.wikimedia.org/wiki/File:Golden_sunset_filmed_in_January.webm — creator Vicky Ponce, CC0 1.0.
 - Both use the same anonymous-CORS and canvas pixel-access check as Rainbow Falls, with their own warm colour and typography/motion presets.
+
+
+### Expanded cinematic library and fonts
+
+The curated library now includes 18 licensed moving video backgrounds, including Cloud Drift, River Mirror, Misty River and River Stories. Each added clip is CC0 1.0 and streams from its Wikimedia Commons source; no footage is bundled in the repository. Typography offers 14 device-local font stacks (including Urdu Nastaliq and Arabic Naskh fallbacks); exact typefaces depend on fonts available on the user's device. The timeline preview reuses the primary preview text layer so poetry stays above the cinematic footage. Template selection places the preview playhead beyond the entrance animation's initial invisible frame.
