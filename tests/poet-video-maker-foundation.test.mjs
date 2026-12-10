@@ -158,7 +158,7 @@ test("per-layer typography styling is loaded, previewed and included in local re
 
 
 test("every curated template applies its own typography and motion preset",()=>{
- assert.equal((js.match(/preset:\{fontKey:/g)||[]).length,11);
+ assert.equal((js.match(/preset:\{fontKey:/g)||[]).length,12);
  assert.match(js,/function applyTemplateStylePreset\(item\)/);
  assert.match(js,/Object\.assign\(layer,style,\{x,y\}\)/);
  assert.match(js,/applyTemplateStylePreset\(item\)/);
@@ -180,3 +180,5 @@ test("public-domain moving horse footage is a curated template and is canvas-exp
  assert.match(js,/cross-origin restrictions/);
  assert.match(js,/REAL VIDEO · PUBLIC DOMAIN/);
 });
+
+test("colourful Rainbow Falls footage is a CC0 cinematic template with canvas export protection",()=>{\n assert.match(js,/id:"rainbow-falls"/);\n assert.match(js,/https:\\/\\/upload\\.wikimedia\\.org\\/wikipedia\\/commons\\/a\\/a7\\/V8\\.webm/);\n assert.match(js,/footageLicense:"CC0 1\\.0 Universal Public Domain Dedication"/);\n assert.match(js,/Rainbow over Murchison Falls National Park/);\n assert.match(js,/function loadTemplateFootage\\(item\\)/);\n assert.match(js,/probeContext\\.getImageData\\(0,0,1,1\\)/);\n assert.match(js,/REAL VIDEO · PUBLIC DOMAIN/);\n});\n
