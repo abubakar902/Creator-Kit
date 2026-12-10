@@ -226,6 +226,8 @@ function renderTimelinePreview(){
    node.addEventListener("pointercancel",()=>{});
   }
   node.dataset.layerId=String(layer.id);
+  node.style.position="absolute";
+  node.setAttribute("aria-label","Poetry text layer "+layer.id);
   node.querySelector("strong").textContent=layer.text||"Your words appear here";
   node.style.left=layer.x+"%";node.style.top=layer.y+"%";
   node.style.transform="translate(-50%,-50%)";
