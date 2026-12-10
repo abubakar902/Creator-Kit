@@ -234,7 +234,7 @@ function applyTypographyToLayer(){
  const el=id=>document.getElementById(id);
  layer.text=el("poemText").value;
  layer.fontFamily=({serif:'Georgia,"Times New Roman",serif',sans:"Arial,Helvetica,sans-serif",urdu:'"Noto Nastaliq Urdu","Noto Naskh Arabic","Jameel Noori Nastaleeq",serif',elegant:'"Palatino Linotype","Book Antiqua",serif'})[el("fontFamily").value];
- layer.fontSize=Number(el("fontSize").value);layer.color=el("textColor").value;layer.align=el("textAlign").value;
+ layer.fontKey=el("fontFamily").value;layer.fontSize=Number(el("fontSize").value);layer.color=el("textColor").value;layer.align=el("textAlign").value;
  layer.lineSpacing=Number(el("lineSpacing").value);layer.letterSpacing=Number(el("letterSpacing").value);
  layer.opacity=Number(el("textOpacity").value);layer.effect=el("textEffect").value;layer.panel=el("textPanel").checked;
  renderTimelinePreview();
