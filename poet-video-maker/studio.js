@@ -407,6 +407,85 @@ function setupLibrary(){
  renderTemplates();
 }
 
+
+function setupWizard(){
+ const workspace=document.getElementById("workspace");
+ const main=workspace.querySelector(".main-area");
+ const grid=main.querySelector(".studio-grid");
+ const template=grid.querySelector(".template-column");
+ const preview=grid.querySelector(".preview-column");
+ const typography=document.getElementById("typographyEditor");
+ const timeline=document.getElementById("timelineEditor");
+ const side=workspace.querySelector(".side-panel");
+ const inspector=workspace.querySelector(".inspector-panel");
+ const welcome=main.querySelector(".welcome-row");
+ side.hidden=true;inspector.hidden=true;welcome.hidden=true;
+ const shell=document.createElement("section");shell.className="wizard-shell";
+ const heading=document.createElement("div");heading.className="wizard-heading";
+ heading.innerHTML='<div><span class="eyebrow">POET VIDEO WORKFLOW</span><h1>Create your poetry video</h1><p>Complete each step. Your preview stays beside you and updates as you edit.</p></div><span class="wizard-save-state" id="wizardSaveState">LOCAL PROJECT</span>';
+ const progress=document.createElement("div");progress.className="wizard-progress";
+ const steps=[["Template","Choose a background"],["Typography","Write and style"],["Audio","Add music (optional)"],["Timeline","Set timing"],["Save & Download","Export your video"]];
+ const progressItems=document.createElement("div");progressItems.className="wizard-progress-items";
+ steps.forEach((item,index)=>{const button=document.createElement("button");button.type="button";button.className="wizard-step";button.dataset.step=String(index);button.innerHTML='<span class="wizard-step-number">'+(index+1)+'</span><span><b>'+item[0]+'</b><small>'+item[1]+'</small></span>';button.disabled=true;progressItems.append(button);});
+ progress.append(progressItems);
+ const layout=document.createElement("div");layout.className="wizard-layout";
+ const editor=document.createElement("div");editor.className="wizard-editor";
+ const previewPane=document.createElement("div");previewPane.className="wizard-preview";
+ previewPane.append(preview);
+ const audio=document.createElement("section");audio.className="wizard-panel audio-step";audio.hidden=true;
+ audio.innerHTML='<div class="section-head"><div><span class="eyebrow">STEP 3 · OPTIONAL AUDIO</span><h2>Add background audio</h2><p>Upload a music or audio file from your device. You can also skip this step.</p></div><span class="count-pill">OPTIONAL</span></div><div class="audio-upload-card"><label class="control-label" for="poetAudioInput">Choose audio file<input id="poetAudioInput" type="file" accept="audio/*"></label><audio id="poetAudioPreview" controls hidden></audio><label class="control-label" for="poetAudioVolume">Audio volume <output id="poetAudioVolumeValue">80%</output><input id="poetAudioVolume" type="range" min="0" max="100" value="80"></label><p id="poetAudioStatus" role="status">No audio selected. This step is optional.</p><button class="secondary-button" id="removePoetAudio" type="button" hidden>Remove audio</button></div>';
+ const finish=document.createElement("section");finish.className="wizard-panel export-step";finish.hidden=true;
+ finish.innerHTML='<div class="section-head"><div><span class="eyebrow">STEP 5 · FINAL OUTPUT</span><h2>Save & download</h2><p>Review your project and choose export settings.</p></div><span class="count-pill">FINAL STEP</span></div><div class="export-settings"><label class="control-label" for="exportFormat">Format<select id="exportFormat"><option value="auto">Best supported format</option><option value="video/mp4">MP4 (if supported by this browser)</option><option value="video/webm">WebM</option></select></label><label class="control-label" for="exportResolution">Resolution<select id="exportResolution"><option value="1080">1080 × 1920 (Full HD)</option><option value="720">720 × 1280 (HD)</option><option value="480">480 × 854 (SD)</option></select></label><label class="control-label" for="exportFps">Frame rate<select id="exportFps"><option value="30">30 FPS</option><option value="24">24 FPS</option><option value="60">60 FPS</option></select></label></div><div class="export-notice" id="exportNotice" role="status"><b>Video export engine is not connected yet.</b><p>These settings are collected here, but the final video download will be enabled after the rendering engine is implemented and tested.</p></div><button class="primary-button" id="saveProjectSettings" type="button">Save project settings</button><p id="projectSaveStatus" role="status">Project settings can be saved as a local project file. Uploaded media remains on this device.</p>';
+ const footer=document.createElement("div");footer.className="wizard-footer";
+ const back=document.createElement("button");back.type="button";back.className="secondary-button";back.id="wizardBack";back.textContent="← Back";
+ const stepLabel=document.createElement("span");stepLabel.id="wizardStepLabel";stepLabel.textContent="Step 1 of 5";
+ const next=document.createElement("button");next.type="button";next.className="primary-button";next.id="wizardNext";next.textContent="Continue →";
+ footer.append(back,stepLabel,next);
+ const top=document.createElement("div");top.className="wizard-top";top.append(heading,progress);
+ editor.append(template,typography,audio,timeline,finish,footer);
+ layout.append(editor,previewPane);
+ shell.append(top,layout);
+ main.append(shell);
+ grid.remove();
+ let current=0,audioUrl=null;
+ const panels=[template,typography,audio,timeline,finish];
+ const setStep=index=>{
+  current=Math.max(0,Math.min(4,index));
+  panels.forEach((panel,i)=>panel.hidden=i!==current);
+  progressItems.querySelectorAll("button").forEach((button,i)=>{button.disabled=i>current;button.classList.toggle("current",i===current);button.classList.toggle("complete",i<current);button.setAttribute("aria-current",i===current?"step":"false");});
+  back.disabled=current===0;
+  next.hidden=current===4;
+  next.textContent=current===3?"Review & Save →":"Continue →";
+  stepLabel.textContent="Step "+(current+1)+" of 5";
+  preview.querySelector(".preview-disclaimer").textContent=current<4?"Live preview · Changes update as you edit":"Final preview · Review before export";
+  if(current===1)typography.scrollIntoView({block:"nearest"});
+  if(current===3)renderTimelinePreview();
+  shell.dataset.activeStep=String(current+1);
+ };
+ back.addEventListener("click",()=>setStep(current-1));
+ next.addEventListener("click",()=>setStep(current+1));
+ progressItems.addEventListener("click",event=>{const button=event.target.closest("button[data-step]");if(button&&!button.disabled)setStep(Number(button.dataset.step));});
+ const audioInput=audio.querySelector("#poetAudioInput"),audioPreview=audio.querySelector("#poetAudioPreview");
+ audioInput.addEventListener("change",()=>{
+  const file=audioInput.files?.[0];if(!file)return;
+  if(!file.type.startsWith("audio/")){audio.querySelector("#poetAudioStatus").textContent="Please choose a supported audio file.";audioInput.value="";return;}
+  if(file.size>100*1024*1024){audio.querySelector("#poetAudioStatus").textContent="Audio file is larger than 100 MB.";audioInput.value="";return;}
+  if(audioUrl)URL.revokeObjectURL(audioUrl);
+  audioUrl=URL.createObjectURL(file);audioPreview.src=audioUrl;audioPreview.hidden=false;
+  audio.querySelector("#poetAudioStatus").textContent=file.name+" · "+(file.size/1024/1024).toFixed(1)+" MB · local only";
+  audio.querySelector("#removePoetAudio").hidden=false;
+ });
+ audio.querySelector("#poetAudioVolume").addEventListener("input",event=>{audioPreview.volume=Number(event.target.value)/100;audio.querySelector("#poetAudioVolumeValue").textContent=event.target.value+"%";});
+ audio.querySelector("#removePoetAudio").addEventListener("click",()=>{audioPreview.pause();audioPreview.removeAttribute("src");audioPreview.load();audioPreview.hidden=true;if(audioUrl)URL.revokeObjectURL(audioUrl);audioUrl=null;audioInput.value="";audio.querySelector("#poetAudioStatus").textContent="No audio selected. This step is optional.";audio.querySelector("#removePoetAudio").hidden=true;});
+ document.getElementById("saveProjectSettings").addEventListener("click",()=>{
+  const project={formatVersion:1,product:"TrivexaAI Poet Video Maker",savedAt:new Date().toISOString(),template:activeTemplate,typography:{text:document.getElementById("poemText").value,font:document.getElementById("fontFamily").value,fontSize:document.getElementById("fontSize").value,color:document.getElementById("textColor").value,alignment:document.getElementById("textAlign").value},timeline:{duration:projectDuration,layers:timelineLayers},audio:{filename:audioInput.files?.[0]?.name||null,volume:audioPreview.volume}};
+  const blob=new Blob([JSON.stringify(project,null,2)],{type:"application/json"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="poet-video-project.json";a.click();URL.revokeObjectURL(url);
+  document.getElementById("projectSaveStatus").textContent="Project settings file saved. Re-select local media when reopening; media files are not embedded.";
+ });
+ window.addEventListener("beforeunload",()=>{if(audioUrl)URL.revokeObjectURL(audioUrl);});
+ setStep(0);
+}
+
 async function boot(){
  if(!authConfigured){showError("Sign-in unavailable","TrivexaAI authentication is not configured in this browser.");return;}
  try{
