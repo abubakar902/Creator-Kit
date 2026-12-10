@@ -94,6 +94,11 @@ test("Phase 5 exposes independent per-layer entrance, exit and continuous animat
  assert.match(css,/\.animation-inspector/);
  assert.match(docs,/Phase 5/);
 });
+test("hidden workspace and inactive preview stay hidden until authenticated setup completes",()=>{
+ assert.match(css,/\[hidden\]\\?\{display:none!important\}/);
+ assert.match(html,/<main class="workspace" id="workspace" hidden>/);
+ assert.match(js,/el\("previewCopy"\)\.hidden=true/);
+});
 test("Phase 5 keeps animation preview local and preserves the Premium Projects access gate",()=>{
  assert.match(js,/profile\?\.access\?\.videoStudio!==true/);
  assert.doesNotMatch(js,/fetch\(|XMLHttpRequest|localStorage|sessionStorage/);
