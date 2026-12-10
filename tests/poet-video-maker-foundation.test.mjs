@@ -244,7 +244,7 @@ test("licensed video templates retain preview when canvas access is blocked and 
  assert.match(js,/video\.dataset\.canvasSafe="false"/);
  assert.match(js,/video\.removeAttribute\("crossorigin"\)/);
  assert.match(js,/Retrying this video in preview-only mode/);
- assert.match(js,/window\\.setTimeout/);
+ assert.match(js,/window\.setTimeout/);
  assert.match(js,/Video is loaded\. Press the play button on the preview to start it/);
  assert.match(js,/This video format or source is not supported here/);
 });
