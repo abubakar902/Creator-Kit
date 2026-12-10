@@ -66,3 +66,20 @@ test("typography uses device-local font stacks without external font services",(
  assert.doesNotMatch(html,/fonts\.googleapis|use\.typekit|@import/);
  assert.match(docs,/Device-installed font stacks/);
 });
+
+test("Phase 4 timeline supports independent timed text layers",()=>{
+ for(const id of ["timelineEditor","projectDuration","addTextLayer","playhead","timelinePlay","timelineStop","textLane","layerStart","layerEnd","layerDurationValue","deleteTextLayer"])assert.ok(html.includes('id="'+id+'"'),id);
+ for(const feature of ["function setupTimeline","function renderTimeline","function renderTimelinePreview","function applyTypographyToLayer","timelineLayers","pointermove","requestAnimationFrame","clip-edge"])assert.ok(js.includes(feature),feature);
+ assert.match(js,/timelineLayers\.length>=12/);
+ assert.match(js,/layer\.start=Math\.max/);
+ assert.match(js,/layer\.end=Math\.max/);
+ assert.match(css,/\.timeline-editor/);
+ assert.match(css,/\.layer-clip/);
+ assert.match(css,/@media\(max-width:760px\)/);
+ assert.match(docs,/up to 12 independently timed text layers/);
+});
+test("Phase 4 preserves the Premium Projects gate and local-only media policy",()=>{
+ assert.match(js,/profile\?\.access\?\.videoStudio!==true/);
+ assert.doesNotMatch(js,/fetch\(|XMLHttpRequest|localStorage|sessionStorage/);
+ assert.match(docs,/No Worker, D1, Firebase configuration/);
+});

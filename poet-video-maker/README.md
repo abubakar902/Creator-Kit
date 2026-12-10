@@ -1,4 +1,4 @@
-# Poet Video Maker — Phase 3 Typography Studio
+# Poet Video Maker — Phase 4 Advanced Timeline
 
 Separate TrivexaAI Premium Projects studio.
 
@@ -21,6 +21,14 @@ Separate TrivexaAI Premium Projects studio.
 - Local object-URL preview only; media bytes are not uploaded to a server or persisted.
 - Responsive layout and keyboard-operable template/filter controls.
 
+## Delivered in Phase 4
+- Multi-layer text timeline with up to 12 independently timed text layers.
+- Add, select and delete text layers; each layer retains its own text and typography settings.
+- Per-layer start/end time controls, duration readout, and draggable clip blocks with independent start/end trim handles.
+- Adjustable project duration from 15 to 120 seconds, time ruler, playhead scrubbing, play/pause and stop controls.
+- Live preview visibility follows each layer's time range; text layers can be repositioned independently on the preview.
+- Responsive timeline layout with touch-friendly clip manipulation and accessible control labels.
+
 ## Important media distinction
 The curated entries in this phase are visual scene presets rendered by CSS, not downloadable stock video clips. User-uploaded videos are real local video previews. Curated motion footage, advanced timeline editing, text animation, audio editing and MP4 export remain later phases and are not represented as complete.
 
@@ -33,8 +41,8 @@ The curated entries in this phase are visual scene presets rendered by CSS, not 
 
 ## Phase 3 limitations
 - Font names are local-device font stacks, not bundled or downloaded font files; exact Urdu/Nastaliq appearance depends on installed fonts.
-- Text styling and position are preview-only at this phase; project persistence and rendering into an exported video are not implemented.
-- Multiple independent timed text layers are planned with the advanced timeline phase.
+- Text styling, layer timing and position are still preview-only; timeline content is not yet rendered into an exported video.
+- Timeline layers currently exist in browser memory only and are not saved/restored. Project persistence is a later phase.
 
 ## Verification still required
 - Automated Node regression tests and JavaScript syntax checks.

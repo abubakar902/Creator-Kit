@@ -156,6 +156,7 @@ function setupTypography(){
   el("lineSpacingValue").textContent=el("lineSpacing").value;
   el("letterSpacingValue").textContent=el("letterSpacing").value;
   el("textOpacityValue").textContent=el("textOpacity").value;
+  if(typeof selectedTimelineLayer==="function")applyTypographyToLayer();
  };
  controls.forEach(id=>el(id).addEventListener("input",update));
  el("resetTypography").addEventListener("click",()=>{
@@ -178,7 +179,169 @@ function setupTypography(){
  copy.addEventListener("pointerup",stop);copy.addEventListener("pointercancel",stop);
  update();
 }
-\nfunction setupLibrary(){
+
+
+let timelineLayers=[{id:1,name:"Text layer 1",text:"Some feelings
+need no sound.",start:0,end:8,x:50,y:50}];
+let selectedLayerId=1;
+let projectDuration=30;
+let timelinePlaying=false;
+let timelineFrame=0;
+let timelineLastTime=0;
+let timelineDrag=null;
+
+function selectedTimelineLayer(){return timelineLayers.find(layer=>layer.id===selectedLayerId)||timelineLayers[0];}
+function formatTime(value){return Number(value).toFixed(1)+"s";}
+function updateLayerTiming(layer){
+ layer.start=Math.max(0,Math.min(projectDuration-.1,Number(layer.start)||0));
+ layer.end=Math.max(layer.start+.1,Math.min(projectDuration,Number(layer.end)||layer.start+.1));
+}
+function renderTimelinePreview(){
+ const stage=document.getElementById("previewStage");
+ const existing=new Map([...stage.querySelectorAll(".timeline-layer")].map(node=>[Number(node.dataset.layerId),node]));
+ timelineLayers.forEach(layer=>{
+  let node=existing.get(layer.id);
+  if(!node){
+   node=document.createElement("div");node.className="preview-copy timeline-layer";
+   const title=document.createElement("strong");node.append(title);stage.append(node);
+   node.addEventListener("pointerdown",event=>{selectedLayerId=Number(node.dataset.layerId);loadSelectedLayer();node.setPointerCapture(event.pointerId);event.preventDefault();});
+   node.addEventListener("pointermove",event=>{if(!node.hasPointerCapture(event.pointerId))return;const rect=stage.getBoundingClientRect();const layer=timelineLayers.find(item=>item.id===Number(node.dataset.layerId));layer.x=Math.max(8,Math.min(92,((event.clientX-rect.left)/rect.width)*100));layer.y=Math.max(8,Math.min(92,((event.clientY-rect.top)/rect.height)*100));node.style.left=layer.x+"%";node.style.top=layer.y+"%";document.getElementById("positionReadout").textContent="Horizontal "+Math.round(layer.x)+"% · Vertical "+Math.round(layer.y)+"%";});
+   node.addEventListener("pointerup",event=>{if(node.hasPointerCapture(event.pointerId))node.releasePointerCapture(event.pointerId);});
+   node.addEventListener("pointercancel",()=>{});
+  }
+  node.dataset.layerId=String(layer.id);
+  node.querySelector("strong").textContent=layer.text||"Your words appear here";
+  node.style.left=layer.x+"%";node.style.top=layer.y+"%";
+  node.style.transform="translate(-50%,-50%)";
+  node.style.display=(timelinePlaying?timelineFrame: Number(document.getElementById("playhead").value))>=layer.start &&
+   (timelinePlaying?timelineFrame: Number(document.getElementById("playhead").value))<layer.end?"block":"none";
+  node.classList.toggle("has-text-panel",Boolean(layer.panel));
+  const titleNode=node.querySelector("strong");
+  titleNode.style.fontFamily=layer.fontFamily||'Georgia,"Times New Roman",serif';
+  titleNode.style.fontSize=(layer.fontSize||26)+"px";
+  titleNode.style.color=layer.color||"#ffffff";
+  titleNode.style.textAlign=layer.align||"center";
+  titleNode.style.lineHeight=layer.lineSpacing||1.35;
+  titleNode.style.letterSpacing=(layer.letterSpacing||0)+"px";
+  titleNode.style.opacity=String((layer.opacity??100)/100);
+  titleNode.style.textShadow=layer.effect==="glow"?"0 0 8px currentColor,0 0 20px currentColor":layer.effect==="none"?"none":layer.effect==="outline"?"-1px -1px 0 #171020,1px -1px 0 #171020,-1px 1px 0 #171020,1px 1px 0 #171020":"0 3px 14px #000b";
+  existing.delete(layer.id);
+ });
+ existing.forEach(node=>node.remove());
+}
+function applyTypographyToLayer(){
+ const layer=selectedTimelineLayer();if(!layer)return;
+ const el=id=>document.getElementById(id);
+ layer.text=el("poemText").value;
+ layer.fontFamily=({serif:'Georgia,"Times New Roman",serif',sans:"Arial,Helvetica,sans-serif",urdu:'"Noto Nastaliq Urdu","Noto Naskh Arabic","Jameel Noori Nastaleeq",serif',elegant:'"Palatino Linotype","Book Antiqua",serif'})[el("fontFamily").value];
+ layer.fontKey=el("fontFamily").value;layer.fontSize=Number(el("fontSize").value);layer.color=el("textColor").value;layer.align=el("textAlign").value;
+ layer.lineSpacing=Number(el("lineSpacing").value);layer.letterSpacing=Number(el("letterSpacing").value);
+ layer.opacity=Number(el("textOpacity").value);layer.effect=el("textEffect").value;layer.panel=el("textPanel").checked;
+ renderTimelinePreview();
+}
+function loadSelectedLayer(){
+ const layer=selectedTimelineLayer();if(!layer)return;
+ document.getElementById("poemText").value=layer.text;
+ document.getElementById("activeLayerName").textContent=layer.name;
+ document.getElementById("layerStart").value=layer.start.toFixed(1);
+ document.getElementById("layerEnd").value=layer.end.toFixed(1);
+ document.getElementById("layerDurationValue").textContent=formatTime(layer.end-layer.start);
+ document.getElementById("deleteTextLayer").disabled=timelineLayers.length===1;
+ document.getElementById("typeStatus").textContent="Editing "+layer.name+".";
+ renderTimeline();
+ applyTypographyToLayer();
+}
+function renderTimeline(){
+ const lane=document.getElementById("textLane"),ruler=document.getElementById("timelineRuler");
+ lane.replaceChildren();ruler.replaceChildren();
+ for(let t=0;t<=projectDuration;t+=projectDuration<=30?5:10){
+  const tick=document.createElement("span");tick.textContent=t+"s";tick.style.left=(t/projectDuration*100)+"%";ruler.append(tick);
+ }
+ timelineLayers.forEach(layer=>{
+  const row=document.createElement("div");row.className="layer-row";
+  const label=document.createElement("button");label.type="button";label.className="layer-name"+(layer.id===selectedLayerId?" selected":"");label.textContent=layer.name;label.addEventListener("click",()=>{selectedLayerId=layer.id;loadSelectedLayer();});row.append(label);
+  const track=document.createElement("div");track.className="layer-track";
+  const clip=document.createElement("button");clip.type="button";clip.className="layer-clip"+(layer.id===selectedLayerId?" selected":"");clip.textContent=layer.text.replace(/\s+/g," ").slice(0,28)||layer.name;const startEdge=document.createElement("span");startEdge.className="clip-edge start";const endEdge=document.createElement("span");endEdge.className="clip-edge end";clip.append(startEdge,endEdge);
+  clip.style.left=(layer.start/projectDuration*100)+"%";clip.style.width=((layer.end-layer.start)/projectDuration*100)+"%";
+  clip.setAttribute("aria-label",layer.name+" from "+formatTime(layer.start)+" to "+formatTime(layer.end));
+  clip.addEventListener("click",()=>{selectedLayerId=layer.id;loadSelectedLayer();});
+  clip.addEventListener("pointerdown",event=>{
+   timelineDrag={id:layer.id,mode:event.target.classList.contains("start")?"start":event.target.classList.contains("end")?"end":"move",startX:event.clientX,originalStart:layer.start,originalEnd:layer.end,trackWidth:track.getBoundingClientRect().width};
+   clip.setPointerCapture(event.pointerId);event.preventDefault();
+  });
+  clip.addEventListener("pointermove",event=>{
+   if(!timelineDrag||timelineDrag.id!==layer.id)return;
+   const delta=(event.clientX-timelineDrag.startX)/Math.max(1,timelineDrag.trackWidth)*projectDuration;
+   const length=timelineDrag.originalEnd-timelineDrag.originalStart;
+   if(timelineDrag.mode==="start"){layer.start=Math.max(0,Math.min(timelineDrag.originalEnd-.1,timelineDrag.originalStart+delta));}
+   else if(timelineDrag.mode==="end"){layer.end=Math.max(timelineDrag.originalStart+.1,Math.min(projectDuration,timelineDrag.originalEnd+delta));}
+   else{layer.start=Math.max(0,Math.min(projectDuration-length,timelineDrag.originalStart+delta));layer.end=layer.start+length;}
+   clip.style.left=(layer.start/projectDuration*100)+"%";clip.style.width=((layer.end-layer.start)/projectDuration*100)+"%";
+   if(layer.id===selectedLayerId){document.getElementById("layerStart").value=layer.start.toFixed(1);document.getElementById("layerEnd").value=layer.end.toFixed(1);document.getElementById("layerDurationValue").textContent=formatTime(layer.end-layer.start);}
+   renderTimelinePreview();
+  });
+  const stop=()=>{if(timelineDrag?.id===layer.id){timelineDrag=null;renderTimeline();}};
+  clip.addEventListener("pointerup",stop);clip.addEventListener("pointercancel",stop);
+  track.append(clip);row.append(track);lane.append(row);
+ });
+ document.getElementById("playheadLine").style.left=(Number(document.getElementById("playhead").value)/projectDuration*100)+"%";
+ document.getElementById("playhead").max=String(projectDuration);
+ document.getElementById("projectDuration").value=String(projectDuration);
+ document.getElementById("timelineStatus").textContent="Ready · "+timelineLayers.length+" text layer"+(timelineLayers.length===1?"":"s");
+ renderTimelinePreview();
+}
+function setPlayhead(value){
+ const time=Math.max(0,Math.min(projectDuration,Number(value)||0));
+ document.getElementById("playhead").value=String(time);
+ document.getElementById("playheadValue").textContent=formatTime(time);
+ document.getElementById("playheadLine").style.left=(time/projectDuration*100)+"%";
+ renderTimelinePreview();
+}
+function stopTimeline(){timelinePlaying=false;cancelAnimationFrame(timelineFrameHandle);document.getElementById("timelinePlay").textContent="▶ Play";document.getElementById("timelineStatus").textContent="Paused at "+formatTime(timelineFrame);renderTimelinePreview();}
+let timelineFrameHandle=0;
+function setupTimeline(){
+ const el=id=>document.getElementById(id);
+ timelineLayers[0].text=el("poemText").value;
+ el("addTextLayer").addEventListener("click",()=>{
+  if(timelineLayers.length>=12){el("timelineStatus").textContent="Maximum 12 text layers reached.";return;}
+  const id=Math.max(...timelineLayers.map(item=>item.id))+1;
+  const layer={id,name:"Text layer "+id,text:"Write your next line…",start:Math.min(projectDuration-1,selectedTimelineLayer().end),end:projectDuration,x:50,y:50,fontSize:24,color:"#ffffff",align:"center",lineSpacing:1.3,letterSpacing:0,opacity:100,effect:"shadow",panel:false};
+  if(layer.end<=layer.start)layer.start=0;
+  timelineLayers.push(layer);selectedLayerId=id;loadSelectedLayer();setPlayhead(layer.start);
+ });
+ el("deleteTextLayer").addEventListener("click",()=>{
+  if(timelineLayers.length===1)return;
+  timelineLayers=timelineLayers.filter(layer=>layer.id!==selectedLayerId);selectedLayerId=timelineLayers[0].id;loadSelectedLayer();
+ });
+ const updateTiming=()=>{
+  const layer=selectedTimelineLayer();layer.start=Number(el("layerStart").value);layer.end=Number(el("layerEnd").value);updateLayerTiming(layer);
+  el("layerStart").value=layer.start.toFixed(1);el("layerEnd").value=layer.end.toFixed(1);el("layerDurationValue").textContent=formatTime(layer.end-layer.start);renderTimeline();
+ };
+ el("layerStart").addEventListener("change",updateTiming);el("layerEnd").addEventListener("change",updateTiming);
+ el("projectDuration").addEventListener("change",()=>{
+  projectDuration=Number(el("projectDuration").value)||30;
+  timelineLayers.forEach(layer=>{layer.start=Math.min(layer.start,projectDuration-.1);layer.end=Math.min(Math.max(layer.end,layer.start+.1),projectDuration);});
+  el("playhead").max=String(projectDuration);setPlayhead(Math.min(Number(el("playhead").value),projectDuration));loadSelectedLayer();
+ });
+ el("playhead").addEventListener("input",event=>{if(timelinePlaying)stopTimeline();setPlayhead(event.target.value);});
+ el("timelinePlay").addEventListener("click",()=>{
+  if(timelinePlaying){stopTimeline();return;}
+  if(Number(el("playhead").value)>=projectDuration)setPlayhead(0);
+  timelinePlaying=true;timelineLastTime=0;el("timelinePlay").textContent="Ⅱ Pause";
+  const step=now=>{
+   if(!timelinePlaying)return;
+   if(!timelineLastTime)timelineLastTime=now;
+   timelineFrame=Number(el("playhead").value)+(now-timelineLastTime)/1000;timelineLastTime=now;
+   if(timelineFrame>=projectDuration){setPlayhead(projectDuration);stopTimeline();return;}
+   setPlayhead(timelineFrame);timelineFrameHandle=requestAnimationFrame(step);
+  };
+  timelineFrame=Number(el("playhead").value);timelineFrameHandle=requestAnimationFrame(step);
+ });
+ el("timelineStop").addEventListener("click",()=>{stopTimeline();setPlayhead(0);});
+ loadSelectedLayer();
+}
+
+function setupLibrary(){
  document.getElementById("templateSearch").addEventListener("input",renderTemplates);
  document.getElementById("categoryFilters").addEventListener("click",event=>{
   const button=event.target.closest("button[data-category]");if(!button)return;
@@ -203,7 +366,9 @@ async function boot(){
    showError("Premium Projects access required","This studio is available to approved Premium Projects accounts. Please contact the TrivexaAI administrator if you believe this is a mistake.");
    return;
   }
-  setupLibrary();\n  setupTypography();
+  setupLibrary();
+  setupTypography();
+  setupTimeline();
   screen.hidden=true;
   workspace.hidden=false;
   shell.setAttribute("aria-busy","false");
