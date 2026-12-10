@@ -41,7 +41,7 @@ test("studio remains responsive and supports reduced motion",()=>{
 });
 
 test("phase two documentation clearly distinguishes presets from actual video clips",()=>{
- assert.match(docs,/visual scene presets rendered by CSS, not downloadable stock video clips/);
+ assert.match(docs,/All 14 curated templates now load real moving video backgrounds/);
  assert.match(docs,/media bytes are not uploaded/);
  assert.match(html,/MP4 rendering|MP4 where supported|later phases|later tested phases/);
 });
@@ -202,4 +202,20 @@ test("Golden Horizon sunset footage is a CC0 cinematic template",()=>{
  assert.match(js,/https:\/\/upload\.wikimedia\.org\/wikipedia\/commons\/2\/27\/Golden_sunset_filmed_in_January\.webm/);
  assert.match(js,/footageDetails:"37 seconds · 1920 × 1080/);
  assert.match(js,/Vicky Ponce/);
+});
+
+test("all fourteen curated templates use real licensed footage with source metadata",()=>{
+ const ids=["vintage-gallop","rainbow-falls","sunrise-beach","sunset-gold","after-rain","midnight-window","golden-hour","rose-evening","new-beginnings","summit-light","quiet-places","ocean-breath","stardust","lavender-dream"];
+ for(const id of ids){
+  const start=js.indexOf('id:"'+id+'"');
+  assert.notEqual(start,-1,id);
+  const end=js.indexOf("preset:{",start);
+  const entry=js.slice(start,end);
+  for(const field of ["footageUrl:","footageSource:","footageCreator:","footageLicense:","footageDetails:"])assert.ok(entry.includes(field),id+" "+field);
+ }
+ assert.equal((js.match(/footageUrl:/g)||[]).length,14);
+ assert.match(js,/REAL VIDEO · LICENSED/);
+ assert.match(js,/Licensed footage loaded/);
+ assert.match(js,/video\.crossOrigin="anonymous"/);
+ assert.match(js,/probeContext\.getImageData\(0,0,1,1\)/);
 });
