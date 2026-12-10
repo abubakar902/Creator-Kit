@@ -227,3 +227,20 @@ test("live poetry preview renders each timeline text layer as an absolutely posi
  assert.match(css,/\.timeline-layer\{position:absolute/);
  assert.match(js,/controls\.forEach\(id=>el\(id\)\.addEventListener/);
 });
+
+test("cinematic footage preview keeps poetry visible and provides expanded device-local font stacks",()=>{
+ assert.match(js,/liveCopy\.hidden=false/);
+ assert.match(js,/liveCopy\.classList\.add\("timeline-layer"\)/);
+ assert.match(js,/node\.style\.zIndex="5"/);
+ assert.match(js,/setPlayhead\(Math\.min\(activeLayer\.start\+entrance,activeLayer\.end-\.1\)\)/);
+ for(const id of ["serif","book","baskerville","palatino","elegant","sans","humanist","rounded","condensed","slab","typewriter","mono","urdu","arabic"])assert.ok(html.includes('value="'+id+'"'),id);
+ assert.match(js,/const FONT_STACKS=/);
+ assert.match(js,/function fontStackFor|const fontStackFor=/);
+ assert.match(js,/fontStackFor\(layer\.fontKey\)/);
+ assert.match(css,/\.timeline-layer\{position:absolute;inset:auto;z-index:5/);
+});
+test("workflow heading and editor markup contain no visible escaped newline artifact",()=>{
+ assert.match(js,/POET VIDEO MAKER/);
+ assert.doesNotMatch(js,/POET VIDEO WORKFLOW/);
+ assert.doesNotMatch(html,/\\\\n\s*<section class="timeline-editor"/);
+});
