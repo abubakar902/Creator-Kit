@@ -31,7 +31,7 @@
 
 /* Phase 4 — advanced multi-layer timeline */
 .preview-copy:not(.timeline-layer){display:none}
-.timeline-layer{z-index:3;min-width:30%;max-width:88%;cursor:grab;pointer-events:auto;white-space:pre-wrap}
+.timeline-layer{position:absolute;inset:auto;z-index:3;min-width:30%;max-width:88%;cursor:grab;pointer-events:auto;white-space:pre-wrap}
 .timeline-layer strong{display:block;white-space:pre-wrap;overflow-wrap:anywhere}
 .timeline-editor{margin-top:18px;padding:18px;border:1px solid #9b6cff35;border-radius:16px;background:linear-gradient(145deg,#1b1330,#120e21);min-width:0;overflow:hidden}
 .timeline-top,.timeline-actions,.timeline-transport,.layer-inspector-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
