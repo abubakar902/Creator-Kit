@@ -410,6 +410,7 @@ function setupLibrary(){
 
 function setupWizard(){
  const workspace=document.getElementById("workspace");
+ workspace.classList.add("wizard-workspace");
  const main=workspace.querySelector(".main-area");
  const grid=main.querySelector(".studio-grid");
  const template=grid.querySelector(".template-column");
