@@ -155,3 +155,14 @@ test("per-layer typography styling is loaded, previewed and included in local re
  assert.match(js,/layer\.glowColor/);
  assert.match(js,/layer\.shadowColor/);
 });
+
+
+test("every curated template applies its own typography and motion preset",()=>{
+ assert.equal((js.match(/preset:\{fontKey:/g)||[]).length,10);
+ assert.match(js,/function applyTemplateStylePreset\(item\)/);
+ assert.match(js,/Object\.assign\(layer,style,\{x,y\}\)/);
+ assert.match(js,/applyTemplateStylePreset\(item\)/);
+ assert.match(js,/TYPE \+ MOTION PRESET/);
+ for(const key of ["fontKey","fontSize","outlineColor","outlineWidth","glowColor","glowIntensity","entrance","exit","loop","entranceDuration","exitDuration","x","y"])assert.match(js,new RegExp(key));
+ assert.match(css,/\.template-preset-tag/);
+});
