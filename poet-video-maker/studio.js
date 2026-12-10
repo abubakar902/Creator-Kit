@@ -587,6 +587,7 @@ async function boot(){
   setupLibrary();
   setupTypography();
   setupTimeline();
+  selectTemplate(activeTemplate);
   setupWizard();
   screen.hidden=true;
   workspace.hidden=false;
