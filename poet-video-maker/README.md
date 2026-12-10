@@ -3,7 +3,7 @@
 Separate TrivexaAI Premium Projects studio.
 
 ## Delivered in Phase 2
-- Ten visual scene presets, category filters and local background-video preview.
+- Fourteen curated cinematic video templates, category filters and local background-video preview.
 
 ## Delivered in Phase 3
 - Live poetry text editor with a 500-character limit and instant preview updates.
@@ -12,7 +12,7 @@ Separate TrivexaAI Premium Projects studio.
 - Soft shadow, outline, glow and no-effect styles, plus optional translucent text panel.
 - Drag-to-position text on the portrait preview with a percentage position readout.
 - Responsive controls and touch pointer support; no external font CDN or paid service.
-- Ten curated visual scene presets across Sad, Romantic, Motivational, Nature and Dreamy categories.
+- Fourteen curated cinematic video templates across Sad, Romantic, Motivational, Nature and Dreamy categories.
 - Live search across scene names, categories, mood labels and keywords.
 - Category filters and accessible selected-template states.
 - Live preview updates when a scene is selected.
@@ -29,8 +29,24 @@ Separate TrivexaAI Premium Projects studio.
 - Live preview visibility follows each layer's time range; text layers can be repositioned independently on the preview.
 - Responsive timeline layout with touch-friendly clip manipulation and accessible control labels.
 
-## Important media distinction
-The curated entries in this phase are visual scene presets rendered by CSS, not downloadable stock video clips. User-uploaded videos are real local video previews. Curated motion footage, advanced timeline editing, text animation, audio editing and MP4 export remain later phases and are not represented as complete.
+## Curated cinematic footage library
+All 14 curated templates now load real moving video backgrounds rather than CSS-only scene artwork. Each template retains its own typography and motion preset, and the live preview and canvas renderer use the selected footage. The CSS scene remains a visual fallback only when no video source is selected.
+- **Vintage Gallop** — Muybridge horse sequence; Public Domain Mark 1.0.
+- **Rainbow Falls** — rainbow over Murchison Falls; CC0 1.0.
+- **Pink Horizon** — pink-and-gold beach sunrise; CC0 1.0.
+- **Golden Horizon** — golden sunset in Mexico; CC0 1.0.
+- **After the rain** — rainy city window; CC0 1.0.
+- **Midnight window** — Glacier Bay moon and aurora; US federal public-domain footage.
+- **Golden hour** — sunset over a coastal sandbar; CC0 1.0.
+- **Petal Glow** — close-up flower and pollinator; CC0 1.0.
+- **New beginnings** — beach sunset time-lapse; CC0 1.0.
+- **Summit light** — Federation Hut near Mount Feathertop; CC0 1.0.
+- **Quiet places** — flowing stream; CC0 1.0.
+- **Azure Waves** — Pangong Tso lake waves; CC0 1.0.
+- **Stardust** — aurora borealis time-lapse near Berlin; CC0 1.0.
+- **Lavender dream** — foggy aurora; CC0 1.0.
+- Footage is streamed from Wikimedia Commons; raw video files are not copied into this Git repository. Each source's author, license and technical details are recorded with its template metadata.
+- All online clips are loaded with anonymous CORS and canvas pixel-access preflight. A source that fails the browser's canvas check is blocked from export rather than producing a tainted or broken file.
 
 ## Security and architecture
 - Uses `../auth/auth-client.js` and `getAccountProfile()`.
