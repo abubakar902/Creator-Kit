@@ -467,7 +467,7 @@ async function renderAndDownload(audioPreview,audioUrl){
  document.getElementById("exportNotice").querySelector("b").textContent="Rendering your video locally…";
  document.getElementById("exportNotice").querySelector("p").textContent="Rendering runs in real time. Keep this tab open until your download starts.";
  status.textContent="Preparing "+width+" × "+height+" · "+fps+" FPS · "+mime.split("/")[1].toUpperCase();
- if(uploadFile&&video.paused){try{await video.play();}catch{}}
+ if(uploadFile){try{video.currentTime=0;if(video.paused)await video.play();}catch{}}
  let startedAt=0,frameHandle=0,finished=false;
  const finish=()=>{if(finished)return;finished=true;cancelAnimationFrame(frameHandle);if(recorder.state!=="inactive")recorder.stop();};
  recorder.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data);};
