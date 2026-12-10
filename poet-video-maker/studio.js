@@ -491,7 +491,7 @@ async function boot(){
  if(!authConfigured){showError("Sign-in unavailable","TrivexaAI authentication is not configured in this browser.");return;}
  try{
   await authReady;
-  const profile=await getAccountProfile();
+  const profile=await Promise.race([getAccountProfile(),new Promise((_,reject)=>window.setTimeout(()=>reject(new Error("Access verification timed out. Check your connection and reload the studio.")),15000))]);
   if(profile?.access?.videoStudio!==true){
    showError("Premium Projects access required","This studio is available to approved Premium Projects accounts. Please contact the TrivexaAI administrator if you believe this is a mistake.");
    return;
@@ -499,6 +499,7 @@ async function boot(){
   setupLibrary();
   setupTypography();
   setupTimeline();
+  setupWizard();
   screen.hidden=true;
   workspace.hidden=false;
   shell.setAttribute("aria-busy","false");
