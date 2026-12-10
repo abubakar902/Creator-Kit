@@ -229,6 +229,25 @@ test("live poetry preview renders each timeline text layer as an absolutely posi
  assert.match(js,/controls\.forEach\(id=>el\(id\)\.addEventListener/);
 });
 
+test("cinematic footage preview keeps one dedicated timeline text node and expanded device-local fonts",()=>{
+ assert.match(js,/const legacyCopy=el\\("previewCopy"\\);if\\(legacyCopy\\)legacyCopy\\.remove\\(\\)/);
+ assert.match(js,/node= document\\.createElement/);
+ assert.match(js,/node\\.className="preview-copy timeline-layer"/);
+ assert.match(js,/node\\.querySelector\\("strong"\\)\\.textContent=layer\\.text/);
+ for(const id of ["serif","book","baskerville","palatino","elegant","sans","humanist","rounded","condensed","slab","typewriter","mono","urdu","arabic"])assert.ok(html.includes('value="'+id+'"'),id);
+ assert.match(js,/const FONT_STACKS=/);
+ assert.match(js,/function fontStackFor|const fontStackFor=/);
+ assert.match(js,/fontStackFor\\(layer\\.fontKey\\)/);
+ assert.match(css,/\\.timeline-layer\\{position:absolute;inset:auto;z-index:5/);
+});
+test("licensed video templates retain preview when canvas access is blocked and retry without CORS",()=>{
+ assert.match(js,/video\\.dataset\\.canvasSafe="false"/);
+ assert.match(js,/video\\.removeAttribute\\("crossorigin"\\)/);
+ assert.match(js,/Retrying this video in preview-only mode/);
+ assert.match(js,/window\\.setTimeout/);
+ assert.match(js,/Video is loaded\\. Press the play button on the preview to start it/);
+ assert.match(js,/This video format or source is not supported here/);
+});
 test("cinematic footage preview keeps poetry visible and provides expanded device-local font stacks",()=>{
  assert.match(js,/liveCopy\.hidden=false/);
  assert.match(js,/liveCopy\.classList\.add\("timeline-layer"\)/);
