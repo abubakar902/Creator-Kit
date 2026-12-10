@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - "poet-video-maker/**"
+      - "index.html"
       - "tests/poet-video-maker-foundation.test.mjs"
       - ".github/workflows/poet-video-maker-foundation.yml"
   push:
