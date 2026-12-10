@@ -104,3 +104,26 @@ test("Phase 5 keeps animation preview local and preserves the Premium Projects a
  assert.doesNotMatch(js,/fetch\(|XMLHttpRequest|localStorage|sessionStorage/);
  assert.match(docs,/does not require external libraries, APIs, fonts or paid services/);
 });
+
+
+test("guided workflow starts on template step and contains five distinct steps",()=>{
+ assert.match(js,/function setupWizard\(\)/);
+ assert.match(js,/setStep\(0\)/);
+ assert.match(js,/Choose a background/);
+ assert.match(js,/Write and style/);
+ assert.match(js,/Add music \(optional\)/);
+ assert.match(js,/Set timing/);
+ assert.match(js,/Export your video/);
+ assert.match(js,/profile\?\.access\?\.videoStudio!==true/);
+});
+test("audio upload remains local and optional, with volume control",()=>{
+ assert.match(js,/poetAudioInput/);
+ assert.match(js,/URL\.createObjectURL\(file\)/);
+ assert.match(js,/URL\.revokeObjectURL\(audioUrl\)/);
+ assert.match(js,/audioPreview\.volume/);
+});
+test("wizard exposes honest export limitation and local project settings save",()=>{
+ assert.match(js,/Video export engine is not connected yet/);
+ assert.match(js,/saveProjectSettings/);
+ assert.match(js,/poet-video-project\.json/);
+});
