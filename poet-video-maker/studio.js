@@ -466,6 +466,7 @@ function setupWizard(){
  next.addEventListener("click",()=>setStep(current+1));
  progressItems.addEventListener("click",event=>{const button=event.target.closest("button[data-step]");if(button&&!button.disabled)setStep(Number(button.dataset.step));});
  const audioInput=audio.querySelector("#poetAudioInput"),audioPreview=audio.querySelector("#poetAudioPreview");
+ audioPreview.volume=.8;
  audioInput.addEventListener("change",()=>{
   const file=audioInput.files?.[0];if(!file)return;
   if(!file.type.startsWith("audio/")){audio.querySelector("#poetAudioStatus").textContent="Please choose a supported audio file.";audioInput.value="";return;}
