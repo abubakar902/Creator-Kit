@@ -43,7 +43,7 @@ test("studio remains responsive and supports reduced motion",()=>{
 test("phase two documentation clearly distinguishes presets from actual video clips",()=>{
  assert.match(docs,/visual scene presets rendered by CSS, not downloadable stock video clips/);
  assert.match(docs,/media bytes are not uploaded/);
- assert.match(html,/MP4 rendering|later phases|later tested phases/);
+ assert.match(html,/MP4 rendering|MP4 where supported|later phases|later tested phases/);
 });
 
 test("custom preview exposes playback controls and cleans pending object URLs",()=>{
@@ -125,7 +125,7 @@ test("audio upload remains local and optional, with volume control",()=>{
  assert.match(js,/audioPreview\.volume/);
 });
 test("wizard exposes honest export limitation and local project settings save",()=>{
- assert.match(js,/Video export engine is not connected yet/);
+ assert.match(js,/Browser-native video renderer/);
  assert.match(js,/saveProjectSettings/);
  assert.match(js,/poet-video-project\.json/);
 });
