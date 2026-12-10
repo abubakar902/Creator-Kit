@@ -76,3 +76,17 @@ The curated entries in this phase are visual scene presets rendered by CSS, not 
 ## Remaining guided-workflow work
 - The final video rendering/export engine is not implemented yet. The export settings screen is intentionally explicit about this and does not pretend a video download is ready.
 - The current wizard foundation is not release-ready until the rendering engine, project restore/persistence, and desktop/mobile browser QA are completed.
+
+## Local video rendering phase
+- Adds browser-native canvas rendering for portrait 9:16 output at 480p, 720p or 1080p and 24/30/60 FPS.
+- Draws the selected local background video or generated scene gradient, text layers, typography, text panels, timing and entrance/exit/continuous animations.
+- Captures optional local audio through the Web Audio API and mixes it at the selected volume.
+- Uses native MediaRecorder and checks actual browser codec support. MP4 is offered only when supported; WebM is the fallback in common Chromium browsers.
+- Rendering is real-time: a 30-second project takes approximately 30 seconds. Keep the tab open until the download begins.
+- No server upload, paid API, cloud rendering, external media service or third-party library.
+
+## Rendering limitations and QA
+- Curated templates are generated scene gradients, not stock footage. Uploaded videos are rendered as moving backgrounds.
+- Browser codec availability varies by browser and operating system.
+- Canvas rendering recreates the editor's styling and motion; exact font appearance depends on device fonts. Cross-browser visual/audio-sync tests remain required.
+- Long renders can use significant memory. A real browser export test with Urdu/Arabic text, uploaded footage and audio is still required.
