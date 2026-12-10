@@ -83,3 +83,24 @@ test("Phase 4 preserves the Premium Projects gate and local-only media policy",(
  assert.doesNotMatch(js,/fetch\(|XMLHttpRequest|localStorage|sessionStorage/);
  assert.match(docs,/No Worker, D1, Firebase configuration/);
 });
+
+
+test("Phase 5 exposes independent per-layer entrance, exit and continuous animation controls",()=>{
+ for(const id of ["animationNav","animationHeading","entranceAnimation","exitAnimation","loopAnimation","animationDirection","entranceDuration","exitDuration","animationDelay","animationSpeed"])assert.ok(html.includes('id="'+id+'"'),id);
+ for(const feature of ["function applyLayerAnimation","layer.entrance","layer.exit","layer.loop","layer.delay","layer.speed","applyLayerAnimation(node,layer)"])assert.ok(js.includes(feature),feature);
+ assert.match(js,/const activeDuration=Math.max\(0,duration-delay\)/);
+ assert.match(js,/const exitStart=activeDuration-exitDuration/);
+ for(const animation of ["typewriter","gentle-zoom","float","pulse"])assert.ok(js.includes(animation),animation);
+ assert.match(css,/\.animation-inspector/);
+ assert.match(docs,/Phase 5/);
+});
+test("hidden workspace and inactive preview stay hidden until authenticated setup completes",()=>{
+ assert.match(css,/\[hidden\]\\?\{display:none!important\}/);
+ assert.match(html,/<main class="workspace" id="workspace" hidden>/);
+ assert.match(js,/el\("previewCopy"\)\.hidden=true/);
+});
+test("Phase 5 keeps animation preview local and preserves the Premium Projects access gate",()=>{
+ assert.match(js,/profile\?\.access\?\.videoStudio!==true/);
+ assert.doesNotMatch(js,/fetch\(|XMLHttpRequest|localStorage|sessionStorage/);
+ assert.match(docs,/does not require external libraries, APIs, fonts or paid services/);
+});

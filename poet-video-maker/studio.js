@@ -181,8 +181,7 @@ function setupTypography(){
 }
 
 
-let timelineLayers=[{id:1,name:"Text layer 1",text:"Some feelings
-need no sound.",start:0,end:8,x:50,y:50}];
+let timelineLayers=[{id:1,name:"Text layer 1",text:"Some feelings\nneed no sound.",start:0,end:8,x:50,y:50,entrance:"none",exit:"none",loop:"none",direction:"up",entranceDuration:.8,exitDuration:.8,delay:0,speed:1}];
 let selectedLayerId=1;
 let projectDuration=30;
 let timelinePlaying=false;
@@ -225,9 +224,46 @@ function renderTimelinePreview(){
   titleNode.style.letterSpacing=(layer.letterSpacing||0)+"px";
   titleNode.style.opacity=String((layer.opacity??100)/100);
   titleNode.style.textShadow=layer.effect==="glow"?"0 0 8px currentColor,0 0 20px currentColor":layer.effect==="none"?"none":layer.effect==="outline"?"-1px -1px 0 #171020,1px -1px 0 #171020,-1px 1px 0 #171020,1px 1px 0 #171020":"0 3px 14px #000b";
+  applyLayerAnimation(node,layer);
   existing.delete(layer.id);
  });
  existing.forEach(node=>node.remove());
+}
+function applyLayerAnimation(node,layer){
+ const time=timelinePlaying?timelineFrame:Number(document.getElementById("playhead").value);
+ const speed=Math.max(.5,Math.min(2,Number(layer.speed)||1));
+ const entranceDuration=Math.max(.1,(Number(layer.entranceDuration)||.8)/speed);
+ const exitDuration=Math.max(.1,(Number(layer.exitDuration)||.8)/speed);
+ const delay=Math.max(0,Number(layer.delay)||0);
+ const duration=layer.end-layer.start;
+ const localTime=time-layer.start-delay;
+ const activeDuration=Math.max(0,duration-delay);
+ let opacity=Number(layer.opacity??100)/100,x=0,y=0,scale=1,clip="inset(0 0 0 0)";
+ const direction=layer.direction||"up";
+ const vector={up:[0,28],down:[0,-28],left:[28,0],right:[-28,0]}[direction]||[0,28];
+ if(layer.entrance&&layer.entrance!=="none"&&localTime<entranceDuration){
+  const p=Math.max(0,Math.min(1,localTime/entranceDuration)),eased=1-Math.pow(1-p,3);
+  if(layer.entrance==="fade")opacity*=eased;
+  if(layer.entrance==="slide"){x=vector[0]*(1-eased);y=vector[1]*(1-eased);}
+  if(layer.entrance==="zoom")scale=.72+.28*eased;
+  if(layer.entrance==="typewriter")clip="inset(0 "+(100-eased*100)+"% 0 0)";
+ }
+ const exitStart=activeDuration-exitDuration;
+ if(layer.exit&&layer.exit!=="none"&&localTime>exitStart){
+  const p=Math.max(0,Math.min(1,(localTime-exitStart)/exitDuration)),eased=p*p*(3-2*p);
+  if(layer.exit==="fade")opacity*=1-eased;
+  if(layer.exit==="slide"){x+=vector[0]*eased;y+=vector[1]*eased;}
+  if(layer.exit==="zoom")scale*=1-.28*eased;
+ }
+ if(localTime<0)opacity=0;
+ if(localTime>=0&&localTime<=duration){
+  if(layer.loop==="float")y+=Math.sin(localTime*2.4)*5;
+  if(layer.loop==="pulse")scale*=1+Math.sin(localTime*3.2)*.035;
+  if(layer.loop==="gentle-zoom")scale*=1+Math.sin(localTime*.8)*.045;
+ }
+ node.style.opacity=String(Math.max(0,Math.min(1,opacity)));
+ node.style.transform="translate(-50%,-50%) translate("+x+"px,"+y+"px) scale("+scale+")";
+ node.style.clipPath=clip;
 }
 function applyTypographyToLayer(){
  const layer=selectedTimelineLayer();if(!layer)return;
@@ -247,6 +283,9 @@ function loadSelectedLayer(){
  document.getElementById("layerEnd").value=layer.end.toFixed(1);
  document.getElementById("layerDurationValue").textContent=formatTime(layer.end-layer.start);
  document.getElementById("deleteTextLayer").disabled=timelineLayers.length===1;
+ const animationValues={entranceAnimation:layer.entrance||"none",exitAnimation:layer.exit||"none",loopAnimation:layer.loop||"none",animationDirection:layer.direction||"up",entranceDuration:layer.entranceDuration??.8,exitDuration:layer.exitDuration??.8,animationDelay:layer.delay??0,animationSpeed:layer.speed??1};
+ Object.entries(animationValues).forEach(([id,value])=>{document.getElementById(id).value=String(value);});
+ ["entranceDuration","exitDuration","animationDelay","animationSpeed"].forEach(id=>{const output=document.getElementById(id+"Value");if(output)output.textContent=Number(document.getElementById(id).value).toFixed(1);});
  document.getElementById("typeStatus").textContent="Editing "+layer.name+".";
  renderTimeline();
  applyTypographyToLayer();
@@ -301,17 +340,26 @@ function stopTimeline(){timelinePlaying=false;cancelAnimationFrame(timelineFrame
 let timelineFrameHandle=0;
 function setupTimeline(){
  const el=id=>document.getElementById(id);
+ // The timeline owns the live preview; keep the earlier single-text preview hidden to avoid duplicate text.
  timelineLayers[0].text=el("poemText").value;
  el("addTextLayer").addEventListener("click",()=>{
   if(timelineLayers.length>=12){el("timelineStatus").textContent="Maximum 12 text layers reached.";return;}
   const id=Math.max(...timelineLayers.map(item=>item.id))+1;
-  const layer={id,name:"Text layer "+id,text:"Write your next line…",start:Math.min(projectDuration-1,selectedTimelineLayer().end),end:projectDuration,x:50,y:50,fontSize:24,color:"#ffffff",align:"center",lineSpacing:1.3,letterSpacing:0,opacity:100,effect:"shadow",panel:false};
+  const layer={id,name:"Text layer "+id,text:"Write your next line…",start:Math.min(projectDuration-1,selectedTimelineLayer().end),end:projectDuration,x:50,y:50,fontSize:24,color:"#ffffff",align:"center",lineSpacing:1.3,letterSpacing:0,opacity:100,effect:"shadow",panel:false,entrance:"fade",exit:"fade",loop:"none",direction:"up",entranceDuration:.8,exitDuration:.8,delay:0,speed:1};
   if(layer.end<=layer.start)layer.start=0;
   timelineLayers.push(layer);selectedLayerId=id;loadSelectedLayer();setPlayhead(layer.start);
  });
  el("deleteTextLayer").addEventListener("click",()=>{
   if(timelineLayers.length===1)return;
   timelineLayers=timelineLayers.filter(layer=>layer.id!==selectedLayerId);selectedLayerId=timelineLayers[0].id;loadSelectedLayer();
+ });
+ const animationControls={entranceAnimation:["entrance","change"],exitAnimation:["exit","change"],loopAnimation:["loop","change"],animationDirection:["direction","change"],entranceDuration:["entranceDuration","input"],exitDuration:["exitDuration","input"],animationDelay:["delay","input"],animationSpeed:["speed","input"]};
+ Object.entries(animationControls).forEach(([id,[property,eventName]])=>{
+  el(id).addEventListener(eventName,()=>{
+   const layer=selectedTimelineLayer();layer[property]=el(id).type==="range"?Number(el(id).value):el(id).value;
+   const output=el(id+"Value");if(output)output.textContent=Number(el(id).value).toFixed(1);
+   renderTimelinePreview();
+  });
  });
  const updateTiming=()=>{
   const layer=selectedTimelineLayer();layer.start=Number(el("layerStart").value);layer.end=Number(el("layerEnd").value);updateLayerTiming(layer);
@@ -338,7 +386,9 @@ function setupTimeline(){
   timelineFrame=Number(el("playhead").value);timelineFrameHandle=requestAnimationFrame(step);
  });
  el("timelineStop").addEventListener("click",()=>{stopTimeline();setPlayhead(0);});
+ el("previewCopy").hidden=true;
  loadSelectedLayer();
+ el("animationNav").addEventListener("click",()=>{document.getElementById("animationHeading").scrollIntoView({behavior:"smooth",block:"center"});});
 }
 
 function setupLibrary(){
