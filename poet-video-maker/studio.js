@@ -92,9 +92,6 @@ function applyTemplateStylePreset(item){
  Object.assign(layer,style,{x,y});
  loadSelectedLayer();
  document.getElementById("positionReadout").textContent="Horizontal "+Math.round(x)+"% · Vertical "+Math.round(y)+"%";
- document.getElementById("previewCopy").style.left=x+"%";
- document.getElementById("previewCopy").style.top=y+"%";
- document.getElementById("previewCopy").style.transform="translate(-50%,-50%) rotate("+Number(style.rotation||0)+"deg)";
  document.getElementById("typeStatus").textContent=item.name+" style preset applied. You can customize every setting.";
 }
 function loadTemplateFootage(item){
