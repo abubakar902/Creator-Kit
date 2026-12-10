@@ -99,3 +99,10 @@ The curated entries in this phase are visual scene presets rendered by CSS, not 
 - The same style properties are applied to the live layer preview and canvas export renderer.
 - Emoji characters can be entered directly in poetry text; glyph appearance depends on the browser/device font support.
 - This update does not yet add bundled stock-video footage. Curated scene cards are still visual presets; cinematic footage library remains a separate implementation task and must use properly licensed, locally renderable assets.
+
+
+## Curated template style presets
+- Each of the ten curated scene choices now carries its own editable typography and motion preset, including font stack, size, color, alignment, spacing, weight, outline, shadow, glow, optional panel, placement, entrance/exit and continuous animation.
+- Selecting a curated scene applies the preset to the currently selected text layer; the user's poem text is preserved and every setting remains editable in the Typography and Timeline steps.
+- Template cards identify that a typography + motion preset is included.
+- Important: these ten curated backgrounds are still CSS scene artwork, not real stock footage. No external video URL or unverified third-party media has been embedded. Bundled licensed cinematic footage remains outstanding and must be added only after the actual media file, redistribution terms, file size and canvas playback/export are verified.
