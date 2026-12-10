@@ -5,6 +5,7 @@ const workspace=document.getElementById("workspace");
 const shell=document.getElementById("appShell");
 
 const templates=[
+ {id:"vintage-gallop",name:"Vintage Gallop",category:"Cinematic",mood:"Historic · Dramatic",description:"A real moving gallop sequence from the public-domain Muybridge archive.",scene:"midnight",tags:"horse gallop cinematic vintage motion",footageUrl:"https://upload.wikimedia.org/wikipedia/commons/1/18/Muybridge_race_horse.webm",footageSource:"Wikimedia Commons · Muybridge race horse.webm",footageCreator:"Eadweard Muybridge (original photographs); animation by Waugsberg; WebM version by The Nature Box",footageLicense:"Public Domain Mark 1.0",footageDetails:"23 seconds · 1920 × 1080 · 11.55 MB · VP8 WebM",preset:{fontKey:"urdu",fontSize:31,color:"#fff8ef",align:"center",lineSpacing:1.55,letterSpacing:0,opacity:100,fontWeight:700,outlineEnabled:true,outlineColor:"#080812",outlineWidth:2.5,shadowEnabled:true,shadowColor:"#000000",shadowBlur:22,shadowOffsetY:5,glowEnabled:true,glowColor:"#c8a9ff",glowIntensity:12,panel:false,panelColor:"#080812",panelOpacity:44,panelRadius:18,rotation:0,x:50,y:63,entrance:"fade",exit:"fade",loop:"gentle-zoom",direction:"up",entranceDuration:1.1,exitDuration:.9,delay:0,speed:1}},
  {id:"after-rain",name:"After the rain",category:"Sad",mood:"Moody · Cinematic",description:"A quiet, rain-soaked mood for reflective poetry.",scene:"rain",tags:"rain emotional lonely reflection",preset:{fontKey:"urdu",fontSize:30,color:"#fff8f2",align:"center",lineSpacing:1.55,letterSpacing:0,opacity:100,fontWeight:600,outlineEnabled:true,outlineColor:"#171020",outlineWidth:2,shadowEnabled:true,shadowColor:"#05030a",shadowBlur:20,shadowOffsetY:5,glowEnabled:false,glowColor:"#b9a5ff",glowIntensity:16,panel:false,panelColor:"#090611",panelOpacity:48,panelRadius:16,rotation:0,x:50,y:62,entrance:"fade",exit:"fade",loop:"float",direction:"up",entranceDuration:1.1,exitDuration:.9,delay:0,speed:1}},
  {id:"midnight-window",name:"Midnight window",category:"Sad",mood:"Deep · Atmospheric",description:"A dark, intimate scene for words that stay unspoken.",scene:"midnight",tags:"night dark lonely",preset:{fontKey:"urdu",fontSize:31,color:"#e9e2ff",align:"center",lineSpacing:1.6,letterSpacing:0,opacity:100,fontWeight:700,outlineEnabled:true,outlineColor:"#090812",outlineWidth:2.5,shadowEnabled:true,shadowColor:"#000000",shadowBlur:24,shadowOffsetY:5,glowEnabled:true,glowColor:"#9b86ff",glowIntensity:12,panel:false,panelColor:"#090611",panelOpacity:52,panelRadius:16,rotation:0,x:50,y:60,entrance:"fade",exit:"fade",loop:"gentle-zoom",direction:"up",entranceDuration:1.3,exitDuration:1,delay:0,speed:.9}},
  {id:"golden-hour",name:"Golden hour",category:"Romantic",mood:"Warm · Dreamy",description:"Soft sunset warmth for love, memories and gentle lines.",scene:"dusk",tags:"sunset love warm",preset:{fontKey:"elegant",fontSize:30,color:"#fff0d8",align:"center",lineSpacing:1.45,letterSpacing:.3,opacity:100,fontWeight:600,outlineEnabled:true,outlineColor:"#4c2634",outlineWidth:1.5,shadowEnabled:true,shadowColor:"#401d2a",shadowBlur:18,shadowOffsetY:4,glowEnabled:true,glowColor:"#ffc58b",glowIntensity:10,panel:false,panelColor:"#291625",panelOpacity:38,panelRadius:18,rotation:0,x:50,y:65,entrance:"fade",exit:"fade",loop:"float",direction:"up",entranceDuration:1,exitDuration:.9,delay:0,speed:1}},
@@ -53,7 +54,7 @@ function renderTemplates(){
   const title=document.createElement("b");title.textContent=item.name;art.append(number,title);
   const meta=document.createElement("span");meta.className="template-meta";
   const category=document.createElement("strong");category.textContent=item.category;
-  const mood=document.createElement("small");mood.textContent=item.mood;const preset=document.createElement("small");preset.className="template-preset-tag";preset.textContent="TYPE + MOTION PRESET";meta.append(category,mood,preset);
+  const mood=document.createElement("small");mood.textContent=item.mood;const preset=document.createElement("small");preset.className="template-preset-tag";preset.textContent="TYPE + MOTION PRESET";meta.append(category,mood,preset);if(item.footageUrl){const source=document.createElement("small");source.className="template-footage-tag";source.textContent="REAL VIDEO · PUBLIC DOMAIN";meta.append(source);}
   button.append(art,meta);
   button.addEventListener("click",()=>selectTemplate(item));
   grid.append(button);
@@ -72,15 +73,26 @@ function applyTemplateStylePreset(item){
  document.getElementById("previewCopy").style.transform="translate(-50%,-50%) rotate("+Number(style.rotation||0)+"deg)";
  document.getElementById("typeStatus").textContent=item.name+" style preset applied. You can customize every setting.";
 }
+function loadTemplateFootage(item){
+ const video=document.getElementById("backgroundPreview"),status=document.getElementById("uploadStatus");
+ if(!item.footageUrl)return;
+ video.crossOrigin="anonymous";video.muted=true;video.loop=true;video.playsInline=true;video.hidden=false;
+ video.onloadeddata=()=>{
+  try{const probe=document.createElement("canvas");probe.width=2;probe.height=2;const probeContext=probe.getContext("2d");probeContext.drawImage(video,0,0,2,2);probeContext.getImageData(0,0,1,1);}
+  catch(error){video.pause();video.hidden=true;video.removeAttribute("src");video.load();status.textContent="This source does not allow safe canvas export in this browser. Choose another template or upload your own video.";document.getElementById("previewState").textContent="FOOTAGE BLOCKED";return;}
+  video.play().then(()=>{status.textContent="Public-domain footage loaded · "+item.footageDetails+" · browser playback and canvas access verified.";}).catch(()=>{status.textContent="Footage is loaded. Press play on the preview to start it.";});
+ };
+ video.onerror=()=>{video.hidden=true;status.textContent="Could not load the online public-domain footage. Check your internet connection or upload your own background video.";document.getElementById("previewState").textContent="FOOTAGE OFFLINE";};
+ video.src=item.footageUrl;video.load();status.textContent="Loading public-domain footage from Wikimedia Commons…";
+}
 function selectTemplate(item){
- activeTemplate=item;
- clearUploadedVideo(false);
+ activeTemplate=item;clearUploadedVideo(false);
  document.getElementById("previewStage").dataset.scene=item.scene;
- document.getElementById("previewCaption").textContent="Style preset applied · "+item.name;
+ document.getElementById("previewCaption").textContent=(item.footageUrl?"Real video · ":"Style preset applied · ")+item.name;
  document.getElementById("selectedTemplateName").textContent=item.name;
- document.getElementById("selectedTemplateDescription").textContent=item.description+" Typography and animation preset included.";
- document.getElementById("previewState").textContent="STYLE PRESET";
- applyTemplateStylePreset(item);
+ document.getElementById("selectedTemplateDescription").textContent=item.description+" Typography and animation preset included."+(item.footageUrl?" Source: "+item.footageSource+" · "+item.footageLicense+".":"");
+ document.getElementById("previewState").textContent=item.footageUrl?"REAL FOOTAGE":"STYLE PRESET";
+ applyTemplateStylePreset(item);if(item.footageUrl)loadTemplateFootage(item);else document.getElementById("uploadStatus").textContent="No custom video selected.";
  renderTemplates();
 }
 
@@ -96,7 +108,7 @@ function setSourceTab(tab){
 
 function clearUploadedVideo(resetStatus=true){
  const video=document.getElementById("backgroundPreview");
- video.onloadedmetadata=null;video.onerror=null;video.pause();video.removeAttribute("src");video.load();video.hidden=true;
+ video.onloadedmetadata=null;video.onloadeddata=null;video.onerror=null;video.pause();video.removeAttribute("src");video.load();video.hidden=true;video.crossOrigin="anonymous";
  if(uploadUrl){URL.revokeObjectURL(uploadUrl);uploadUrl=null;}
  uploadFile=null;
  document.getElementById("removeUploadButton").hidden=true;
@@ -117,6 +129,7 @@ function handleVideoUpload(file){
  const url=URL.createObjectURL(file);
  uploadUrl=url;uploadFile=file;
  const video=document.getElementById("backgroundPreview");
+ video.crossOrigin="anonymous";
  video.src=url;video.hidden=false;video.dataset.pendingUrl=url;
  status.textContent="Checking video duration and browser playback…";
  video.onloadedmetadata=()=>{
@@ -417,7 +430,7 @@ function paintExportFrame(ctx,canvas,time,video){
  const w=canvas.width,h=canvas.height,stage=document.getElementById("previewStage");
  const palettes={rain:["#80658d","#40324e","#090711"],midnight:["#59617d","#17182c","#070812"],dusk:["#f1a77b","#98577b","#26233e"],dawn:["#392f68","#e38a75","#f7c68b"],summit:["#392f68","#e38a75","#f7c68b"],forest:["#91a78c","#254c43","#101e2a"],rose:["#f2b3c7","#8d547a","#241a39"],ocean:["#9ac9ce","#367d91","#102c45"],dreamy:["#e2c4ff","#5c4b87","#17152d"],lavender:["#d6b8eb","#76639b","#25203e"]};
  ctx.clearRect(0,0,w,h);
- if(uploadFile&&video&&video.readyState>=2&&video.videoWidth){const scale=Math.max(w/video.videoWidth,h/video.videoHeight),dw=video.videoWidth*scale,dh=video.videoHeight*scale;ctx.drawImage(video,(w-dw)/2,(h-dh)/2,dw,dh);}
+ if((uploadFile||activeTemplate?.footageUrl)&&video&&video.readyState>=2&&video.videoWidth){const scale=Math.max(w/video.videoWidth,h/video.videoHeight),dw=video.videoWidth*scale,dh=video.videoHeight*scale;ctx.drawImage(video,(w-dw)/2,(h-dh)/2,dw,dh);}
  else{const colors=palettes[stage.dataset.scene]||palettes.rain,g=ctx.createLinearGradient(w*.2,0,w*.8,h);g.addColorStop(0,colors[0]);g.addColorStop(.52,colors[1]);g.addColorStop(1,colors[2]);ctx.fillStyle=g;ctx.fillRect(0,0,w,h);const glow=ctx.createRadialGradient(w*.52,h*.24,0,w*.52,h*.24,w*.7);glow.addColorStop(0,"#ffffff24");glow.addColorStop(1,"#ffffff00");ctx.fillStyle=glow;ctx.fillRect(0,0,w,h);}
  const shade=ctx.createLinearGradient(0,0,0,h);shade.addColorStop(0,"#08061122");shade.addColorStop(.55,"#08061108");shade.addColorStop(1,"#080611a8");ctx.fillStyle=shade;ctx.fillRect(0,0,w,h);
  const unit=w/220;
@@ -474,7 +487,12 @@ async function renderAndDownload(audioPreview,audioUrl){
  document.getElementById("exportNotice").querySelector("b").textContent="Rendering your video locally…";
  document.getElementById("exportNotice").querySelector("p").textContent="Rendering runs in real time. Keep this tab open until your download starts.";
  status.textContent="Preparing "+width+" × "+height+" · "+fps+" FPS · "+mime.split("/")[1].toUpperCase();
- if(uploadFile){try{video.currentTime=0;if(video.paused)await video.play();}catch{}}
+ if(uploadFile||activeTemplate?.footageUrl){
+  if(video.readyState<2||!video.videoWidth){status.textContent="Background footage is not ready yet. Wait for it to load, then render again.";stream.getTracks().forEach(t=>t.stop());return;}
+  try{const probe=document.createElement("canvas");probe.width=2;probe.height=2;const pctx=probe.getContext("2d");pctx.drawImage(video,0,0,2,2);pctx.getImageData(0,0,1,1);}
+  catch(error){status.textContent="The background video cannot be safely rendered by this browser due to cross-origin restrictions. Choose another template or upload your own video.";stream.getTracks().forEach(t=>t.stop());return;}
+  try{video.currentTime=0;if(video.paused)await video.play();}catch(error){status.textContent="Background footage could not start. Press play in the preview, then try again.";stream.getTracks().forEach(t=>t.stop());return;}
+ }
  let startedAt=0,frameHandle=0,finished=false;
  const finish=()=>{if(finished)return;finished=true;cancelAnimationFrame(frameHandle);if(recorder.state!=="inactive")recorder.stop();};
  recorder.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data);};
