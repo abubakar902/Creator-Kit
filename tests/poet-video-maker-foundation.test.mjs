@@ -127,3 +127,8 @@ test("wizard exposes honest export limitation and local project settings save",(
  assert.match(js,/saveProjectSettings/);
  assert.match(js,/poet-video-project\.json/);
 });
+
+test("access verification has a bounded timeout before showing the editor",()=>{
+ assert.match(js,/Promise\.race\(\[getAccountProfile\(\),new Promise/);
+ assert.match(js,/Access verification timed out/);
+});
