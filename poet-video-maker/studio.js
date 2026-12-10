@@ -133,51 +133,39 @@ function handleVideoUpload(file){
 
 
 function setupTypography(){
- const stage=document.getElementById("previewStage");
- const copy=document.getElementById("previewCopy");
- const title=document.getElementById("previewTitle");
- const controls=["poemText","fontFamily","fontSize","textColor","textAlign","lineSpacing","letterSpacing","textOpacity","textEffect","textPanel"];
+ const stage=document.getElementById("previewStage"),copy=document.getElementById("previewCopy"),title=document.getElementById("previewTitle");
+ const controls=["poemText","fontFamily","fontSize","textColor","textAlign","lineSpacing","letterSpacing","textOpacity","fontWeight","outlineEnabled","outlineColor","outlineWidth","shadowEnabled","shadowColor","shadowBlur","shadowOffsetY","glowEnabled","glowColor","glowIntensity","textPanel","panelColor","panelOpacity","panelRadius","textRotation"];
  const el=id=>document.getElementById(id);
+ const readStyle=()=>({
+  fontKey:el("fontFamily").value,fontSize:Number(el("fontSize").value),color:el("textColor").value,align:el("textAlign").value,
+  lineSpacing:Number(el("lineSpacing").value),letterSpacing:Number(el("letterSpacing").value),opacity:Number(el("textOpacity").value),
+  fontWeight:Number(el("fontWeight").value),outlineEnabled:el("outlineEnabled").checked,outlineColor:el("outlineColor").value,outlineWidth:Number(el("outlineWidth").value),
+  shadowEnabled:el("shadowEnabled").checked,shadowColor:el("shadowColor").value,shadowBlur:Number(el("shadowBlur").value),shadowOffsetY:Number(el("shadowOffsetY").value),
+  glowEnabled:el("glowEnabled").checked,glowColor:el("glowColor").value,glowIntensity:Number(el("glowIntensity").value),
+  panel:el("textPanel").checked,panelColor:el("panelColor").value,panelOpacity:Number(el("panelOpacity").value),panelRadius:Number(el("panelRadius").value),rotation:Number(el("textRotation").value)
+ });
+ const fontFamilies={serif:'Georgia, "Times New Roman", serif',sans:'Arial, Helvetica, sans-serif',urdu:'"Noto Nastaliq Urdu","Noto Naskh Arabic","Jameel Noori Nastaleeq",serif',elegant:'"Palatino Linotype", "Book Antiqua", serif'};
  const update=()=>{
-  title.textContent=el("poemText").value||"Your words appear here";
-  const families={serif:'Georgia, "Times New Roman", serif',sans:'Arial, Helvetica, sans-serif',urdu:'"Noto Nastaliq Urdu","Noto Naskh Arabic","Jameel Noori Nastaleeq",serif',elegant:'"Palatino Linotype", "Book Antiqua", serif'};
-  title.style.fontFamily=families[el("fontFamily").value];
-  title.style.fontSize=el("fontSize").value+"px";
-  title.style.color=el("textColor").value;
-  title.style.textAlign=el("textAlign").value;
-  title.style.lineHeight=el("lineSpacing").value;
-  title.style.letterSpacing=el("letterSpacing").value+"px";
-  title.style.opacity=String(Number(el("textOpacity").value)/100);
-  const effect=el("textEffect").value;
-  title.style.webkitTextStroke=effect==="outline"?"1px #171020":"";
-  title.style.textShadow=effect==="glow"?"0 0 8px currentColor,0 0 20px currentColor":effect==="shadow"?"0 3px 14px #000b": "none";
-  copy.classList.toggle("has-text-panel",el("textPanel").checked);
-  el("fontSizeValue").textContent=el("fontSize").value;
-  el("lineSpacingValue").textContent=el("lineSpacing").value;
-  el("letterSpacingValue").textContent=el("letterSpacing").value;
-  el("textOpacityValue").textContent=el("textOpacity").value;
+  const style=readStyle();title.textContent=el("poemText").value||"Your words appear here";
+  title.style.fontFamily=fontFamilies[style.fontKey];title.style.fontWeight=String(style.fontWeight);title.style.fontSize=style.fontSize+"px";title.style.color=style.color;
+  title.style.textAlign=style.align;title.style.lineHeight=String(style.lineSpacing);title.style.letterSpacing=style.letterSpacing+"px";title.style.opacity=String(style.opacity/100);
+  title.style.webkitTextStroke=style.outlineEnabled&&style.outlineWidth>0?style.outlineWidth+"px "+style.outlineColor:"";
+  const shadows=[];if(style.shadowEnabled)shadows.push(style.shadowOffsetY+"px "+style.shadowOffsetY+"px "+style.shadowBlur+"px "+style.shadowColor);
+  if(style.glowEnabled&&style.glowIntensity>0)shadows.push("0 0 "+style.glowIntensity+"px "+style.glowColor);
+  title.style.textShadow=shadows.join(",")||"none";copy.classList.toggle("has-text-panel",style.panel);
+  copy.style.transform="translate(-50%,-50%) rotate("+style.rotation+"deg)";
+  ["fontSize","lineSpacing","letterSpacing","textOpacity","outlineWidth","shadowBlur","shadowOffsetY","glowIntensity","panelOpacity","panelRadius","textRotation"].forEach(id=>{const out=el(id+"Value");if(out)out.textContent=el(id).value;});
   if(typeof selectedTimelineLayer==="function")applyTypographyToLayer();
  };
- controls.forEach(id=>el(id).addEventListener("input",update));
+ controls.forEach(id=>el(id).addEventListener(id.endsWith("Enabled")||id==="textPanel"?"change":"input",update));
  el("resetTypography").addEventListener("click",()=>{
-  el("fontFamily").value="serif";el("fontSize").value="26";el("textColor").value="#ffffff";
-  el("textAlign").value="center";el("lineSpacing").value="1.35";el("letterSpacing").value="0";
-  el("textOpacity").value="100";el("textEffect").value="shadow";el("textPanel").checked=false;update();
-  el("typeStatus").textContent="Typography style reset.";
+  const defaults={fontFamily:"serif",fontSize:"26",textColor:"#ffffff",textAlign:"center",lineSpacing:"1.35",letterSpacing:"0",textOpacity:"100",fontWeight:"700",outlineEnabled:true,outlineColor:"#171020",outlineWidth:"2",shadowEnabled:true,shadowColor:"#000000",shadowBlur:"12",shadowOffsetY:"4",glowEnabled:false,glowColor:"#e8b7ff",glowIntensity:"18",textPanel:false,panelColor:"#090611",panelOpacity:"55",panelRadius:"12",textRotation:"0"};
+  Object.entries(defaults).forEach(([id,value])=>{if(el(id).type==="checkbox")el(id).checked=value;else el(id).value=value;});update();el("typeStatus").textContent="Typography style reset.";
  });
  let dragging=false;
  copy.addEventListener("pointerdown",event=>{dragging=true;copy.setPointerCapture(event.pointerId);event.preventDefault();});
- copy.addEventListener("pointermove",event=>{
-  if(!dragging)return;
-  const rect=stage.getBoundingClientRect();
-  const x=Math.max(8,Math.min(92,((event.clientX-rect.left)/rect.width)*100));
-  const y=Math.max(8,Math.min(92,((event.clientY-rect.top)/rect.height)*100));
-  copy.style.left=x+"%";copy.style.top=y+"%";copy.style.transform="translate(-50%,-50%)";
-  el("positionReadout").textContent="Horizontal "+Math.round(x)+"% · Vertical "+Math.round(y)+"%";
- });
- const stop=()=>{dragging=false;};
- copy.addEventListener("pointerup",stop);copy.addEventListener("pointercancel",stop);
- update();
+ copy.addEventListener("pointermove",event=>{if(!dragging)return;const rect=stage.getBoundingClientRect(),x=Math.max(8,Math.min(92,((event.clientX-rect.left)/rect.width)*100)),y=Math.max(8,Math.min(92,((event.clientY-rect.top)/rect.height)*100));copy.style.left=x+"%";copy.style.top=y+"%";copy.style.transform="translate(-50%,-50%) rotate("+Number(el("textRotation").value)+"deg)";el("positionReadout").textContent="Horizontal "+Math.round(x)+"% · Vertical "+Math.round(y)+"%";if(typeof selectedTimelineLayer==="function"){const layer=selectedTimelineLayer();layer.x=x;layer.y=y;}});
+ const stop=()=>{dragging=false;};copy.addEventListener("pointerup",stop);copy.addEventListener("pointercancel",stop);update();
 }
 
 
@@ -222,8 +210,12 @@ function renderTimelinePreview(){
   titleNode.style.textAlign=layer.align||"center";
   titleNode.style.lineHeight=layer.lineSpacing||1.35;
   titleNode.style.letterSpacing=(layer.letterSpacing||0)+"px";
-  titleNode.style.opacity=String((layer.opacity??100)/100);
-  titleNode.style.textShadow=layer.effect==="glow"?"0 0 8px currentColor,0 0 20px currentColor":layer.effect==="none"?"none":layer.effect==="outline"?"-1px -1px 0 #171020,1px -1px 0 #171020,-1px 1px 0 #171020,1px 1px 0 #171020":"0 3px 14px #000b";
+  titleNode.style.opacity=String((layer.opacity??100)/100);titleNode.style.fontWeight=String(layer.fontWeight??700);
+  titleNode.style.webkitTextStroke=layer.outlineEnabled!==false&&Number(layer.outlineWidth??2)>0?Number(layer.outlineWidth??2)+"px "+(layer.outlineColor||"#171020"):"";
+  const shadowParts=[];if(layer.shadowEnabled!==false)shadowParts.push((layer.shadowOffsetY??4)+"px "+(layer.shadowOffsetY??4)+"px "+(layer.shadowBlur??12)+"px "+(layer.shadowColor||"#000000"));if(layer.glowEnabled&&Number(layer.glowIntensity)>0)shadowParts.push("0 0 "+layer.glowIntensity+"px "+(layer.glowColor||"#e8b7ff"));titleNode.style.textShadow=shadowParts.join(",")||"none";
+  titleNode.style.transform="rotate("+(layer.rotation||0)+"deg)";
+  node.style.background=layer.panel?"rgba("+parseInt((layer.panelColor||"#090611").slice(1,3),16)+","+parseInt((layer.panelColor||"#090611").slice(3,5),16)+","+parseInt((layer.panelColor||"#090611").slice(5,7),16)+","+((layer.panelOpacity??55)/100)+")":"transparent";
+  node.style.borderRadius=(layer.panelRadius??12)+"px";node.style.padding=layer.panel?"18px 14px":"0";
   applyLayerAnimation(node,layer);
   existing.delete(layer.id);
  });
@@ -266,18 +258,17 @@ function applyLayerAnimation(node,layer){
  node.style.clipPath=clip;
 }
 function applyTypographyToLayer(){
- const layer=selectedTimelineLayer();if(!layer)return;
- const el=id=>document.getElementById(id);
- layer.text=el("poemText").value;
- layer.fontFamily=({serif:'Georgia,"Times New Roman",serif',sans:"Arial,Helvetica,sans-serif",urdu:'"Noto Nastaliq Urdu","Noto Naskh Arabic","Jameel Noori Nastaleeq",serif',elegant:'"Palatino Linotype","Book Antiqua",serif'})[el("fontFamily").value];
- layer.fontKey=el("fontFamily").value;layer.fontSize=Number(el("fontSize").value);layer.color=el("textColor").value;layer.align=el("textAlign").value;
- layer.lineSpacing=Number(el("lineSpacing").value);layer.letterSpacing=Number(el("letterSpacing").value);
- layer.opacity=Number(el("textOpacity").value);layer.effect=el("textEffect").value;layer.panel=el("textPanel").checked;
- renderTimelinePreview();
+ const layer=selectedTimelineLayer();if(!layer)return;const el=id=>document.getElementById(id);
+ layer.text=el("poemText").value;layer.fontKey=el("fontFamily").value;
+ layer.fontFamily=({serif:'Georgia,"Times New Roman",serif',sans:"Arial,Helvetica,sans-serif",urdu:'"Noto Nastaliq Urdu","Noto Naskh Arabic","Jameel Noori Nastaleeq",serif',elegant:'"Palatino Linotype","Book Antiqua",serif'})[layer.fontKey];
+ const values={fontSize:Number(el("fontSize").value),color:el("textColor").value,align:el("textAlign").value,lineSpacing:Number(el("lineSpacing").value),letterSpacing:Number(el("letterSpacing").value),opacity:Number(el("textOpacity").value),fontWeight:Number(el("fontWeight").value),outlineEnabled:el("outlineEnabled").checked,outlineColor:el("outlineColor").value,outlineWidth:Number(el("outlineWidth").value),shadowEnabled:el("shadowEnabled").checked,shadowColor:el("shadowColor").value,shadowBlur:Number(el("shadowBlur").value),shadowOffsetY:Number(el("shadowOffsetY").value),glowEnabled:el("glowEnabled").checked,glowColor:el("glowColor").value,glowIntensity:Number(el("glowIntensity").value),panel:el("textPanel").checked,panelColor:el("panelColor").value,panelOpacity:Number(el("panelOpacity").value),panelRadius:Number(el("panelRadius").value),rotation:Number(el("textRotation").value)};
+ Object.assign(layer,values);renderTimelinePreview();
 }
 function loadSelectedLayer(){
  const layer=selectedTimelineLayer();if(!layer)return;
  document.getElementById("poemText").value=layer.text;
+ const styleDefaults={fontFamily:layer.fontKey||"serif",fontSize:layer.fontSize??26,textColor:layer.color||"#ffffff",textAlign:layer.align||"center",lineSpacing:layer.lineSpacing??1.35,letterSpacing:layer.letterSpacing??0,textOpacity:layer.opacity??100,fontWeight:layer.fontWeight??700,outlineEnabled:layer.outlineEnabled??true,outlineColor:layer.outlineColor||"#171020",outlineWidth:layer.outlineWidth??2,shadowEnabled:layer.shadowEnabled??true,shadowColor:layer.shadowColor||"#000000",shadowBlur:layer.shadowBlur??12,shadowOffsetY:layer.shadowOffsetY??4,glowEnabled:layer.glowEnabled??false,glowColor:layer.glowColor||"#e8b7ff",glowIntensity:layer.glowIntensity??18,textPanel:layer.panel??false,panelColor:layer.panelColor||"#090611",panelOpacity:layer.panelOpacity??55,panelRadius:layer.panelRadius??12,textRotation:layer.rotation??0};
+ Object.entries(styleDefaults).forEach(([id,value])=>{const input=document.getElementById(id);if(input.type==="checkbox")input.checked=Boolean(value);else input.value=String(value);});
  document.getElementById("activeLayerName").textContent=layer.name;
  document.getElementById("layerStart").value=layer.start.toFixed(1);
  document.getElementById("layerEnd").value=layer.end.toFixed(1);
@@ -432,9 +423,13 @@ function paintExportFrame(ctx,canvas,time,video){
   const maxWidth=w*.86,raw=String(layer.text||"").split("\n"),lines=[];
   raw.forEach(part=>{const words=part.split(/\s+/);let line="";words.forEach(word=>{const candidate=line?line+" "+word:word;if(line&&ctx.measureText(candidate).width>maxWidth){lines.push(line);line=word;}else line=candidate;});lines.push(line);});
   const lineHeight=size*(Number(layer.lineSpacing)||1.35),totalHeight=Math.max(lineHeight,lines.length*lineHeight),maxLine=Math.max(0,...lines.map(line=>ctx.measureText(line).width));
-  if(layer.panel){ctx.fillStyle="#09061188";const pad=18*unit;ctx.beginPath();if(ctx.roundRect)ctx.roundRect(-maxLine/2-pad,-totalHeight/2-pad,maxLine+pad*2,totalHeight+pad*2,12*unit);else ctx.rect(-maxLine/2-pad,-totalHeight/2-pad,maxLine+pad*2,totalHeight+pad*2);ctx.fill();}
-  ctx.shadowColor=layer.effect==="glow"?(layer.color||"#fff"):"#000";ctx.shadowBlur=layer.effect==="glow"?18*unit:layer.effect==="shadow"?12*unit:0;ctx.shadowOffsetY=layer.effect==="shadow"?4*unit:0;ctx.fillStyle=layer.color||"#fff";
-  if(layer.effect==="outline"){ctx.lineWidth=2*unit;ctx.strokeStyle="#171020";lines.forEach((line,i)=>ctx.strokeText(line,0,(i-(lines.length-1)/2)*lineHeight,maxWidth));}
+  ctx.rotate((Number(layer.rotation)||0)*Math.PI/180);
+  if(layer.panel){const hex=layer.panelColor||"#090611",rgb=[parseInt(hex.slice(1,3),16),parseInt(hex.slice(3,5),16),parseInt(hex.slice(5,7),16)];ctx.fillStyle="rgba("+rgb.join(",")+","+((layer.panelOpacity??55)/100)+")";const pad=18*unit;ctx.beginPath();if(ctx.roundRect)ctx.roundRect(-maxLine/2-pad,-totalHeight/2-pad,maxLine+pad*2,totalHeight+pad*2,(layer.panelRadius??12)*unit);else ctx.rect(-maxLine/2-pad,-totalHeight/2-pad,maxLine+pad*2,totalHeight+pad*2);ctx.fill();}
+  ctx.font=(Number(layer.fontWeight??700))+" "+size+"px "+font;
+  ctx.shadowColor=layer.shadowEnabled!==false?(layer.shadowColor||"#000000"):"transparent";ctx.shadowBlur=layer.shadowEnabled!==false?(Number(layer.shadowBlur??12)*unit):0;ctx.shadowOffsetY=layer.shadowEnabled!==false?(Number(layer.shadowOffsetY??4)*unit):0;
+  if(layer.glowEnabled&&Number(layer.glowIntensity)>0){ctx.shadowColor=layer.glowColor||"#e8b7ff";ctx.shadowBlur=Number(layer.glowIntensity)*unit;}
+  ctx.fillStyle=layer.color||"#fff";
+  if(layer.outlineEnabled!==false&&Number(layer.outlineWidth??2)>0){ctx.lineWidth=Number(layer.outlineWidth??2)*unit;ctx.strokeStyle=layer.outlineColor||"#171020";ctx.lineJoin="round";lines.forEach((line,i)=>ctx.strokeText(line,0,(i-(lines.length-1)/2)*lineHeight,maxWidth));}
   ctx.save();ctx.beginPath();ctx.rect(-maxWidth/2,-totalHeight/2,maxWidth*reveal,totalHeight);ctx.clip();lines.forEach((line,i)=>ctx.fillText(line,0,(i-(lines.length-1)/2)*lineHeight,maxWidth));ctx.restore();ctx.restore();
  }
  ctx.save();ctx.globalAlpha=.58;ctx.fillStyle="#fff";ctx.font=(10*unit)+"px Arial";ctx.textAlign="center";ctx.textBaseline="bottom";ctx.fillText("TRIVEXAAI",w/2,h-24*unit);ctx.restore();
