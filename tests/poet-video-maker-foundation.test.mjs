@@ -158,7 +158,7 @@ test("per-layer typography styling is loaded, previewed and included in local re
 
 
 test("every curated template applies its own typography and motion preset",()=>{
- assert.equal((js.match(/preset:\{fontKey:/g)||[]).length,14);
+ assert.equal((js.match(/preset:\{fontKey:/g)||[]).length,18);
  assert.match(js,/function applyTemplateStylePreset\(item\)/);
  assert.match(js,/Object\.assign\(layer,style,\{x,y\}\)/);
  assert.match(js,/applyTemplateStylePreset\(item\)/);
@@ -205,7 +205,7 @@ test("Golden Horizon sunset footage is a CC0 cinematic template",()=>{
 });
 
 test("all fourteen curated templates use real licensed footage with source metadata",()=>{
- const ids=["vintage-gallop","rainbow-falls","sunrise-beach","sunset-gold","after-rain","midnight-window","golden-hour","rose-evening","new-beginnings","summit-light","quiet-places","ocean-breath","stardust","lavender-dream"];
+ const ids=["vintage-gallop","rainbow-falls","sunrise-beach","sunset-gold","after-rain","midnight-window","golden-hour","rose-evening","new-beginnings","summit-light","quiet-places","ocean-breath","stardust","lavender-dream","cloud-drift","river-mirror","misty-river","river-stories"];
  for(const id of ids){
   const start=js.indexOf('id:"'+id+'"');
   assert.notEqual(start,-1,id);
@@ -213,7 +213,7 @@ test("all fourteen curated templates use real licensed footage with source metad
   const entry=js.slice(start,end);
   for(const field of ["footageUrl:","footageSource:","footageCreator:","footageLicense:","footageDetails:"])assert.ok(entry.includes(field),id+" "+field);
  }
- assert.equal((js.match(/footageUrl:/g)||[]).length,14);
+ assert.equal((js.match(/footageUrl:/g)||[]).length,18);
  assert.match(js,/REAL VIDEO · LICENSED/);
  assert.match(js,/Licensed footage loaded/);
  assert.match(js,/video\.crossOrigin="anonymous"/);
