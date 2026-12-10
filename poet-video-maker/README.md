@@ -113,3 +113,11 @@ The curated entries in this phase are visual scene presets rendered by CSS, not 
 - The page identifies the underlying Muybridge photographs as public domain and the file as Public Domain Mark 1.0. The video file is hosted by Wikimedia Commons (11.55 MB); the project links to the source rather than republishing the raw file in the Git repository.
 - The template loads the video directly from Wikimedia's media host, sets anonymous CORS before loading, and probes canvas pixel access before allowing export. If media playback or canvas access is blocked, the user sees an honest status and can use a local upload instead. Rendering uses the same canvas video frame as the live background.
 - The template also applies its own editable Urdu-friendly typography, outline, shadow, glow, placement and motion preset. The remaining curated templates are still CSS scene artwork; additional real footage is not claimed until each source, licence and canvas export is verified.
+
+
+## Colourful cinematic footage — Rainbow Falls
+- Added **Rainbow Falls**, a real 6.4-second, 1920×1080 moving video showing a rainbow above Murchison Falls National Park in Uganda.
+- Source: https://commons.wikimedia.org/wiki/File:V8.webm
+- Creator: BMKME. The source page identifies the clip as **CC0 1.0 Universal Public Domain Dedication**, so it may be reused and adapted without attribution requirements.
+- The clip is hosted by Wikimedia Commons and loaded with anonymous CORS. The editor probes canvas pixel access before enabling export; playback/export can still depend on browser codec and network support.
+- Its own vivid teal, blue, amber and violet colour direction is paired with a matching typography/motion preset. The original footage colours remain visible in the video; the card artwork uses a matching palette.
