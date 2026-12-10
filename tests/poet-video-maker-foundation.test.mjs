@@ -178,7 +178,7 @@ test("public-domain moving horse footage is a curated template and is canvas-exp
  assert.match(js,/activeTemplate\?\.footageUrl/);
  assert.match(js,/Background footage is not ready yet/);
  assert.match(js,/cross-origin restrictions/);
- assert.match(js,/REAL VIDEO · PUBLIC DOMAIN/);
+ assert.match(js,/REAL VIDEO · LICENSED/);
 });
 
 test("colourful Rainbow Falls footage is a CC0 cinematic template with canvas export protection",()=>{
@@ -188,7 +188,7 @@ test("colourful Rainbow Falls footage is a CC0 cinematic template with canvas ex
  assert.match(js,/Rainbow over Murchison Falls National Park/);
  assert.match(js,/function loadTemplateFootage\(item\)/);
  assert.match(js,/probeContext\.getImageData\(0,0,1,1\)/);
- assert.match(js,/REAL VIDEO · PUBLIC DOMAIN/);
+ assert.match(js,/REAL VIDEO · LICENSED/);
 });
 
 test("Pink Horizon portrait beach footage is a CC0 cinematic template",()=>{
