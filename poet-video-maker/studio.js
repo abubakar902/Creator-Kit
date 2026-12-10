@@ -268,7 +268,7 @@ function loadSelectedLayer(){
  const layer=selectedTimelineLayer();if(!layer)return;
  document.getElementById("poemText").value=layer.text;
  const styleDefaults={fontFamily:layer.fontKey||"serif",fontSize:layer.fontSize??26,textColor:layer.color||"#ffffff",textAlign:layer.align||"center",lineSpacing:layer.lineSpacing??1.35,letterSpacing:layer.letterSpacing??0,textOpacity:layer.opacity??100,fontWeight:layer.fontWeight??700,outlineEnabled:layer.outlineEnabled??true,outlineColor:layer.outlineColor||"#171020",outlineWidth:layer.outlineWidth??2,shadowEnabled:layer.shadowEnabled??true,shadowColor:layer.shadowColor||"#000000",shadowBlur:layer.shadowBlur??12,shadowOffsetY:layer.shadowOffsetY??4,glowEnabled:layer.glowEnabled??false,glowColor:layer.glowColor||"#e8b7ff",glowIntensity:layer.glowIntensity??18,textPanel:layer.panel??false,panelColor:layer.panelColor||"#090611",panelOpacity:layer.panelOpacity??55,panelRadius:layer.panelRadius??12,textRotation:layer.rotation??0};
- Object.entries(styleDefaults).forEach(([id,value])=>{const input=document.getElementById(id);if(input.type==="checkbox")input.checked=Boolean(value);else input.value=String(value);});
+ Object.entries(styleDefaults).forEach(([id,value])=>{const input=document.getElementById(id);if(input.type==="checkbox")input.checked=Boolean(value);else input.value=String(value);const output=document.getElementById(id+"Value");if(output)output.textContent=String(value);});
  document.getElementById("activeLayerName").textContent=layer.name;
  document.getElementById("layerStart").value=layer.start.toFixed(1);
  document.getElementById("layerEnd").value=layer.end.toFixed(1);
@@ -419,13 +419,12 @@ function paintExportFrame(ctx,canvas,time,video){
   if(alpha<=.001)continue;
   const fonts={serif:'Georgia, "Times New Roman", serif',sans:'Arial, Helvetica, sans-serif',urdu:'"Noto Nastaliq Urdu","Noto Naskh Arabic","Jameel Noori Nastaleeq",serif',elegant:'"Palatino Linotype", "Book Antiqua", serif'};
   const font=layer.fontFamily||fonts[layer.fontKey]||fonts.serif,size=(Number(layer.fontSize)||26)*unit;
-  ctx.save();ctx.translate(layer.x/100*w+dx*unit,layer.y/100*h+dy*unit);ctx.scale(scale,scale);ctx.globalAlpha=Math.max(0,Math.min(1,alpha));ctx.font=size+"px "+font;ctx.textAlign=layer.align||"center";ctx.textBaseline="middle";
+  ctx.save();ctx.translate(layer.x/100*w+dx*unit,layer.y/100*h+dy*unit);ctx.scale(scale,scale);ctx.globalAlpha=Math.max(0,Math.min(1,alpha));ctx.font=(Number(layer.fontWeight??700))+" "+size+"px "+font;try{ctx.letterSpacing=(Number(layer.letterSpacing)||0)*unit+"px";}catch{}ctx.textAlign=layer.align||"center";ctx.textBaseline="middle";
   const maxWidth=w*.86,raw=String(layer.text||"").split("\n"),lines=[];
   raw.forEach(part=>{const words=part.split(/\s+/);let line="";words.forEach(word=>{const candidate=line?line+" "+word:word;if(line&&ctx.measureText(candidate).width>maxWidth){lines.push(line);line=word;}else line=candidate;});lines.push(line);});
   const lineHeight=size*(Number(layer.lineSpacing)||1.35),totalHeight=Math.max(lineHeight,lines.length*lineHeight),maxLine=Math.max(0,...lines.map(line=>ctx.measureText(line).width));
   ctx.rotate((Number(layer.rotation)||0)*Math.PI/180);
   if(layer.panel){const hex=layer.panelColor||"#090611",rgb=[parseInt(hex.slice(1,3),16),parseInt(hex.slice(3,5),16),parseInt(hex.slice(5,7),16)];ctx.fillStyle="rgba("+rgb.join(",")+","+((layer.panelOpacity??55)/100)+")";const pad=18*unit;ctx.beginPath();if(ctx.roundRect)ctx.roundRect(-maxLine/2-pad,-totalHeight/2-pad,maxLine+pad*2,totalHeight+pad*2,(layer.panelRadius??12)*unit);else ctx.rect(-maxLine/2-pad,-totalHeight/2-pad,maxLine+pad*2,totalHeight+pad*2);ctx.fill();}
-  ctx.font=(Number(layer.fontWeight??700))+" "+size+"px "+font;
   ctx.shadowColor=layer.shadowEnabled!==false?(layer.shadowColor||"#000000"):"transparent";ctx.shadowBlur=layer.shadowEnabled!==false?(Number(layer.shadowBlur??12)*unit):0;ctx.shadowOffsetY=layer.shadowEnabled!==false?(Number(layer.shadowOffsetY??4)*unit):0;
   if(layer.glowEnabled&&Number(layer.glowIntensity)>0){ctx.shadowColor=layer.glowColor||"#e8b7ff";ctx.shadowBlur=Number(layer.glowIntensity)*unit;}
   ctx.fillStyle=layer.color||"#fff";
