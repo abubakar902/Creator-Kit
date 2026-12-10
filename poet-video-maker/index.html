@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#100b20">
+  <meta name="color-scheme" content="dark">
+  <title>Poet Video Maker — TrivexaAI</title>
+  <meta name="description" content="Create cinematic poetry videos with beautiful typography and motion.">
+  <link rel="stylesheet" href="./studio.css">
+</head>
+<body>
+  <div class="app-shell" id="appShell" aria-busy="true">
+    <header class="topbar">
+      <a class="brand" href="../index.html" aria-label="Back to TrivexaAI">
+        <span class="brand-mark">T</span><span>Trivexa<span class="brand-accent">AI</span><small>CREATOR STUDIO</small></span>
+      </a>
+      <div class="topbar-center"><span class="studio-dot"></span> POET VIDEO MAKER <span class="version">PREMIUM STUDIO</span></div>
+      <a class="back-link" href="../index.html">← Creator Hub</a>
+    </header>
+    <main class="workspace" id="workspace" hidden>
+      <aside class="side-panel">
+        <div class="panel-heading"><span>YOUR CREATION</span><span class="step-count">01 / 06</span></div>
+        <button class="side-item active" type="button"><span class="side-icon">▧</span><span><b>Templates</b><small>Choose a visual mood</small></span></button>
+        <button class="side-item" type="button" disabled><span class="side-icon">T</span><span><b>Typography</b><small>Fonts and text styling</small></span><em>Next</em></button>
+        <button class="side-item" type="button" disabled><span class="side-icon">⌁</span><span><b>Animation</b><small>Bring words to life</small></span><em>Next</em></button>
+        <button class="side-item" type="button" disabled><span class="side-icon">♫</span><span><b>Audio</b><small>Music and sound</small></span><em>Next</em></button>
+        <div class="side-note"><span class="spark">✦</span><b>A story in every line.</b><p>Turn your words into a cinematic moment.</p></div>
+      </aside>
+      <section class="main-area">
+        <div class="welcome-row"><div><div class="eyebrow">YOUR CREATIVE CANVAS</div><h1>Make words <span>move.</span></h1><p>Start with a cinematic background. Your poetry will take center stage.</p></div><span class="autosave"><i></i> Local-first workspace</span></div>
+        <div class="studio-grid">
+          <section class="template-column">
+            <div class="section-head"><div><h2>Choose your starting point</h2><p>Curated scenes and your own footage.</p></div><span class="count-pill">FOUNDATION</span></div>
+            <div class="template-tabs"><button class="tab active" type="button">Curated library</button><button class="tab" type="button" disabled>Your uploads <span>Coming next</span></button></div>
+            <div class="template-grid">
+              <article class="template-card selected"><div class="template-art rain"><span>01</span><b>After the rain</b></div><div class="template-meta"><strong>Sad &amp; Emotional</strong><small>Moody · Cinematic</small></div></article>
+              <article class="template-card"><div class="template-art dusk"><span>02</span><b>Golden hour</b></div><div class="template-meta"><strong>Romantic</strong><small>Warm · Dreamy</small></div></article>
+              <article class="template-card"><div class="template-art dawn"><span>03</span><b>New beginnings</b></div><div class="template-meta"><strong>Motivational</strong><small>Epic · Inspiring</small></div></article>
+              <article class="template-card"><div class="template-art forest"><span>04</span><b>Quiet places</b></div><div class="template-meta"><strong>Nature</strong><small>Calm · Atmospheric</small></div></article>
+            </div>
+            <div class="phase-note"><span>✦</span><div><b>More ways to create are on the way</b><p>Custom video uploads, template categories and searchable collections are planned for the next phase.</p></div></div>
+          </section>
+          <section class="preview-column">
+            <div class="preview-head"><div><span class="eyebrow">LIVE PREVIEW</span><h2>Your video stage</h2></div><span class="ratio-pill">9:16 PORTRAIT</span></div>
+            <div class="preview-wrap"><div class="preview-stage" aria-label="Video preview placeholder"><div class="scene-glow"></div><div class="preview-copy"><span class="preview-kicker">YOUR WORDS HERE</span><strong>Some feelings<br>need no <i>sound.</i></strong><span class="preview-author">— YOUR SIGNATURE</span></div><span class="preview-watermark">TRIVEXAAI</span></div></div>
+            <div class="preview-footer"><span>Template preview · Sample composition</span><button type="button" disabled>▶ Play preview</button></div>
+          </section>
+        </div>
+        <section class="timeline-preview"><div><div><span class="eyebrow">EDITING WORKSPACE</span><h2>Timeline</h2></div><span class="coming-pill">ADVANCED MULTI-TRACK · PHASE 4</span></div><div class="track"><b>VIDEO</b><span class="track-video"></span></div><div class="track"><b>TEXT</b><span class="track-text"></span></div><div class="track"><b>AUDIO</b><span class="track-audio"></span></div></section>
+      </section>
+      <aside class="inspector-panel"><div class="panel-heading">PROJECT DETAILS</div><label>Project name<input value="Untitled poetry video" readonly></label><div class="detail-card"><span class="detail-icon">✦</span><b>Studio foundation</b><p>This first milestone establishes the secure studio shell. Editing, uploads and export will be enabled in their tested development phases.</p></div><div class="format-card"><small>PLANNED OUTPUT</small><strong>MP4 · 1080p</strong><span>9:16 and 16:9 formats</span></div><div class="security-note">🔒 Premium Projects access verified by TrivexaAI.</div></aside>
+    </main>
+    <section class="state-screen" id="stateScreen" role="status"><div class="loader"></div><h1>Opening your studio</h1><p>Verifying your TrivexaAI access…</p></section>
+  </div>
+  <script type="module" src="./studio.js"></script>
+</body>
+</html>
