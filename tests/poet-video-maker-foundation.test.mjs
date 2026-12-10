@@ -51,3 +51,18 @@ test("custom preview exposes playback controls and cleans pending object URLs",(
  assert.match(js,/video\.onloadedmetadata=null;video\.onerror=null/);
  assert.match(js,/URL\.revokeObjectURL\(url\)/);
 });
+
+test("Phase 3 typography editor exposes live text and styling controls",()=>{
+ for(const id of ["typographyEditor","poemText","fontFamily","fontSize","textColor","textAlign","lineSpacing","letterSpacing","textOpacity","textEffect","textPanel","resetTypography","positionReadout"])assert.ok(html.includes('id="'+id+'"'),id);
+ assert.match(js,/function setupTypography/);
+ assert.match(js,/pointerdown/);
+ assert.match(js,/pointermove/);
+ assert.match(js,/URL\.createObjectURL/);
+ assert.match(css,/\.typography-editor/);
+ assert.match(css,/touch-action:none/);
+});
+test("typography uses device-local font stacks without external font services",()=>{
+ assert.match(js,/Noto Nastaliq Urdu/);
+ assert.doesNotMatch(html,/fonts\.googleapis|use\.typekit|@import/);
+ assert.match(docs,/device-installed fonts/);
+});
