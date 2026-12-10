@@ -64,5 +64,5 @@ test("Phase 3 typography editor exposes live text and styling controls",()=>{
 test("typography uses device-local font stacks without external font services",()=>{
  assert.match(js,/Noto Nastaliq Urdu/);
  assert.doesNotMatch(html,/fonts\.googleapis|use\.typekit|@import/);
- assert.match(docs,/device-installed fonts/);
+ assert.match(docs,/Device-installed fonts/);
 });
