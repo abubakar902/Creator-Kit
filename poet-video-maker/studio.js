@@ -3,6 +3,23 @@ import {authReady,getAccountProfile,authConfigured} from "../auth/auth-client.js
 const screen=document.getElementById("stateScreen");
 const workspace=document.getElementById("workspace");
 const shell=document.getElementById("appShell");
+const FONT_STACKS={
+ serif:'Georgia,"Times New Roman",serif',
+ book:'"Garamond","EB Garamond","Times New Roman",serif',
+ baskerville:'"Baskerville","Baskerville Old Face","Times New Roman",serif',
+ palatino:'"Palatino Linotype","Book Antiqua",Palatino,serif',
+ elegant:'"Palatino Linotype","Book Antiqua",serif',
+ sans:'Arial,Helvetica,sans-serif',
+ humanist:'"Trebuchet MS","Gill Sans",Arial,sans-serif',
+ rounded:'"Arial Rounded MT Bold","Trebuchet MS",Arial,sans-serif',
+ condensed:'"Arial Narrow","Roboto Condensed","Helvetica Neue",Arial,sans-serif',
+ slab:'Rockwell,"Roboto Slab","Courier New",serif',
+ typewriter:'"Courier New",Courier,monospace',
+ mono:'Consolas,"Liberation Mono",monospace',
+ urdu:'"Noto Nastaliq Urdu","Jameel Noori Nastaleeq","Noto Naskh Arabic",serif',
+ arabic:'"Noto Naskh Arabic","Amiri","Traditional Arabic",serif'
+};
+const fontStackFor=key=>FONT_STACKS[key]||FONT_STACKS.serif;
 
 const templates=[
  {id:"vintage-gallop",name:"Vintage Gallop",category:"Cinematic",mood:"Historic · Dramatic",description:"A real moving gallop sequence from the public-domain Muybridge archive.",scene:"midnight",tags:"horse gallop cinematic vintage motion",footageUrl:"https://upload.wikimedia.org/wikipedia/commons/1/18/Muybridge_race_horse.webm",footageSource:"Wikimedia Commons · Muybridge race horse.webm",footageCreator:"Eadweard Muybridge (original photographs); animation by Waugsberg; WebM version by The Nature Box",footageLicense:"Public Domain Mark 1.0",footageDetails:"23 seconds · 1920 × 1080 · 11.55 MB · VP8 WebM",preset:{fontKey:"urdu",fontSize:31,color:"#fff8ef",align:"center",lineSpacing:1.55,letterSpacing:0,opacity:100,fontWeight:700,outlineEnabled:true,outlineColor:"#080812",outlineWidth:2.5,shadowEnabled:true,shadowColor:"#000000",shadowBlur:22,shadowOffsetY:5,glowEnabled:true,glowColor:"#c8a9ff",glowIntensity:12,panel:false,panelColor:"#080812",panelOpacity:44,panelRadius:18,rotation:0,x:50,y:63,entrance:"fade",exit:"fade",loop:"gentle-zoom",direction:"up",entranceDuration:1.1,exitDuration:.9,delay:0,speed:1}},
@@ -173,7 +190,7 @@ function setupTypography(){
   glowEnabled:el("glowEnabled").checked,glowColor:el("glowColor").value,glowIntensity:Number(el("glowIntensity").value),
   panel:el("textPanel").checked,panelColor:el("panelColor").value,panelOpacity:Number(el("panelOpacity").value),panelRadius:Number(el("panelRadius").value),rotation:Number(el("textRotation").value)
  });
- const fontFamilies={serif:'Georgia, "Times New Roman", serif',sans:'Arial, Helvetica, sans-serif',urdu:'"Noto Nastaliq Urdu","Noto Naskh Arabic","Jameel Noori Nastaleeq",serif',elegant:'"Palatino Linotype", "Book Antiqua", serif'};
+ const fontFamilies=FONT_STACKS;
  const update=()=>{
   const style=readStyle();title.textContent=el("poemText").value||"Your words appear here";
   title.style.fontFamily=fontFamilies[style.fontKey];title.style.fontWeight=String(style.fontWeight);title.style.fontSize=style.fontSize+"px";title.style.color=style.color;
@@ -291,7 +308,7 @@ function applyLayerAnimation(node,layer){
 function applyTypographyToLayer(){
  const layer=selectedTimelineLayer();if(!layer)return;const el=id=>document.getElementById(id);
  layer.text=el("poemText").value;layer.fontKey=el("fontFamily").value;
- layer.fontFamily=({serif:'Georgia,"Times New Roman",serif',sans:"Arial,Helvetica,sans-serif",urdu:'"Noto Nastaliq Urdu","Noto Naskh Arabic","Jameel Noori Nastaleeq",serif',elegant:'"Palatino Linotype","Book Antiqua",serif'})[layer.fontKey];
+ layer.fontFamily=fontStackFor(layer.fontKey);
  const values={fontSize:Number(el("fontSize").value),color:el("textColor").value,align:el("textAlign").value,lineSpacing:Number(el("lineSpacing").value),letterSpacing:Number(el("letterSpacing").value),opacity:Number(el("textOpacity").value),fontWeight:Number(el("fontWeight").value),outlineEnabled:el("outlineEnabled").checked,outlineColor:el("outlineColor").value,outlineWidth:Number(el("outlineWidth").value),shadowEnabled:el("shadowEnabled").checked,shadowColor:el("shadowColor").value,shadowBlur:Number(el("shadowBlur").value),shadowOffsetY:Number(el("shadowOffsetY").value),glowEnabled:el("glowEnabled").checked,glowColor:el("glowColor").value,glowIntensity:Number(el("glowIntensity").value),panel:el("textPanel").checked,panelColor:el("panelColor").value,panelOpacity:Number(el("panelOpacity").value),panelRadius:Number(el("panelRadius").value),rotation:Number(el("textRotation").value)};
  Object.assign(layer,values);renderTimelinePreview();
 }
@@ -408,7 +425,7 @@ function setupTimeline(){
   timelineFrame=Number(el("playhead").value);timelineFrameHandle=requestAnimationFrame(step);
  });
  el("timelineStop").addEventListener("click",()=>{stopTimeline();setPlayhead(0);});
- el("previewCopy").hidden=true;
+ const liveCopy=el("previewCopy");liveCopy.hidden=false;liveCopy.classList.add("timeline-layer");liveCopy.dataset.layerId=String(timelineLayers[0].id);liveCopy.querySelector(".preview-kicker").hidden=true;liveCopy.querySelector(".preview-author").hidden=true;
  loadSelectedLayer();
  el("animationNav").addEventListener("click",()=>{document.getElementById("animationHeading").scrollIntoView({behavior:"smooth",block:"center"});});
 }
@@ -448,8 +465,7 @@ function paintExportFrame(ctx,canvas,time,video){
   const exitStart=active-outDur;if(layer.exit&&layer.exit!=="none"&&local>exitStart){const p=Math.max(0,Math.min(1,(local-exitStart)/outDur)),ease=p*p*(3-2*p);if(layer.exit==="fade")alpha*=1-ease;if(layer.exit==="slide"){dx+=vector[0]*ease;dy+=vector[1]*ease;}if(layer.exit==="zoom")scale*=1-.28*ease;}
   if(local<0)alpha=0;if(local>=0&&local<=duration){if(layer.loop==="float")dy+=Math.sin(local*2.4)*5;if(layer.loop==="pulse")scale*=1+Math.sin(local*3.2)*.035;if(layer.loop==="gentle-zoom")scale*=1+Math.sin(local*.8)*.045;}
   if(alpha<=.001)continue;
-  const fonts={serif:'Georgia, "Times New Roman", serif',sans:'Arial, Helvetica, sans-serif',urdu:'"Noto Nastaliq Urdu","Noto Naskh Arabic","Jameel Noori Nastaleeq",serif',elegant:'"Palatino Linotype", "Book Antiqua", serif'};
-  const font=layer.fontFamily||fonts[layer.fontKey]||fonts.serif,size=(Number(layer.fontSize)||26)*unit;
+  const font=layer.fontFamily||fontStackFor(layer.fontKey),size=(Number(layer.fontSize)||26)*unit;
   ctx.save();ctx.translate(layer.x/100*w+dx*unit,layer.y/100*h+dy*unit);ctx.scale(scale,scale);ctx.globalAlpha=Math.max(0,Math.min(1,alpha));ctx.font=(Number(layer.fontWeight??700))+" "+size+"px "+font;try{ctx.letterSpacing=(Number(layer.letterSpacing)||0)*unit+"px";}catch{}ctx.textAlign=layer.align||"center";ctx.textBaseline="middle";
   const maxWidth=w*.86,raw=String(layer.text||"").split("\n"),lines=[];
   raw.forEach(part=>{const words=part.split(/\s+/);let line="";words.forEach(word=>{const candidate=line?line+" "+word:word;if(line&&ctx.measureText(candidate).width>maxWidth){lines.push(line);line=word;}else line=candidate;});lines.push(line);});
@@ -532,7 +548,7 @@ function setupWizard(){
  side.hidden=true;inspector.hidden=true;welcome.hidden=true;
  const shell=document.createElement("section");shell.className="wizard-shell";
  const heading=document.createElement("div");heading.className="wizard-heading";
- heading.innerHTML='<div><span class="eyebrow">POET VIDEO WORKFLOW</span><h1>Create your poetry video</h1><p>Complete each step. Your preview stays beside you and updates as you edit.</p></div><span class="wizard-save-state" id="wizardSaveState">LOCAL PROJECT</span>';
+ heading.innerHTML='<div><span class="eyebrow">POET VIDEO MAKER</span><h1>Create your poetry video</h1><p>Complete each step. Your preview stays beside you and updates as you edit.</p></div><span class="wizard-save-state" id="wizardSaveState">LOCAL PROJECT</span>';
  const progress=document.createElement("div");progress.className="wizard-progress";
  const steps=[["Template","Choose a background"],["Typography","Write and style"],["Audio","Add music (optional)"],["Timeline","Set timing"],["Save & Download","Export your video"]];
  const progressItems=document.createElement("div");progressItems.className="wizard-progress-items";
