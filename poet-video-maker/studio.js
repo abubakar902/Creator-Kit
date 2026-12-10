@@ -57,7 +57,7 @@ function renderTemplates(){
   const title=document.createElement("b");title.textContent=item.name;art.append(number,title);
   const meta=document.createElement("span");meta.className="template-meta";
   const category=document.createElement("strong");category.textContent=item.category;
-  const mood=document.createElement("small");mood.textContent=item.mood;const preset=document.createElement("small");preset.className="template-preset-tag";preset.textContent="TYPE + MOTION PRESET";meta.append(category,mood,preset);if(item.footageUrl){const source=document.createElement("small");source.className="template-footage-tag";source.textContent="REAL VIDEO · PUBLIC DOMAIN";meta.append(source);}
+  const mood=document.createElement("small");mood.textContent=item.mood;const preset=document.createElement("small");preset.className="template-preset-tag";preset.textContent="TYPE + MOTION PRESET";meta.append(category,mood,preset);if(item.footageUrl){const source=document.createElement("small");source.className="template-footage-tag";source.textContent="REAL VIDEO · LICENSED";meta.append(source);}
   button.append(art,meta);
   button.addEventListener("click",()=>selectTemplate(item));
   grid.append(button);
@@ -83,17 +83,17 @@ function loadTemplateFootage(item){
  video.onloadeddata=()=>{
   try{const probe=document.createElement("canvas");probe.width=2;probe.height=2;const probeContext=probe.getContext("2d");probeContext.drawImage(video,0,0,2,2);probeContext.getImageData(0,0,1,1);}
   catch(error){video.pause();video.hidden=true;video.removeAttribute("src");video.load();status.textContent="This source does not allow safe canvas export in this browser. Choose another template or upload your own video.";document.getElementById("previewState").textContent="FOOTAGE BLOCKED";return;}
-  video.play().then(()=>{status.textContent="Public-domain footage loaded · "+item.footageDetails+" · browser playback and canvas access verified.";}).catch(()=>{status.textContent="Footage is loaded. Press play on the preview to start it.";});
+  video.play().then(()=>{status.textContent="Licensed footage loaded · "+item.footageDetails+" · browser playback and canvas access verified.";}).catch(()=>{status.textContent="Footage is loaded. Press play on the preview to start it.";});
  };
- video.onerror=()=>{video.hidden=true;status.textContent="Could not load the online public-domain footage. Check your internet connection or upload your own background video.";document.getElementById("previewState").textContent="FOOTAGE OFFLINE";};
- video.src=item.footageUrl;video.load();status.textContent="Loading public-domain footage from Wikimedia Commons…";
+ video.onerror=()=>{video.hidden=true;status.textContent="Could not load the online licensed footage. Check your internet connection or upload your own background video.";document.getElementById("previewState").textContent="FOOTAGE OFFLINE";};
+ video.src=item.footageUrl;video.load();status.textContent="Loading licensed footage from Wikimedia Commons…";
 }
 function selectTemplate(item){
  activeTemplate=item;clearUploadedVideo(false);
  document.getElementById("previewStage").dataset.scene=item.scene;
  document.getElementById("previewCaption").textContent=(item.footageUrl?"Real video · ":"Style preset applied · ")+item.name;
  document.getElementById("selectedTemplateName").textContent=item.name;
- document.getElementById("selectedTemplateDescription").textContent=item.description+" Typography and animation preset included."+(item.footageUrl?" Source: "+item.footageSource+" · "+item.footageLicense+".":"");
+ document.getElementById("selectedTemplateDescription").textContent=item.description+" Typography and animation preset included."+(item.footageUrl?" Source: "+item.footageSource+" · Creator: "+(item.footageCreator||"See source page")+" · License: "+item.footageLicense+".":"");
  document.getElementById("previewState").textContent=item.footageUrl?"REAL FOOTAGE":"STYLE PRESET";
  applyTemplateStylePreset(item);if(item.footageUrl)loadTemplateFootage(item);else document.getElementById("uploadStatus").textContent="No custom video selected.";
  renderTemplates();
