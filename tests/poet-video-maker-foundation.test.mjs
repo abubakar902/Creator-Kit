@@ -45,3 +45,9 @@ test("phase two documentation clearly distinguishes presets from actual video cl
  assert.match(docs,/media bytes are not uploaded/);
  assert.match(html,/MP4 rendering|later phases|later tested phases/);
 });
+
+test("custom preview exposes playback controls and cleans pending object URLs",()=>{
+ assert.match(html,/<video id="backgroundPreview"[^>]*controls/);
+ assert.match(js,/video\.onloadedmetadata=null;video\.onerror=null/);
+ assert.match(js,/URL\.revokeObjectURL\(url\)/);
+});
