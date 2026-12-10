@@ -134,3 +134,5 @@
 
 /* Per-template typography and motion preset indicator */
 .template-preset-tag{display:inline-flex!important;width:max-content;max-width:100%;padding:3px 6px;border:1px solid #9b6cff45;border-radius:999px;background:#9b6cff14;color:#d9c4ff!important;font-size:7px!important;font-weight:800;letter-spacing:.55px;line-height:1.3;}
+
+.template-footage-tag{display:inline-flex!important;width:max-content;max-width:100%;padding:3px 6px;border:1px solid #8cf0bd55;border-radius:999px;background:#8cf0bd12;color:#a9f3cc!important;font-size:7px!important;font-weight:800;letter-spacing:.5px;line-height:1.3;}
