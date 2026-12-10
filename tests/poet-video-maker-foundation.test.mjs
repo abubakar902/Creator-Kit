@@ -158,7 +158,7 @@ test("per-layer typography styling is loaded, previewed and included in local re
 
 
 test("every curated template applies its own typography and motion preset",()=>{
- assert.equal((js.match(/preset:\{fontKey:/g)||[]).length,12);
+ assert.equal((js.match(/preset:\{fontKey:/g)||[]).length,14);
  assert.match(js,/function applyTemplateStylePreset\(item\)/);
  assert.match(js,/Object\.assign\(layer,style,\{x,y\}\)/);
  assert.match(js,/applyTemplateStylePreset\(item\)/);
@@ -189,4 +189,17 @@ test("colourful Rainbow Falls footage is a CC0 cinematic template with canvas ex
  assert.match(js,/function loadTemplateFootage\(item\)/);
  assert.match(js,/probeContext\.getImageData\(0,0,1,1\)/);
  assert.match(js,/REAL VIDEO · PUBLIC DOMAIN/);
+});
+
+test("Pink Horizon portrait beach footage is a CC0 cinematic template",()=>{
+ assert.match(js,/id:"sunrise-beach"/);
+ assert.match(js,/https:\/\/upload\.wikimedia\.org\/wikipedia\/commons\/e\/ee\/Sunrise_Glow_Over_Surf_Beach_with_Pink_Horizon_and_Vibrant_Sand_Tones\.webm/);
+ assert.match(js,/footageDetails:"26 seconds · 1080 × 1920/);
+ assert.match(js,/JaredMcKenzie/);
+});
+test("Golden Horizon sunset footage is a CC0 cinematic template",()=>{
+ assert.match(js,/id:"sunset-gold"/);
+ assert.match(js,/https:\/\/upload\.wikimedia\.org\/wikipedia\/commons\/2\/27\/Golden_sunset_filmed_in_January\.webm/);
+ assert.match(js,/footageDetails:"37 seconds · 1920 × 1080/);
+ assert.match(js,/Vicky Ponce/);
 });
