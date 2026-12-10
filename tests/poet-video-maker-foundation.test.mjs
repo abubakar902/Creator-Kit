@@ -158,11 +158,25 @@ test("per-layer typography styling is loaded, previewed and included in local re
 
 
 test("every curated template applies its own typography and motion preset",()=>{
- assert.equal((js.match(/preset:\{fontKey:/g)||[]).length,10);
+ assert.equal((js.match(/preset:\{fontKey:/g)||[]).length,11);
  assert.match(js,/function applyTemplateStylePreset\(item\)/);
  assert.match(js,/Object\.assign\(layer,style,\{x,y\}\)/);
  assert.match(js,/applyTemplateStylePreset\(item\)/);
  assert.match(js,/TYPE \+ MOTION PRESET/);
  for(const key of ["fontKey","fontSize","outlineColor","outlineWidth","glowColor","glowIntensity","entrance","exit","loop","entranceDuration","exitDuration","x","y"])assert.match(js,new RegExp(key));
  assert.match(css,/\.template-preset-tag/);
+});
+
+
+test("public-domain moving horse footage is a curated template and is canvas-export guarded",()=>{
+ assert.match(js,/id:"vintage-gallop"/);
+ assert.match(js,/https:\/\/upload\.wikimedia\.org\/wikipedia\/commons\/1\/18\/Muybridge_race_horse\.webm/);
+ assert.match(js,/footageLicense:"Public Domain Mark 1\.0"/);
+ assert.match(js,/function loadTemplateFootage\(item\)/);
+ assert.match(js,/video\.crossOrigin="anonymous"/);
+ assert.match(js,/probeContext\.getImageData\(0,0,1,1\)/);
+ assert.match(js,/activeTemplate\?\.footageUrl/);
+ assert.match(js,/Background footage is not ready yet/);
+ assert.match(js,/cross-origin restrictions/);
+ assert.match(js,/REAL VIDEO · PUBLIC DOMAIN/);
 });
