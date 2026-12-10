@@ -107,7 +107,9 @@ test("Phase 5 keeps animation preview local and preserves the Premium Projects a
 
 
 test("guided workflow starts on template step and contains five distinct steps",()=>{
- assert.match(js,/function setupWizard\(\)/);\n assert.match(js,/setupWizard\(\);/);\n assert.match(js,/wizard-workspace/);
+ assert.match(js,/function setupWizard\(\)/);
+ assert.match(js,/setupWizard\(\);/);
+ assert.match(js,/wizard-workspace/);
  assert.match(js,/setStep\(0\)/);
  assert.match(js,/Choose a background/);
  assert.match(js,/Write and style/);
