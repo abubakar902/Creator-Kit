@@ -22,6 +22,7 @@ test("curated template library includes all five approved categories",()=>{
  for(const category of ["Sad","Romantic","Motivational","Nature","Dreamy"])assert.ok(js.includes('category:"'+category+'"'),category);
  assert.match(js,/templateSearch/);
  assert.match(js,/data-category/);
+ assert.ok(html.includes('data-category="Cinematic"'));
  assert.match(js,/function renderTemplates/);
  assert.match(js,/function selectTemplate/);
 });
