@@ -41,7 +41,7 @@ test("studio remains responsive and supports reduced motion",()=>{
 });
 
 test("phase two documentation clearly distinguishes presets from actual video clips",()=>{
- assert.match(docs,/All 14 curated templates now load real moving video backgrounds/);
+ assert.match(docs,/All 18 curated templates now load real moving video backgrounds/);
  assert.match(docs,/media bytes are not uploaded/);
  assert.match(html,/MP4 rendering|MP4 where supported|later phases|later tested phases/);
 });
