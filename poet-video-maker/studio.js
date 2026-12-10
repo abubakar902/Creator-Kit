@@ -202,6 +202,10 @@ function renderTimelinePreview(){
   if(!node){
    node=document.createElement("div");node.className="preview-copy timeline-layer";
    const title=document.createElement("strong");node.append(title);stage.append(node);
+   node.addEventListener("pointerdown",event=>{selectedLayerId=Number(node.dataset.layerId);loadSelectedLayer();node.setPointerCapture(event.pointerId);event.preventDefault();});
+   node.addEventListener("pointermove",event=>{if(!node.hasPointerCapture(event.pointerId))return;const rect=stage.getBoundingClientRect();const layer=timelineLayers.find(item=>item.id===Number(node.dataset.layerId));layer.x=Math.max(8,Math.min(92,((event.clientX-rect.left)/rect.width)*100));layer.y=Math.max(8,Math.min(92,((event.clientY-rect.top)/rect.height)*100));node.style.left=layer.x+"%";node.style.top=layer.y+"%";document.getElementById("positionReadout").textContent="Horizontal "+Math.round(layer.x)+"% · Vertical "+Math.round(layer.y)+"%";});
+   node.addEventListener("pointerup",event=>{if(node.hasPointerCapture(event.pointerId))node.releasePointerCapture(event.pointerId);});
+   node.addEventListener("pointercancel",()=>{});
   }
   node.dataset.layerId=String(layer.id);
   node.querySelector("strong").textContent=layer.text||"Your words appear here";
