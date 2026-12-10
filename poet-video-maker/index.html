@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#100b20">
+  <meta name="color-scheme" content="dark">
+  <title>Poet Video Maker — TrivexaAI</title>
+  <meta name="description" content="Create cinematic poetry videos with beautiful typography and motion.">
+  <link rel="stylesheet" href="./studio.css">
+</head>
+<body>
+  <div class="app-shell" id="appShell" aria-busy="true">
+    <header class="topbar">
+      <a class="brand" href="../index.html" aria-label="Back to TrivexaAI">
+        <span class="brand-mark">T</span><span>Trivexa<span class="brand-accent">AI</span><small>CREATOR STUDIO</small></span>
+      </a>
+      <div class="topbar-center"><span class="studio-dot"></span> POET VIDEO MAKER <span class="version">PREMIUM STUDIO</span></div>
+      <a class="back-link" href="../index.html">← Creator Hub</a>
+    </header>
+    <main class="workspace" id="workspace" hidden>
+      <aside class="side-panel">
+        <div class="panel-heading"><span>YOUR CREATION</span><span class="step-count">02 / 06</span></div>
+        <button class="side-item active" type="button"><span class="side-icon">▧</span><span><b>Templates</b><small>Choose a visual mood</small></span></button>
+        <button class="side-item" type="button" disabled><span class="side-icon">T</span><span><b>Typography</b><small>Fonts and text styling</small></span><em>Next</em></button>
+        <button class="side-item" type="button" disabled><span class="side-icon">⌁</span><span><b>Animation</b><small>Bring words to life</small></span><em>Next</em></button>
+        <button class="side-item" type="button" disabled><span class="side-icon">♫</span><span><b>Audio</b><small>Music and sound</small></span><em>Next</em></button>
+        <div class="side-note"><span class="spark">✦</span><b>A story in every line.</b><p>Turn your words into a cinematic moment.</p></div>
+      </aside>
+      <section class="main-area">
+        <div class="welcome-row"><div><div class="eyebrow">YOUR CREATIVE CANVAS</div><h1>Make words <span>move.</span></h1><p>Choose a scene or bring your own background footage.</p></div><span class="autosave"><i></i> Local-only media</span></div>
+        <div class="studio-grid">
+          <section class="template-column" aria-labelledby="templateHeading">
+            <div class="section-head"><div><h2 id="templateHeading">Choose your starting point</h2><p>Explore curated moods or use your own video.</p></div><span class="count-pill" id="templateCount">10 SCENES</span></div>
+            <div class="template-tabs" role="tablist" aria-label="Template source">
+              <button class="tab active" id="curatedTab" type="button" role="tab" aria-selected="true">Curated library</button>
+              <button class="tab" id="uploadsTab" type="button" role="tab" aria-selected="false">Your uploads</button>
+            </div>
+            <div id="curatedPanel">
+              <label class="template-search"><span aria-hidden="true">⌕</span><input id="templateSearch" type="search" placeholder="Search scenes and moods…" autocomplete="off" aria-label="Search templates"></label>
+              <div class="category-filters" id="categoryFilters" aria-label="Filter by category">
+                <button class="filter-chip active" type="button" data-category="All" aria-pressed="true">All</button>
+                <button class="filter-chip" type="button" data-category="Sad" aria-pressed="false">Sad</button>
+                <button class="filter-chip" type="button" data-category="Romantic" aria-pressed="false">Romantic</button>
+                <button class="filter-chip" type="button" data-category="Motivational" aria-pressed="false">Motivational</button>
+                <button class="filter-chip" type="button" data-category="Nature" aria-pressed="false">Nature</button>
+                <button class="filter-chip" type="button" data-category="Dreamy" aria-pressed="false">Dreamy</button>
+              </div>
+              <div class="template-grid" id="templateGrid" aria-live="polite">
+                <p class="empty-state">Loading curated scenes…</p>
+              </div>
+            </div>
+            <div id="uploadsPanel" hidden>
+              <div class="upload-card">
+                <div class="upload-symbol">＋</div>
+                <h3>Use your own background video</h3>
+                <p>Choose a video from this device. It stays in this browser tab and is not uploaded to TrivexaAI.</p>
+                <label class="upload-button" for="backgroundVideoInput">Choose video</label>
+                <input id="backgroundVideoInput" type="file" accept="video/mp4,video/webm,video/quicktime,video/ogg,.mp4,.webm,.mov,.m4v,.ogv" hidden>
+                <small>MP4, WebM, MOV or OGV · Up to 100 MB · Up to 2 minutes</small>
+                <p class="upload-status" id="uploadStatus" role="status">No custom video selected.</p>
+              </div>
+              <button class="text-button" id="removeUploadButton" type="button" hidden>Remove uploaded video</button>
+            </div>
+            <div class="phase-note"><span>✦</span><div><b>Template library · Phase 2</b><p>Scene presets and local video preview are ready. Curated downloadable motion footage and final MP4 rendering will be connected in later tested phases.</p></div></div>
+          </section>
+          <section class="preview-column">
+            <div class="preview-head"><div><span class="eyebrow">LIVE PREVIEW</span><h2>Your video stage</h2></div><span class="ratio-pill">9:16 PORTRAIT</span></div>
+            <div class="preview-wrap"><div class="preview-stage" id="previewStage" data-scene="rain" aria-label="Selected scene preview">
+              <video id="backgroundPreview" class="background-preview" playsinline muted loop controls hidden></video>
+              <div class="scene-glow"></div><div class="preview-copy"><span class="preview-kicker">YOUR WORDS HERE</span><strong id="previewTitle">Some feelings<br>need no <i>sound.</i></strong><span class="preview-author">— YOUR SIGNATURE</span></div><span class="preview-watermark">TRIVEXAAI</span>
+            </div></div>
+            <div class="preview-footer"><span id="previewCaption">Scene preset · After the rain</span><span class="preview-state" id="previewState">PREVIEW ONLY</span></div>
+            <p class="preview-disclaimer">This is a visual preview. Export and timeline editing are scheduled for later phases.</p>
+          </section>
+        </div>
+        <section class="timeline-preview"><div><div><span class="eyebrow">EDITING WORKSPACE</span><h2>Timeline</h2></div><span class="coming-pill">ADVANCED MULTI-TRACK · PHASE 4</span></div><div class="track"><b>VIDEO</b><span class="track-video"></span></div><div class="track"><b>TEXT</b><span class="track-text"></span></div><div class="track"><b>AUDIO</b><span class="track-audio"></span></div></section>
+      </section>
+      <aside class="inspector-panel"><div class="panel-heading">PROJECT DETAILS</div><label>Project name<input value="Untitled poetry video" readonly></label><div class="detail-card"><span class="detail-icon">✦</span><b id="selectedTemplateName">After the rain</b><p id="selectedTemplateDescription">A quiet, rain-soaked mood for reflective poetry.</p></div><div class="format-card"><small>PLANNED OUTPUT</small><strong>MP4 · 1080p</strong><span>9:16 and 16:9 formats</span></div><div class="security-note">🔒 Premium Projects access verified by TrivexaAI. Uploaded media remains local to this browser session.</div></aside>
+    </main>
+    <section class="state-screen" id="stateScreen" role="status"><div class="loader"></div><h1>Opening your studio</h1><p>Verifying your TrivexaAI access…</p></section>
+  </div>
+  <script type="module" src="./studio.js"></script>
+</body>
+</html>

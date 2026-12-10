@@ -1,0 +1,30 @@
+name: Poet Video Maker foundation
+on:
+  pull_request:
+    paths:
+      - "poet-video-maker/**"
+      - "index.html"
+      - "tests/poet-video-maker-foundation.test.mjs"
+      - ".github/workflows/poet-video-maker-foundation.yml"
+  push:
+    branches:
+      - main
+      - feat/poet-video-maker-foundation
+    paths:
+      - "poet-video-maker/**"
+      - "tests/poet-video-maker-foundation.test.mjs"
+      - ".github/workflows/poet-video-maker-foundation.yml"
+permissions:
+  contents: read
+jobs:
+  foundation:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check studio JavaScript syntax
+        run: node --check poet-video-maker/studio.js
+      - name: Run foundation regression tests
+        run: node --test tests/poet-video-maker-foundation.test.mjs

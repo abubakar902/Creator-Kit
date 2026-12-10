@@ -1,0 +1,53 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+const read=(p)=>readFileSync(new URL("../"+p,import.meta.url),"utf8");
+const html=read("poet-video-maker/index.html");
+const css=read("poet-video-maker/studio.css");
+const js=read("poet-video-maker/studio.js");
+const docs=read("poet-video-maker/README.md");
+
+test("studio shell includes core creator workspace regions",()=>{
+ for(const id of ["workspace","stateScreen","templateGrid","templateSearch","categoryFilters","backgroundVideoInput","previewStage"])assert.ok(html.includes('id="'+id+'"'),id);
+ for(const label of ["Templates","LIVE PREVIEW","Timeline","PROJECT DETAILS"])assert.ok(html.includes(label),label);
+});
+
+test("studio keeps the existing authenticated server access gate",()=>{
+ assert.match(js,/getAccountProfile/);
+ assert.match(js,/profile\?\.access\?\.videoStudio!==true/);
+ assert.doesNotMatch(js,/localStorage|sessionStorage|role\s*===/);
+});
+
+test("curated template library includes all five approved categories",()=>{
+ for(const category of ["Sad","Romantic","Motivational","Nature","Dreamy"])assert.ok(js.includes('category:"'+category+'"'),category);
+ assert.match(js,/templateSearch/);
+ assert.match(js,/data-category/);
+ assert.match(js,/function renderTemplates/);
+ assert.match(js,/function selectTemplate/);
+});
+
+test("custom video upload is local and validates format, size and duration",()=>{
+ assert.match(html,/accept="video\/mp4,video\/webm,video\/quicktime,video\/ogg/);
+ assert.match(js,/URL\.createObjectURL/);
+ assert.match(js,/URL\.revokeObjectURL/);
+ assert.match(js,/100\*1024\*1024/);
+ assert.match(js,/video\.duration>120/);
+ assert.doesNotMatch(js,/fetch\(|XMLHttpRequest|localStorage|sessionStorage/);
+});
+
+test("studio remains responsive and supports reduced motion",()=>{
+ assert.match(css,/@media\(max-width:760px\)/);
+ assert.match(css,/@media\(prefers-reduced-motion:reduce\)/);
+});
+
+test("phase two documentation clearly distinguishes presets from actual video clips",()=>{
+ assert.match(docs,/visual scene presets rendered by CSS, not downloadable stock video clips/);
+ assert.match(docs,/media bytes are not uploaded/);
+ assert.match(html,/MP4 rendering|later phases|later tested phases/);
+});
+
+test("custom preview exposes playback controls and cleans pending object URLs",()=>{
+ assert.match(html,/<video id="backgroundPreview"[^>]*controls/);
+ assert.match(js,/video\.onloadedmetadata=null;video\.onerror=null/);
+ assert.match(js,/URL\.revokeObjectURL\(url\)/);
+});
