@@ -234,8 +234,10 @@ function applyLayerAnimation(node,layer){
  const speed=Math.max(.5,Math.min(2,Number(layer.speed)||1));
  const entranceDuration=Math.max(.1,(Number(layer.entranceDuration)||.8)/speed);
  const exitDuration=Math.max(.1,(Number(layer.exitDuration)||.8)/speed);
- const localTime=time-layer.start-Math.max(0,Number(layer.delay)||0);
+ const delay=Math.max(0,Number(layer.delay)||0);
  const duration=layer.end-layer.start;
+ const localTime=time-layer.start-delay;
+ const activeDuration=Math.max(0,duration-delay);
  let opacity=Number(layer.opacity??100)/100,x=0,y=0,scale=1,clip="inset(0 0 0 0)";
  const direction=layer.direction||"up";
  const vector={up:[0,28],down:[0,-28],left:[28,0],right:[-28,0]}[direction]||[0,28];
@@ -246,7 +248,7 @@ function applyLayerAnimation(node,layer){
   if(layer.entrance==="zoom")scale=.72+.28*eased;
   if(layer.entrance==="typewriter")clip="inset(0 "+(100-eased*100)+"% 0 0)";
  }
- const exitStart=duration-exitDuration;
+ const exitStart=activeDuration-exitDuration;
  if(layer.exit&&layer.exit!=="none"&&localTime>exitStart){
   const p=Math.max(0,Math.min(1,(localTime-exitStart)/exitDuration)),eased=p*p*(3-2*p);
   if(layer.exit==="fade")opacity*=1-eased;
