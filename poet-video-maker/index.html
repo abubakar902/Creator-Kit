@@ -20,7 +20,7 @@
     </header>
     <main class="workspace" id="workspace" hidden>
       <aside class="side-panel">
-        <div class="panel-heading"><span>YOUR CREATION</span><span class="step-count">01 / 06</span></div>
+        <div class="panel-heading"><span>YOUR CREATION</span><span class="step-count">02 / 06</span></div>
         <button class="side-item active" type="button"><span class="side-icon">▧</span><span><b>Templates</b><small>Choose a visual mood</small></span></button>
         <button class="side-item" type="button" disabled><span class="side-icon">T</span><span><b>Typography</b><small>Fonts and text styling</small></span><em>Next</em></button>
         <button class="side-item" type="button" disabled><span class="side-icon">⌁</span><span><b>Animation</b><small>Bring words to life</small></span><em>Next</em></button>
@@ -28,28 +28,55 @@
         <div class="side-note"><span class="spark">✦</span><b>A story in every line.</b><p>Turn your words into a cinematic moment.</p></div>
       </aside>
       <section class="main-area">
-        <div class="welcome-row"><div><div class="eyebrow">YOUR CREATIVE CANVAS</div><h1>Make words <span>move.</span></h1><p>Start with a cinematic background. Your poetry will take center stage.</p></div><span class="autosave"><i></i> Local-first workspace</span></div>
+        <div class="welcome-row"><div><div class="eyebrow">YOUR CREATIVE CANVAS</div><h1>Make words <span>move.</span></h1><p>Choose a scene or bring your own background footage.</p></div><span class="autosave"><i></i> Local-only media</span></div>
         <div class="studio-grid">
-          <section class="template-column">
-            <div class="section-head"><div><h2>Choose your starting point</h2><p>Curated scenes and your own footage.</p></div><span class="count-pill">FOUNDATION</span></div>
-            <div class="template-tabs"><button class="tab active" type="button">Curated library</button><button class="tab" type="button" disabled>Your uploads <span>Coming next</span></button></div>
-            <div class="template-grid">
-              <article class="template-card selected"><div class="template-art rain"><span>01</span><b>After the rain</b></div><div class="template-meta"><strong>Sad &amp; Emotional</strong><small>Moody · Cinematic</small></div></article>
-              <article class="template-card"><div class="template-art dusk"><span>02</span><b>Golden hour</b></div><div class="template-meta"><strong>Romantic</strong><small>Warm · Dreamy</small></div></article>
-              <article class="template-card"><div class="template-art dawn"><span>03</span><b>New beginnings</b></div><div class="template-meta"><strong>Motivational</strong><small>Epic · Inspiring</small></div></article>
-              <article class="template-card"><div class="template-art forest"><span>04</span><b>Quiet places</b></div><div class="template-meta"><strong>Nature</strong><small>Calm · Atmospheric</small></div></article>
+          <section class="template-column" aria-labelledby="templateHeading">
+            <div class="section-head"><div><h2 id="templateHeading">Choose your starting point</h2><p>Explore curated moods or use your own video.</p></div><span class="count-pill" id="templateCount">10 SCENES</span></div>
+            <div class="template-tabs" role="tablist" aria-label="Template source">
+              <button class="tab active" id="curatedTab" type="button" role="tab" aria-selected="true">Curated library</button>
+              <button class="tab" id="uploadsTab" type="button" role="tab" aria-selected="false">Your uploads</button>
             </div>
-            <div class="phase-note"><span>✦</span><div><b>More ways to create are on the way</b><p>Custom video uploads, template categories and searchable collections are planned for the next phase.</p></div></div>
+            <div id="curatedPanel">
+              <label class="template-search"><span aria-hidden="true">⌕</span><input id="templateSearch" type="search" placeholder="Search scenes and moods…" autocomplete="off" aria-label="Search templates"></label>
+              <div class="category-filters" id="categoryFilters" aria-label="Filter by category">
+                <button class="filter-chip active" type="button" data-category="All" aria-pressed="true">All</button>
+                <button class="filter-chip" type="button" data-category="Sad" aria-pressed="false">Sad</button>
+                <button class="filter-chip" type="button" data-category="Romantic" aria-pressed="false">Romantic</button>
+                <button class="filter-chip" type="button" data-category="Motivational" aria-pressed="false">Motivational</button>
+                <button class="filter-chip" type="button" data-category="Nature" aria-pressed="false">Nature</button>
+                <button class="filter-chip" type="button" data-category="Dreamy" aria-pressed="false">Dreamy</button>
+              </div>
+              <div class="template-grid" id="templateGrid" aria-live="polite">
+                <p class="empty-state">Loading curated scenes…</p>
+              </div>
+            </div>
+            <div id="uploadsPanel" hidden>
+              <div class="upload-card">
+                <div class="upload-symbol">＋</div>
+                <h3>Use your own background video</h3>
+                <p>Choose a video from this device. It stays in this browser tab and is not uploaded to TrivexaAI.</p>
+                <label class="upload-button" for="backgroundVideoInput">Choose video</label>
+                <input id="backgroundVideoInput" type="file" accept="video/mp4,video/webm,video/quicktime,video/ogg,.mp4,.webm,.mov,.m4v,.ogv" hidden>
+                <small>MP4, WebM, MOV or OGV · Up to 100 MB · Up to 2 minutes</small>
+                <p class="upload-status" id="uploadStatus" role="status">No custom video selected.</p>
+              </div>
+              <button class="text-button" id="removeUploadButton" type="button" hidden>Remove uploaded video</button>
+            </div>
+            <div class="phase-note"><span>✦</span><div><b>Template library · Phase 2</b><p>Scene presets and local video preview are ready. Curated downloadable motion footage and final MP4 rendering will be connected in later tested phases.</p></div></div>
           </section>
           <section class="preview-column">
             <div class="preview-head"><div><span class="eyebrow">LIVE PREVIEW</span><h2>Your video stage</h2></div><span class="ratio-pill">9:16 PORTRAIT</span></div>
-            <div class="preview-wrap"><div class="preview-stage" aria-label="Video preview placeholder"><div class="scene-glow"></div><div class="preview-copy"><span class="preview-kicker">YOUR WORDS HERE</span><strong>Some feelings<br>need no <i>sound.</i></strong><span class="preview-author">— YOUR SIGNATURE</span></div><span class="preview-watermark">TRIVEXAAI</span></div></div>
-            <div class="preview-footer"><span>Template preview · Sample composition</span><button type="button" disabled>▶ Play preview</button></div>
+            <div class="preview-wrap"><div class="preview-stage" id="previewStage" data-scene="rain" aria-label="Selected scene preview">
+              <video id="backgroundPreview" class="background-preview" playsinline muted loop hidden></video>
+              <div class="scene-glow"></div><div class="preview-copy"><span class="preview-kicker">YOUR WORDS HERE</span><strong id="previewTitle">Some feelings<br>need no <i>sound.</i></strong><span class="preview-author">— YOUR SIGNATURE</span></div><span class="preview-watermark">TRIVEXAAI</span>
+            </div></div>
+            <div class="preview-footer"><span id="previewCaption">Scene preset · After the rain</span><span class="preview-state" id="previewState">PREVIEW ONLY</span></div>
+            <p class="preview-disclaimer">This is a visual preview. Export and timeline editing are scheduled for later phases.</p>
           </section>
         </div>
         <section class="timeline-preview"><div><div><span class="eyebrow">EDITING WORKSPACE</span><h2>Timeline</h2></div><span class="coming-pill">ADVANCED MULTI-TRACK · PHASE 4</span></div><div class="track"><b>VIDEO</b><span class="track-video"></span></div><div class="track"><b>TEXT</b><span class="track-text"></span></div><div class="track"><b>AUDIO</b><span class="track-audio"></span></div></section>
       </section>
-      <aside class="inspector-panel"><div class="panel-heading">PROJECT DETAILS</div><label>Project name<input value="Untitled poetry video" readonly></label><div class="detail-card"><span class="detail-icon">✦</span><b>Studio foundation</b><p>This first milestone establishes the secure studio shell. Editing, uploads and export will be enabled in their tested development phases.</p></div><div class="format-card"><small>PLANNED OUTPUT</small><strong>MP4 · 1080p</strong><span>9:16 and 16:9 formats</span></div><div class="security-note">🔒 Premium Projects access verified by TrivexaAI.</div></aside>
+      <aside class="inspector-panel"><div class="panel-heading">PROJECT DETAILS</div><label>Project name<input value="Untitled poetry video" readonly></label><div class="detail-card"><span class="detail-icon">✦</span><b id="selectedTemplateName">After the rain</b><p id="selectedTemplateDescription">A quiet, rain-soaked mood for reflective poetry.</p></div><div class="format-card"><small>PLANNED OUTPUT</small><strong>MP4 · 1080p</strong><span>9:16 and 16:9 formats</span></div><div class="security-note">🔒 Premium Projects access verified by TrivexaAI. Uploaded media remains local to this browser session.</div></aside>
     </main>
     <section class="state-screen" id="stateScreen" role="status"><div class="loader"></div><h1>Opening your studio</h1><p>Verifying your TrivexaAI access…</p></section>
   </div>
