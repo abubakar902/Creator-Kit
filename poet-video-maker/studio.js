@@ -179,8 +179,10 @@ function setupTypography(){
  copy.addEventListener("pointerup",stop);copy.addEventListener("pointercancel",stop);
  update();
 }
-\n
-let timelineLayers=[{id:1,name:"Text layer 1",text:"Some feelings\nneed no sound.",start:0,end:8,x:50,y:50}];
+
+
+let timelineLayers=[{id:1,name:"Text layer 1",text:"Some feelings
+need no sound.",start:0,end:8,x:50,y:50}];
 let selectedLayerId=1;
 let projectDuration=30;
 let timelinePlaying=false;
@@ -259,12 +261,11 @@ function renderTimeline(){
   const row=document.createElement("div");row.className="layer-row";
   const label=document.createElement("button");label.type="button";label.className="layer-name"+(layer.id===selectedLayerId?" selected":"");label.textContent=layer.name;label.addEventListener("click",()=>{selectedLayerId=layer.id;loadSelectedLayer();});row.append(label);
   const track=document.createElement("div");track.className="layer-track";
-  const clip=document.createElement("button");clip.type="button";clip.className="layer-clip"+(layer.id===selectedLayerId?" selected":"");clip.textContent=layer.text.replace(/\s+/g," ").slice(0,28)||layer.name;
+  const clip=document.createElement("button");clip.type="button";clip.className="layer-clip"+(layer.id===selectedLayerId?" selected":"");clip.textContent=layer.text.replace(/\s+/g," ").slice(0,28)||layer.name;const startEdge=document.createElement("span");startEdge.className="clip-edge start";const endEdge=document.createElement("span");endEdge.className="clip-edge end";clip.append(startEdge,endEdge);
   clip.style.left=(layer.start/projectDuration*100)+"%";clip.style.width=((layer.end-layer.start)/projectDuration*100)+"%";
   clip.setAttribute("aria-label",layer.name+" from "+formatTime(layer.start)+" to "+formatTime(layer.end));
   clip.addEventListener("click",()=>{selectedLayerId=layer.id;loadSelectedLayer();});
   clip.addEventListener("pointerdown",event=>{
-   if(event.target.classList.contains("clip-edge"))return;
    timelineDrag={id:layer.id,mode:event.target.classList.contains("start")?"start":event.target.classList.contains("end")?"end":"move",startX:event.clientX,originalStart:layer.start,originalEnd:layer.end,trackWidth:track.getBoundingClientRect().width};
    clip.setPointerCapture(event.pointerId);event.preventDefault();
   });
@@ -272,8 +273,10 @@ function renderTimeline(){
    if(!timelineDrag||timelineDrag.id!==layer.id)return;
    const delta=(event.clientX-timelineDrag.startX)/Math.max(1,timelineDrag.trackWidth)*projectDuration;
    const length=timelineDrag.originalEnd-timelineDrag.originalStart;
-   layer.start=Math.max(0,Math.min(projectDuration-length,timelineDrag.originalStart+delta));layer.end=layer.start+length;
-   clip.style.left=(layer.start/projectDuration*100)+"%";
+   if(timelineDrag.mode==="start"){layer.start=Math.max(0,Math.min(timelineDrag.originalEnd-.1,timelineDrag.originalStart+delta));}
+   else if(timelineDrag.mode==="end"){layer.end=Math.max(timelineDrag.originalStart+.1,Math.min(projectDuration,timelineDrag.originalEnd+delta));}
+   else{layer.start=Math.max(0,Math.min(projectDuration-length,timelineDrag.originalStart+delta));layer.end=layer.start+length;}
+   clip.style.left=(layer.start/projectDuration*100)+"%";clip.style.width=((layer.end-layer.start)/projectDuration*100)+"%";
    if(layer.id===selectedLayerId){document.getElementById("layerStart").value=layer.start.toFixed(1);document.getElementById("layerEnd").value=layer.end.toFixed(1);document.getElementById("layerDurationValue").textContent=formatTime(length);}
    renderTimelinePreview();
   });
@@ -363,7 +366,9 @@ async function boot(){
    showError("Premium Projects access required","This studio is available to approved Premium Projects accounts. Please contact the TrivexaAI administrator if you believe this is a mistake.");
    return;
   }
-  setupLibrary();\n  setupTypography();\n  setupTimeline();
+  setupLibrary();
+  setupTypography();
+  setupTimeline();
   screen.hidden=true;
   workspace.hidden=false;
   shell.setAttribute("aria-busy","false");
