@@ -122,3 +122,12 @@
 @media(max-width:700px){.wizard-heading{align-items:flex-start;flex-direction:column}.wizard-progress{padding:8px}.wizard-progress-items{grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}.wizard-step{justify-content:center;padding:7px 3px}.wizard-step>span:last-child{display:none}.wizard-step-number{width:25px;height:25px;flex-basis:25px}.wizard-layout{grid-template-columns:1fr}.wizard-preview{position:static;grid-row:1}.wizard-preview .preview-column{min-height:0}.wizard-preview .preview-stage{width:min(68%,250px)}.wizard-editor{grid-row:2}.export-settings{grid-template-columns:1fr}.wizard-footer{position:sticky;bottom:8px;z-index:4;box-shadow:0 8px 24px #0008}}
 
 .export-actions{display:flex;gap:10px;flex-wrap:wrap;margin:8px 0 12px}.export-actions button{min-height:40px}#startVideoExport:disabled{opacity:.6;cursor:progress}@media(max-width:520px){.export-actions{display:grid;grid-template-columns:1fr}.export-actions button{width:100%}}
+
+/* Typography studio: detailed editable styling controls */
+.type-control-group{margin-top:16px;padding:14px;border:1px solid #392951;border-radius:12px;background:#100b20}
+.type-control-group h3{margin:0 0 10px;color:#f7f2ff;font-size:11px;letter-spacing:.04em}
+.type-control-group .type-row{margin-top:9px}
+.type-control-group .control-label{margin-top:9px}
+.type-control-group .toggle-control{margin:4px 0;min-height:34px}
+.type-control-group input[type=color]{min-height:36px}
+@media(max-width:760px){.type-control-group{padding:11px}.type-control-group .type-row{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}}
