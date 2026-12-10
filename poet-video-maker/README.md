@@ -106,3 +106,10 @@ The curated entries in this phase are visual scene presets rendered by CSS, not 
 - Selecting a curated scene applies the preset to the currently selected text layer; the user's poem text is preserved and every setting remains editable in the Typography and Timeline steps.
 - Template cards identify that a typography + motion preset is included.
 - Important: these ten curated backgrounds are still CSS scene artwork, not real stock footage. No external video URL or unverified third-party media has been embedded. Bundled licensed cinematic footage remains outstanding and must be added only after the actual media file, redistribution terms, file size and canvas playback/export are verified.
+
+
+## First real moving-footage template
+- Added **Vintage Gallop**, an actual 23-second, 1920×1080 horse-gallop WebM from Wikimedia Commons: https://commons.wikimedia.org/wiki/File:Muybridge_race_horse.webm
+- The page identifies the underlying Muybridge photographs as public domain and the file as Public Domain Mark 1.0. The video file is hosted by Wikimedia Commons (11.55 MB); the project links to the source rather than republishing the raw file in the Git repository.
+- The template loads the video directly from Wikimedia's media host, sets anonymous CORS before loading, and probes canvas pixel access before allowing export. If media playback or canvas access is blocked, the user sees an honest status and can use a local upload instead. Rendering uses the same canvas video frame as the live background.
+- The template also applies its own editable Urdu-friendly typography, outline, shadow, glow, placement and motion preset. The remaining curated templates are still CSS scene artwork; additional real footage is not claimed until each source, licence and canvas export is verified.
