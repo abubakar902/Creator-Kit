@@ -88,6 +88,8 @@ test("Phase 4 preserves the Premium Projects gate and local-only media policy",(
 test("Phase 5 exposes independent per-layer entrance, exit and continuous animation controls",()=>{
  for(const id of ["animationNav","animationHeading","entranceAnimation","exitAnimation","loopAnimation","animationDirection","entranceDuration","exitDuration","animationDelay","animationSpeed"])assert.ok(html.includes('id="'+id+'"'),id);
  for(const feature of ["function applyLayerAnimation","layer.entrance","layer.exit","layer.loop","layer.delay","layer.speed","applyLayerAnimation(node,layer)"])assert.ok(js.includes(feature),feature);
+ assert.match(js,/const activeDuration=Math.max\(0,duration-delay\)/);
+ assert.match(js,/const exitStart=activeDuration-exitDuration/);
  for(const animation of ["typewriter","gentle-zoom","float","pulse"])assert.ok(js.includes(animation),animation);
  assert.match(css,/\.animation-inspector/);
  assert.match(docs,/Phase 5/);
