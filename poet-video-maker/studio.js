@@ -408,6 +408,85 @@ function setupLibrary(){
 }
 
 
+
+function paintExportFrame(ctx,canvas,time,video){
+ const w=canvas.width,h=canvas.height,stage=document.getElementById("previewStage");
+ const palettes={rain:["#80658d","#40324e","#090711"],midnight:["#59617d","#17182c","#070812"],dusk:["#f1a77b","#98577b","#26233e"],dawn:["#392f68","#e38a75","#f7c68b"],summit:["#392f68","#e38a75","#f7c68b"],forest:["#91a78c","#254c43","#101e2a"],rose:["#f2b3c7","#8d547a","#241a39"],ocean:["#9ac9ce","#367d91","#102c45"],dreamy:["#e2c4ff","#5c4b87","#17152d"],lavender:["#d6b8eb","#76639b","#25203e"]};
+ ctx.clearRect(0,0,w,h);
+ if(uploadFile&&video&&video.readyState>=2&&video.videoWidth){const scale=Math.max(w/video.videoWidth,h/video.videoHeight),dw=video.videoWidth*scale,dh=video.videoHeight*scale;ctx.drawImage(video,(w-dw)/2,(h-dh)/2,dw,dh);}
+ else{const colors=palettes[stage.dataset.scene]||palettes.rain,g=ctx.createLinearGradient(w*.2,0,w*.8,h);g.addColorStop(0,colors[0]);g.addColorStop(.52,colors[1]);g.addColorStop(1,colors[2]);ctx.fillStyle=g;ctx.fillRect(0,0,w,h);const glow=ctx.createRadialGradient(w*.52,h*.24,0,w*.52,h*.24,w*.7);glow.addColorStop(0,"#ffffff24");glow.addColorStop(1,"#ffffff00");ctx.fillStyle=glow;ctx.fillRect(0,0,w,h);}
+ const shade=ctx.createLinearGradient(0,0,0,h);shade.addColorStop(0,"#08061122");shade.addColorStop(.55,"#08061108");shade.addColorStop(1,"#080611a8");ctx.fillStyle=shade;ctx.fillRect(0,0,w,h);
+ const unit=w/220;
+ for(const layer of timelineLayers){
+  if(time<layer.start||time>=layer.end)continue;
+  const speed=Math.max(.5,Math.min(2,Number(layer.speed)||1)),inDur=Math.max(.1,(Number(layer.entranceDuration)||.8)/speed),outDur=Math.max(.1,(Number(layer.exitDuration)||.8)/speed),delay=Math.max(0,Number(layer.delay)||0),duration=layer.end-layer.start,local=time-layer.start-delay,active=Math.max(0,duration-delay);
+  let alpha=(layer.opacity??100)/100,dx=0,dy=0,scale=1,reveal=1;
+  const vector={up:[0,28],down:[0,-28],left:[28,0],right:[-28,0]}[layer.direction||"up"]||[0,28];
+  if(layer.entrance&&layer.entrance!=="none"&&local<inDur){const p=Math.max(0,Math.min(1,local/inDur)),ease=1-Math.pow(1-p,3);if(layer.entrance==="fade")alpha*=ease;if(layer.entrance==="slide"){dx=vector[0]*(1-ease);dy=vector[1]*(1-ease);}if(layer.entrance==="zoom")scale=.72+.28*ease;if(layer.entrance==="typewriter")reveal=ease;}
+  const exitStart=active-outDur;if(layer.exit&&layer.exit!=="none"&&local>exitStart){const p=Math.max(0,Math.min(1,(local-exitStart)/outDur)),ease=p*p*(3-2*p);if(layer.exit==="fade")alpha*=1-ease;if(layer.exit==="slide"){dx+=vector[0]*ease;dy+=vector[1]*ease;}if(layer.exit==="zoom")scale*=1-.28*ease;}
+  if(local<0)alpha=0;if(local>=0&&local<=duration){if(layer.loop==="float")dy+=Math.sin(local*2.4)*5;if(layer.loop==="pulse")scale*=1+Math.sin(local*3.2)*.035;if(layer.loop==="gentle-zoom")scale*=1+Math.sin(local*.8)*.045;}
+  if(alpha<=.001)continue;
+  const fonts={serif:'Georgia, "Times New Roman", serif',sans:'Arial, Helvetica, sans-serif',urdu:'"Noto Nastaliq Urdu","Noto Naskh Arabic","Jameel Noori Nastaleeq",serif',elegant:'"Palatino Linotype", "Book Antiqua", serif'};
+  const font=layer.fontFamily||fonts[layer.fontKey]||fonts.serif,size=(Number(layer.fontSize)||26)*unit;
+  ctx.save();ctx.translate(layer.x/100*w+dx*unit,layer.y/100*h+dy*unit);ctx.scale(scale,scale);ctx.globalAlpha=Math.max(0,Math.min(1,alpha));ctx.font=size+"px "+font;ctx.textAlign=layer.align||"center";ctx.textBaseline="middle";
+  const maxWidth=w*.86,raw=String(layer.text||"").split("\n"),lines=[];
+  raw.forEach(part=>{const words=part.split(/\s+/);let line="";words.forEach(word=>{const candidate=line?line+" "+word:word;if(line&&ctx.measureText(candidate).width>maxWidth){lines.push(line);line=word;}else line=candidate;});lines.push(line);});
+  const lineHeight=size*(Number(layer.lineSpacing)||1.35),totalHeight=Math.max(lineHeight,lines.length*lineHeight),maxLine=Math.max(0,...lines.map(line=>ctx.measureText(line).width));
+  if(layer.panel){ctx.fillStyle="#09061188";const pad=18*unit;ctx.beginPath();if(ctx.roundRect)ctx.roundRect(-maxLine/2-pad,-totalHeight/2-pad,maxLine+pad*2,totalHeight+pad*2,12*unit);else ctx.rect(-maxLine/2-pad,-totalHeight/2-pad,maxLine+pad*2,totalHeight+pad*2);ctx.fill();}
+  ctx.shadowColor=layer.effect==="glow"?(layer.color||"#fff"):"#000";ctx.shadowBlur=layer.effect==="glow"?18*unit:layer.effect==="shadow"?12*unit:0;ctx.shadowOffsetY=layer.effect==="shadow"?4*unit:0;ctx.fillStyle=layer.color||"#fff";
+  if(layer.effect==="outline"){ctx.lineWidth=2*unit;ctx.strokeStyle="#171020";lines.forEach((line,i)=>ctx.strokeText(line,0,(i-(lines.length-1)/2)*lineHeight,maxWidth));}
+  ctx.save();ctx.beginPath();ctx.rect(-maxWidth/2,-totalHeight/2,maxWidth*reveal,totalHeight);ctx.clip();lines.forEach((line,i)=>ctx.fillText(line,0,(i-(lines.length-1)/2)*lineHeight,maxWidth));ctx.restore();ctx.restore();
+ }
+ ctx.save();ctx.globalAlpha=.58;ctx.fillStyle="#fff";ctx.font=(10*unit)+"px Arial";ctx.textAlign="center";ctx.textBaseline="bottom";ctx.fillText("TRIVEXAAI",w/2,h-24*unit);ctx.restore();
+}
+async function renderAndDownload(audioPreview,audioUrl){
+ const button=document.getElementById("startVideoExport"),status=document.getElementById("projectSaveStatus"),formatChoice=document.getElementById("exportFormat").value;
+ const supported=type=>{try{return MediaRecorder.isTypeSupported(type);}catch{return false;}};
+ const mime=formatChoice==="auto"?(supported("video/mp4")?"video/mp4":"video/webm"):formatChoice;
+ if(!window.MediaRecorder||!HTMLCanvasElement.prototype.captureStream){status.textContent="This browser does not support local video recording. Try an up-to-date desktop Chrome or Edge.";return;}
+ if(!supported(mime)){status.textContent=(mime==="video/mp4"?"MP4":"Selected format")+" is not supported by this browser. Choose Best supported format or WebM.";return;}
+ const width=Number(document.getElementById("exportResolution").value)||1080,fps=Number(document.getElementById("exportFps").value)||30,height=Math.round(width*16/9),canvas=document.createElement("canvas");canvas.width=width;canvas.height=height;
+ const ctx=canvas.getContext("2d",{alpha:false});if(!ctx){status.textContent="Could not create the video rendering canvas.";return;}
+ const stream=canvas.captureStream(fps);let audioContext=null,audioDestination=null;
+ if(audioUrl&&audioPreview&&!audioPreview.hidden){
+  const AC=window.AudioContext||window.webkitAudioContext;
+  if(!AC){status.textContent="This browser cannot render audio. Remove the audio track or use a newer browser.";stream.getTracks().forEach(t=>t.stop());return;}
+  try{
+   audioContext=renderAndDownload.audioContext||(renderAndDownload.audioContext=new AC());
+   const source=renderAndDownload.audioSource||(renderAndDownload.audioSource=audioContext.createMediaElementSource(audioPreview));
+   const gain=renderAndDownload.audioGain||(renderAndDownload.audioGain=audioContext.createGain());
+   if(!renderAndDownload.audioConnected){source.connect(gain);gain.connect(audioContext.destination);renderAndDownload.audioConnected=true;}
+   audioDestination=audioContext.createMediaStreamDestination();gain.gain.value=Number(document.getElementById("poetAudioVolume").value)/100;gain.connect(audioDestination);
+   audioDestination.stream.getAudioTracks().forEach(t=>stream.addTrack(t));await audioContext.resume();audioPreview.currentTime=0;await audioPreview.play();
+  }catch(error){status.textContent="Audio could not be prepared: "+(error?.message||"unsupported format");stream.getTracks().forEach(t=>t.stop());return;}
+ }
+ let recorder;const chunks=[];
+ try{recorder=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:width>=1080?8000000:width>=720?5000000:2500000});}
+ catch(error){stream.getTracks().forEach(t=>t.stop());status.textContent="Browser could not start recording: "+(error?.message||"unsupported settings");return;}
+ const duration=projectDuration,video=document.getElementById("backgroundPreview");button.disabled=true;button.textContent="Rendering…";
+ document.getElementById("exportNotice").querySelector("b").textContent="Rendering your video locally…";
+ document.getElementById("exportNotice").querySelector("p").textContent="Rendering runs in real time. Keep this tab open until your download starts.";
+ status.textContent="Preparing "+width+" × "+height+" · "+fps+" FPS · "+mime.split("/")[1].toUpperCase();
+ if(uploadFile&&video.paused){try{await video.play();}catch{}}
+ let startedAt=0,frameHandle=0,finished=false;
+ const finish=()=>{if(finished)return;finished=true;cancelAnimationFrame(frameHandle);if(recorder.state!=="inactive")recorder.stop();};
+ recorder.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data);};
+ recorder.onerror=e=>{status.textContent="Rendering failed: "+(e.error?.message||"media recorder error");finish();};
+ recorder.onstop=()=>{
+  if(audioPreview&&!audioPreview.hidden)audioPreview.pause();stream.getTracks().forEach(t=>t.stop());if(audioDestination)audioDestination.stream.getTracks().forEach(t=>t.stop());
+  button.disabled=false;button.textContent="Render & download video";
+  if(!chunks.length){status.textContent="No video data was produced. Try a lower resolution or another browser.";return;}
+  const blob=new Blob(chunks,{type:mime});if(!blob.size){status.textContent="The rendered video file is empty. Please try again.";return;}
+  const url=URL.createObjectURL(blob),a=document.createElement("a"),ext=mime==="video/mp4"?"mp4":"webm";a.href=url;a.download="trivexaai-poetry-video."+ext;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
+  status.textContent="Video ready · "+(blob.size/1024/1024).toFixed(1)+" MB · "+ext.toUpperCase()+" · downloaded to your device.";
+  document.getElementById("exportNotice").querySelector("b").textContent="Your video has been rendered.";
+  document.getElementById("exportNotice").querySelector("p").textContent="The file was rendered locally with your selected background, text layers, timing, animations and optional audio.";
+ };
+ recorder.start(1000);
+ const draw=now=>{if(finished)return;if(!startedAt)startedAt=now;const elapsed=Math.min(duration,(now-startedAt)/1000);paintExportFrame(ctx,canvas,elapsed,video);status.textContent="Rendering · "+Math.floor(elapsed/duration*100)+"% · "+elapsed.toFixed(1)+" / "+duration+" sec";if(elapsed>=duration){finish();return;}frameHandle=requestAnimationFrame(draw);};
+ frameHandle=requestAnimationFrame(draw);
+}
+
 function setupWizard(){
  const workspace=document.getElementById("workspace");
  workspace.classList.add("wizard-workspace");
@@ -436,7 +515,7 @@ function setupWizard(){
  const audio=document.createElement("section");audio.className="wizard-panel audio-step";audio.hidden=true;
  audio.innerHTML='<div class="section-head"><div><span class="eyebrow">STEP 3 · OPTIONAL AUDIO</span><h2>Add background audio</h2><p>Upload a music or audio file from your device. You can also skip this step.</p></div><span class="count-pill">OPTIONAL</span></div><div class="audio-upload-card"><label class="control-label" for="poetAudioInput">Choose audio file<input id="poetAudioInput" type="file" accept="audio/*"></label><audio id="poetAudioPreview" controls hidden></audio><label class="control-label" for="poetAudioVolume">Audio volume <output id="poetAudioVolumeValue">80%</output><input id="poetAudioVolume" type="range" min="0" max="100" value="80"></label><p id="poetAudioStatus" role="status">No audio selected. This step is optional.</p><button class="secondary-button" id="removePoetAudio" type="button" hidden>Remove audio</button></div>';
  const finish=document.createElement("section");finish.className="wizard-panel export-step";finish.hidden=true;
- finish.innerHTML='<div class="section-head"><div><span class="eyebrow">STEP 5 · FINAL OUTPUT</span><h2>Save & download</h2><p>Review your project and choose export settings.</p></div><span class="count-pill">FINAL STEP</span></div><div class="export-settings"><label class="control-label" for="exportFormat">Format<select id="exportFormat"><option value="auto">Best supported format</option><option value="video/mp4">MP4 (if supported by this browser)</option><option value="video/webm">WebM</option></select></label><label class="control-label" for="exportResolution">Resolution<select id="exportResolution"><option value="1080">1080 × 1920 (Full HD)</option><option value="720">720 × 1280 (HD)</option><option value="480">480 × 854 (SD)</option></select></label><label class="control-label" for="exportFps">Frame rate<select id="exportFps"><option value="30">30 FPS</option><option value="24">24 FPS</option><option value="60">60 FPS</option></select></label></div><div class="export-notice" id="exportNotice" role="status"><b>Video export engine is not connected yet.</b><p>These settings are collected here, but the final video download will be enabled after the rendering engine is implemented and tested.</p></div><button class="primary-button" id="saveProjectSettings" type="button">Save project settings</button><p id="projectSaveStatus" role="status">Project settings can be saved as a local project file. Uploaded media remains on this device.</p>';
+ finish.innerHTML='<div class="section-head"><div><span class="eyebrow">STEP 5 · FINAL OUTPUT</span><h2>Save & download</h2><p>Review your project and choose export settings.</p></div><span class="count-pill">FINAL STEP</span></div><div class="export-settings"><label class="control-label" for="exportFormat">Format<select id="exportFormat"><option value="auto">Best supported format</option><option value="video/mp4">MP4 (if supported by this browser)</option><option value="video/webm">WebM</option></select></label><label class="control-label" for="exportResolution">Resolution<select id="exportResolution"><option value="1080">1080 × 1920 (Full HD)</option><option value="720">720 × 1280 (HD)</option><option value="480">480 × 854 (SD)</option></select></label><label class="control-label" for="exportFps">Frame rate<select id="exportFps"><option value="30">30 FPS</option><option value="24">24 FPS</option><option value="60">60 FPS</option></select></label></div><div class="export-notice" id="exportNotice" role="status"><b>Video export engine is not connected yet.</b><p>These settings are collected here, but the final video download will be enabled after the rendering engine is implemented and tested.</p></div><div class="export-actions"><button class="secondary-button" id="saveProjectSettings" type="button">Save project settings</button><button class="primary-button" id="startVideoExport" type="button">Render & download video</button></div><p id="projectSaveStatus" role="status">Project settings can be saved as a local project file. Uploaded media remains on this device.</p>';
  const footer=document.createElement("div");footer.className="wizard-footer";
  const back=document.createElement("button");back.type="button";back.className="secondary-button";back.id="wizardBack";back.textContent="← Back";
  const stepLabel=document.createElement("span");stepLabel.id="wizardStepLabel";stepLabel.textContent="Step 1 of 5";
@@ -479,6 +558,7 @@ function setupWizard(){
  });
  audio.querySelector("#poetAudioVolume").addEventListener("input",event=>{audioPreview.volume=Number(event.target.value)/100;audio.querySelector("#poetAudioVolumeValue").textContent=event.target.value+"%";});
  audio.querySelector("#removePoetAudio").addEventListener("click",()=>{audioPreview.pause();audioPreview.removeAttribute("src");audioPreview.load();audioPreview.hidden=true;if(audioUrl)URL.revokeObjectURL(audioUrl);audioUrl=null;audioInput.value="";audio.querySelector("#poetAudioStatus").textContent="No audio selected. This step is optional.";audio.querySelector("#removePoetAudio").hidden=true;});
+ document.getElementById("startVideoExport").addEventListener("click",()=>renderAndDownload(audioPreview,audioUrl));
  document.getElementById("saveProjectSettings").addEventListener("click",()=>{
   const project={formatVersion:1,product:"TrivexaAI Poet Video Maker",savedAt:new Date().toISOString(),template:activeTemplate,typography:{text:document.getElementById("poemText").value,font:document.getElementById("fontFamily").value,fontSize:document.getElementById("fontSize").value,color:document.getElementById("textColor").value,alignment:document.getElementById("textAlign").value},timeline:{duration:projectDuration,layers:timelineLayers},audio:{filename:audioInput.files?.[0]?.name||null,volume:audioPreview.volume}};
   const blob=new Blob([JSON.stringify(project,null,2)],{type:"application/json"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="poet-video-project.json";a.click();URL.revokeObjectURL(url);
