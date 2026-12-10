@@ -121,3 +121,9 @@ The curated entries in this phase are visual scene presets rendered by CSS, not 
 - Creator: BMKME. The source page identifies the clip as **CC0 1.0 Universal Public Domain Dedication**, so it may be reused and adapted without attribution requirements.
 - The clip is hosted by Wikimedia Commons and loaded with anonymous CORS. The editor probes canvas pixel access before enabling export; playback/export can still depend on browser codec and network support.
 - Its own vivid teal, blue, amber and violet colour direction is paired with a matching typography/motion preset. The original footage colours remain visible in the video; the card artwork uses a matching palette.
+
+
+## Additional colourful moving backgrounds
+- **Pink Horizon** — a 26-second portrait 1080×1920 beach sunrise clip with pink, yellow and warm sand tones. Source: https://commons.wikimedia.org/wiki/File:Sunrise_Glow_Over_Surf_Beach_with_Pink_Horizon_and_Vibrant_Sand_Tones.webm — creator JaredMcKenzie, CC0 1.0.
+- **Golden Horizon** — a 37-second 1920×1080 golden sunset filmed in Mexico. Source: https://commons.wikimedia.org/wiki/File:Golden_sunset_filmed_in_January.webm — creator Vicky Ponce, CC0 1.0.
+- Both use the same anonymous-CORS and canvas pixel-access check as Rainbow Falls, with their own warm colour and typography/motion presets.
