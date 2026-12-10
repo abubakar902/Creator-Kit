@@ -1,4 +1,4 @@
-# Poet Video Maker — Phase 4 Advanced Timeline
+# Poet Video Maker — Phase 5 Animation Studio
 
 Separate TrivexaAI Premium Projects studio.
 
@@ -50,3 +50,17 @@ The curated entries in this phase are visual scene presets rendered by CSS, not 
 - Desktop and mobile browser QA, including actual file playback across supported browsers.
 - Confirm video codecs are supported by the user's browser. File extension/MIME validation cannot guarantee codec compatibility.
 - This phase is not production-ready until browser QA is complete.
+
+## Delivered in Phase 5
+- Per-layer entrance animations: fade, directional slide, zoom and typewriter reveal.
+- Per-layer exit animations: fade, directional slide and zoom.
+- Continuous motion: floating, pulse and gentle zoom.
+- Independent direction, entrance/exit duration, delay and speed controls for each selected text layer.
+- Animation state is calculated from the timeline playhead, so scrubbing and playback show the matching animation frame.
+- Animation preview remains local and does not require external libraries, APIs, fonts or paid services.
+
+## Phase 5 limitations
+- Animation settings are currently held in browser memory and are not saved/restored.
+- The animation engine updates the live preview only; MP4 rendering/export will be implemented and validated in a later phase.
+- Typewriter reveal uses a visual clip reveal rather than per-glyph timing.
+- Continuous motion is preview-synchronised and uses deterministic timeline time rather than wall-clock animation.
