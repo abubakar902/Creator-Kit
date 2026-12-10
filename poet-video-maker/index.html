@@ -62,7 +62,7 @@
               </div>
               <button class="text-button" id="removeUploadButton" type="button" hidden>Remove uploaded video</button>
             </div>
-            <div class="phase-note"><span>✦</span><div><b>Template library · Phase 2</b><p>Scene presets and local video preview are ready. Curated downloadable motion footage and final MP4 rendering will be connected in later tested phases.</p></div></div>
+            <div class="phase-note"><span>✦</span><div><b>Template library · Phase 2</b><p>Scene presets and local video preview are ready. Curated entries are visual scene presets. Your own video can be rendered locally with the text and timeline.</p></div></div>
           </section>
           <section class="preview-column">
             <div class="preview-head"><div><span class="eyebrow">LIVE PREVIEW</span><h2>Your video stage</h2></div><span class="ratio-pill">9:16 PORTRAIT</span></div>
@@ -71,7 +71,7 @@
               <div class="scene-glow"></div><div class="preview-copy" id="previewCopy" aria-live="polite"><span class="preview-kicker" id="previewKicker">YOUR WORDS HERE</span><strong id="previewTitle" dir="auto">Some feelings<br>need no <i>sound.</i></strong><span class="preview-author" id="previewAuthor">— YOUR SIGNATURE</span></div><span class="preview-watermark">TRIVEXAAI</span>
             </div></div>
             <div class="preview-footer"><span id="previewCaption">Scene preset · After the rain</span><span class="preview-state" id="previewState">PREVIEW ONLY</span></div>
-            <p class="preview-disclaimer">This is a visual preview. Export and timeline editing are scheduled for later phases.</p>
+            <p class="preview-disclaimer">This is a visual preview. The preview reflects your selected scene and text. Final rendering uses the settings in the last step.</p>
           </section>
         </div>
   
@@ -108,9 +108,9 @@ need no sound.</textarea>
               <label>Delay <output id="animationDelayValue">0</output> sec<input id="animationDelay" type="range" min="0" max="5" step=".1" value="0"></label>
               <label>Speed <output id="animationSpeedValue">1.0</output>×<input id="animationSpeed" type="range" min=".5" max="2" step=".1" value="1"></label>
             </div>
-            <p class="animation-hint">Animations follow the timeline playhead and stay separate for each text layer. Export rendering will be added in a later phase.</p>
+            <p class="animation-hint">Animations follow the timeline playhead and stay separate for each text layer. Animation is included in local video rendering.</p>
           </section>
-          <p class="layer-hint">Each text layer has its own timing. Select a block to edit it, or drag its edges to adjust its start and end. Timeline timing controls the preview only; video rendering comes in a later phase.</p></div>
+          <p class="layer-hint">Each text layer has its own timing. Select a block to edit it, or drag its edges to adjust its start and end. Timeline timing is included in the local video render.</p></div>
         </section>
       </section>
       <aside class="inspector-panel"><div class="panel-heading">PROJECT DETAILS</div><label>Project name<input value="Untitled poetry video" readonly></label><div class="detail-card"><span class="detail-icon">✦</span><b id="selectedTemplateName">After the rain</b><p id="selectedTemplateDescription">A quiet, rain-soaked mood for reflective poetry.</p></div><div class="format-card"><small>PLANNED OUTPUT</small><strong>MP4 · 1080p</strong><span>9:16 and 16:9 formats</span></div><div class="security-note">🔒 Premium Projects access verified by TrivexaAI. Uploaded media remains local to this browser session.</div></aside>
