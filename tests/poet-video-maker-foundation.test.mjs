@@ -136,5 +136,5 @@ test("access verification has a bounded timeout before showing the editor",()=>{
 });
 
 test("local video renderer exports the canvas timeline with browser-supported formats",()=>{
- assert.match(js,/function paintExportFrame/);assert.match(js,/function renderAndDownload/);assert.match(js,/canvas\.captureStream\(fps\)/);assert.match(js,/new MediaRecorder\(stream/);assert.match(js,/MediaRecorder\.isTypeSupported/);assert.match(js,/timelineLayers/);assert.match(js,/audioDestination\.stream/);assert.match(js,/trivexaai-poetry-video/);assert.match(js,/startVideoExport/);assert.match(js,/profile\?\.access\?\.videoStudio!==true/);assert.doesNotMatch(js,/fetch\(|XMLHttpRequest/);
+ assert.match(js,/function paintExportFrame/);assert.match(js,/function renderAndDownload/);assert.match(js,/canvas\.captureStream\(fps\)/);assert.match(js,/new MediaRecorder\(stream/);assert.match(js,/MediaRecorder\.isTypeSupported/);assert.match(js,/timelineLayers/);assert.match(js,/audioDestination\.stream/);assert.match(js,/trivexaai-poetry-video/);assert.match(js,/video\.currentTime=0/);assert.match(js,/startVideoExport/);assert.match(js,/profile\?\.access\?\.videoStudio!==true/);assert.doesNotMatch(js,/fetch\(|XMLHttpRequest/);
 });
