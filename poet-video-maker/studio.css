@@ -63,3 +63,20 @@
 .layer-hint{font-size:9px;line-height:1.6;color:#a99cba;margin:11px 0 0}
 @media(max-width:760px){.timeline-editor{padding:13px}.timeline-top{align-items:flex-start}.timeline-actions{width:100%;justify-content:space-between}.timeline-transport{gap:7px}.timeline-transport label{order:3;flex-basis:100%}#timelineStatus{flex-basis:100%}.timeline-ruler{margin-left:90px}.lane-canvas{padding-left:90px}.layer-row{grid-template-columns:90px minmax(0,1fr);margin-left:-90px;gap:6px}.layer-name{font-size:7px;padding:6px 4px}.timing-controls{grid-template-columns:repeat(2,minmax(0,1fr))}.background-lane{font-size:7px}}
 @media(max-width:380px){.timeline-actions{align-items:stretch}.duration-control{flex:1}.primary-button{flex:1}.timing-controls{grid-template-columns:1fr 1fr}}
+
+
+/* Phase 5 — timeline-synchronised per-layer animation controls */
+.animation-inspector{margin-top:13px;padding:14px;border:1px solid #9b6cff35;border-radius:11px;background:linear-gradient(145deg,#1b1430,#130f22)}
+.animation-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+.animation-heading b,.animation-heading small{display:block}.animation-heading b{font-size:10px}.animation-heading small{margin-top:3px;color:#a99cba;font-size:8px}
+.motion-chip{border:1px solid #e879f955;border-radius:999px;padding:4px 7px;color:#f0b9ef;font-size:7px;letter-spacing:.8px}
+.animation-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.animation-grid label{display:flex;flex-direction:column;gap:6px;min-width:0;color:#cfc2df;font-size:9px;font-weight:700}
+.animation-grid select{width:100%;min-width:0;border:1px solid #49365f;border-radius:8px;background:#100b1d;color:#f7f2ff;padding:8px;font:inherit}
+.animation-grid input[type=range]{width:100%;accent-color:#9b6cff}
+.animation-grid output{color:#d8bfff;font-weight:500}
+.animation-hint{margin:11px 0 0;color:#a99cba;font-size:8px;line-height:1.6}
+.timeline-layer{will-change:transform,opacity;transition:none}
+@media(max-width:900px){.animation-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:380px){.animation-inspector{padding:11px}.animation-grid{gap:8px}}
+@media(prefers-reduced-motion:reduce){.timeline-layer{will-change:auto}}
