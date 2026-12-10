@@ -14,8 +14,8 @@ test("studio shell includes core creator workspace regions",()=>{
 
 test("studio keeps the existing authenticated server access gate",()=>{
  assert.match(js,/getAccountProfile/);
- assert.match(js,/profile\\?\\.access\\?\\.videoStudio!==true/);
- assert.doesNotMatch(js,/localStorage|sessionStorage|role\\s*===/);
+ assert.match(js,/profile\?\.access\?\.videoStudio!==true/);
+ assert.doesNotMatch(js,/localStorage|sessionStorage|role\s*===/);
 });
 
 test("curated template library includes all five approved categories",()=>{
@@ -27,17 +27,17 @@ test("curated template library includes all five approved categories",()=>{
 });
 
 test("custom video upload is local and validates format, size and duration",()=>{
- assert.match(html,/accept="video\\/mp4,video\\/webm,video\\/quicktime,video\\/ogg/);
- assert.match(js,/URL\\.createObjectURL/);
- assert.match(js,/URL\\.revokeObjectURL/);
- assert.match(js,/100\\*1024\\*1024/);
- assert.match(js,/video\\.duration>120/);
- assert.doesNotMatch(js,/fetch\\(|XMLHttpRequest|localStorage|sessionStorage/);
+ assert.match(html,/accept="video\/mp4,video\/webm,video\/quicktime,video\/ogg/);
+ assert.match(js,/URL\.createObjectURL/);
+ assert.match(js,/URL\.revokeObjectURL/);
+ assert.match(js,/100\*1024\*1024/);
+ assert.match(js,/video\.duration>120/);
+ assert.doesNotMatch(js,/fetch\(|XMLHttpRequest|localStorage|sessionStorage/);
 });
 
 test("studio remains responsive and supports reduced motion",()=>{
- assert.match(css,/@media\\(max-width:760px\\)/);
- assert.match(css,/@media\\(prefers-reduced-motion:reduce\\)/);
+ assert.match(css,/@media\(max-width:760px\)/);
+ assert.match(css,/@media\(prefers-reduced-motion:reduce\)/);
 });
 
 test("phase two documentation clearly distinguishes presets from actual video clips",()=>{
@@ -48,8 +48,8 @@ test("phase two documentation clearly distinguishes presets from actual video cl
 
 test("custom preview exposes playback controls and cleans pending object URLs",()=>{
  assert.match(html,/<video id="backgroundPreview"[^>]*controls/);
- assert.match(js,/video\\.onloadedmetadata=null;video\\.onerror=null/);
- assert.match(js,/URL\\.revokeObjectURL\\(url\\)/);
+ assert.match(js,/video\.onloadedmetadata=null;video\.onerror=null/);
+ assert.match(js,/URL\.revokeObjectURL\(url\)/);
 });
 
 test("Phase 3 typography editor exposes live text and styling controls",()=>{
@@ -57,12 +57,12 @@ test("Phase 3 typography editor exposes live text and styling controls",()=>{
  assert.match(js,/function setupTypography/);
  assert.match(js,/pointerdown/);
  assert.match(js,/pointermove/);
- assert.match(js,/URL\\.createObjectURL/);
- assert.match(css,/\\.typography-editor/);
+ assert.match(js,/URL\.createObjectURL/);
+ assert.match(css,/\.typography-editor/);
  assert.match(css,/touch-action:none/);
 });
 test("typography uses device-local font stacks without external font services",()=>{
  assert.match(js,/Noto Nastaliq Urdu/);
- assert.doesNotMatch(html,/fonts\\.googleapis|use\\.typekit|@import/);
+ assert.doesNotMatch(html,/fonts\.googleapis|use\.typekit|@import/);
  assert.match(docs,/Device-installed font stacks/);
 });
