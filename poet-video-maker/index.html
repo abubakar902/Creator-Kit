@@ -22,7 +22,7 @@
       <aside class="side-panel">
         <div class="panel-heading"><span>YOUR CREATION</span><span class="step-count">02 / 06</span></div>
         <button class="side-item active" type="button"><span class="side-icon">▧</span><span><b>Templates</b><small>Choose a visual mood</small></span></button>
-        <button class="side-item" type="button" disabled><span class="side-icon">T</span><span><b>Typography</b><small>Fonts and text styling</small></span><em>Next</em></button>
+        <button class="side-item active" type="button" id="typographyNav"><span class="side-icon">T</span><span><b>Typography</b><small>Fonts and text styling</small></span></button>
         <button class="side-item" type="button" disabled><span class="side-icon">⌁</span><span><b>Animation</b><small>Bring words to life</small></span><em>Next</em></button>
         <button class="side-item" type="button" disabled><span class="side-icon">♫</span><span><b>Audio</b><small>Music and sound</small></span><em>Next</em></button>
         <div class="side-note"><span class="spark">✦</span><b>A story in every line.</b><p>Turn your words into a cinematic moment.</p></div>
@@ -68,13 +68,30 @@
             <div class="preview-head"><div><span class="eyebrow">LIVE PREVIEW</span><h2>Your video stage</h2></div><span class="ratio-pill">9:16 PORTRAIT</span></div>
             <div class="preview-wrap"><div class="preview-stage" id="previewStage" data-scene="rain" aria-label="Selected scene preview">
               <video id="backgroundPreview" class="background-preview" playsinline muted loop controls hidden></video>
-              <div class="scene-glow"></div><div class="preview-copy"><span class="preview-kicker">YOUR WORDS HERE</span><strong id="previewTitle">Some feelings<br>need no <i>sound.</i></strong><span class="preview-author">— YOUR SIGNATURE</span></div><span class="preview-watermark">TRIVEXAAI</span>
+              <div class="scene-glow"></div><div class="preview-copy" id="previewCopy" aria-live="polite"><span class="preview-kicker" id="previewKicker">YOUR WORDS HERE</span><strong id="previewTitle" dir="auto">Some feelings<br>need no <i>sound.</i></strong><span class="preview-author" id="previewAuthor">— YOUR SIGNATURE</span></div><span class="preview-watermark">TRIVEXAAI</span>
             </div></div>
             <div class="preview-footer"><span id="previewCaption">Scene preset · After the rain</span><span class="preview-state" id="previewState">PREVIEW ONLY</span></div>
             <p class="preview-disclaimer">This is a visual preview. Export and timeline editing are scheduled for later phases.</p>
           </section>
         </div>
-        <section class="timeline-preview"><div><div><span class="eyebrow">EDITING WORKSPACE</span><h2>Timeline</h2></div><span class="coming-pill">ADVANCED MULTI-TRACK · PHASE 4</span></div><div class="track"><b>VIDEO</b><span class="track-video"></span></div><div class="track"><b>TEXT</b><span class="track-text"></span></div><div class="track"><b>AUDIO</b><span class="track-audio"></span></div></section>
+  
+        <section class="typography-editor" id="typographyEditor" aria-labelledby="typographyHeading">
+          <div class="section-head"><div><span class="eyebrow">PHASE 3 · TEXT DESIGN</span><h2 id="typographyHeading">Typography studio</h2><p>Write your lines and style them directly on the video preview.</p></div><span class="count-pill">LIVE CANVAS</span></div>
+          <div class="type-layout">
+            <div class="type-inputs">
+              <label class="control-label" for="poemText">Your poetry / text</label>
+              <textarea id="poemText" rows="4" maxlength="500" placeholder="Write your poetry here…">Some feelings
+need no sound.</textarea>
+              <div class="type-row"><label class="control-label" for="fontFamily">Font style<select id="fontFamily"><option value="serif">Classic Serif</option><option value="sans">Modern Sans</option><option value="urdu">Urdu / Arabic Nastaliq fallback</option><option value="elegant">Elegant Display</option></select></label><label class="control-label" for="fontSize">Size <output id="fontSizeValue">26</output> px<input id="fontSize" type="range" min="14" max="54" value="26"></label></div>
+              <div class="type-row"><label class="control-label" for="textColor">Text color<input id="textColor" type="color" value="#ffffff"></label><label class="control-label" for="textAlign">Alignment<select id="textAlign"><option value="center">Center</option><option value="left">Left</option><option value="right">Right</option></select></label></div>
+              <div class="type-row"><label class="control-label" for="lineSpacing">Line spacing <output id="lineSpacingValue">1.35</output><input id="lineSpacing" type="range" min="1" max="2" step=".05" value="1.35"></label><label class="control-label" for="letterSpacing">Letter spacing <output id="letterSpacingValue">0</output> px<input id="letterSpacing" type="range" min="-1" max="5" step=".5" value="0"></label></div>
+              <div class="type-row"><label class="control-label" for="textOpacity">Opacity <output id="textOpacityValue">100</output>%<input id="textOpacity" type="range" min="20" max="100" value="100"></label><label class="control-label" for="textEffect">Text effect<select id="textEffect"><option value="shadow">Soft shadow</option><option value="outline">Outline</option><option value="glow">Glow</option><option value="none">None</option></select></label></div>
+              <label class="toggle-control"><input id="textPanel" type="checkbox"> Add subtle text background panel</label>
+              <div class="type-actions"><button class="secondary-button" id="resetTypography" type="button">Reset style</button><span id="typeStatus" role="status">Changes update the preview instantly.</span></div>
+            </div>
+            <div class="type-help"><b>Position your words</b><p>Drag the text inside the video preview to move it. The preview adapts to the selected font and styling.</p><div class="position-readout" id="positionReadout">Horizontal 50% · Vertical 50%</div><small>Font availability depends on fonts installed in the visitor’s device. No external font service is used.</small></div>
+          </div>
+        </section>\n      <section class="timeline-preview"><div><div><span class="eyebrow">EDITING WORKSPACE</span><h2>Timeline</h2></div><span class="coming-pill">ADVANCED MULTI-TRACK · PHASE 4</span></div><div class="track"><b>VIDEO</b><span class="track-video"></span></div><div class="track"><b>TEXT</b><span class="track-text"></span></div><div class="track"><b>AUDIO</b><span class="track-audio"></span></div></section>
       </section>
       <aside class="inspector-panel"><div class="panel-heading">PROJECT DETAILS</div><label>Project name<input value="Untitled poetry video" readonly></label><div class="detail-card"><span class="detail-icon">✦</span><b id="selectedTemplateName">After the rain</b><p id="selectedTemplateDescription">A quiet, rain-soaked mood for reflective poetry.</p></div><div class="format-card"><small>PLANNED OUTPUT</small><strong>MP4 · 1080p</strong><span>9:16 and 16:9 formats</span></div><div class="security-note">🔒 Premium Projects access verified by TrivexaAI. Uploaded media remains local to this browser session.</div></aside>
     </main>

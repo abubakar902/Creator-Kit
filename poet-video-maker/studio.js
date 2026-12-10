@@ -131,7 +131,54 @@ function handleVideoUpload(file){
  };
 }
 
-function setupLibrary(){
+
+function setupTypography(){
+ const stage=document.getElementById("previewStage");
+ const copy=document.getElementById("previewCopy");
+ const title=document.getElementById("previewTitle");
+ const controls=["poemText","fontFamily","fontSize","textColor","textAlign","lineSpacing","letterSpacing","textOpacity","textEffect","textPanel"];
+ const el=id=>document.getElementById(id);
+ const update=()=>{
+  title.textContent=el("poemText").value||"Your words appear here";
+  const families={serif:'Georgia, "Times New Roman", serif',sans:'Arial, Helvetica, sans-serif',urdu:'"Noto Nastaliq Urdu","Noto Naskh Arabic","Jameel Noori Nastaleeq",serif',elegant:'"Palatino Linotype", "Book Antiqua", serif'};
+  title.style.fontFamily=families[el("fontFamily").value];
+  title.style.fontSize=el("fontSize").value+"px";
+  title.style.color=el("textColor").value;
+  title.style.textAlign=el("textAlign").value;
+  title.style.lineHeight=el("lineSpacing").value;
+  title.style.letterSpacing=el("letterSpacing").value+"px";
+  title.style.opacity=String(Number(el("textOpacity").value)/100);
+  const effect=el("textEffect").value;
+  title.style.webkitTextStroke=effect==="outline"?"1px #171020":"";
+  title.style.textShadow=effect==="glow"?"0 0 8px currentColor,0 0 20px currentColor":effect==="shadow"?"0 3px 14px #000b": "none";
+  copy.classList.toggle("has-text-panel",el("textPanel").checked);
+  el("fontSizeValue").textContent=el("fontSize").value;
+  el("lineSpacingValue").textContent=el("lineSpacing").value;
+  el("letterSpacingValue").textContent=el("letterSpacing").value;
+  el("textOpacityValue").textContent=el("textOpacity").value;
+ };
+ controls.forEach(id=>el(id).addEventListener("input",update));
+ el("resetTypography").addEventListener("click",()=>{
+  el("fontFamily").value="serif";el("fontSize").value="26";el("textColor").value="#ffffff";
+  el("textAlign").value="center";el("lineSpacing").value="1.35";el("letterSpacing").value="0";
+  el("textOpacity").value="100";el("textEffect").value="shadow";el("textPanel").checked=false;update();
+  el("typeStatus").textContent="Typography style reset.";
+ });
+ let dragging=false;
+ copy.addEventListener("pointerdown",event=>{dragging=true;copy.setPointerCapture(event.pointerId);event.preventDefault();});
+ copy.addEventListener("pointermove",event=>{
+  if(!dragging)return;
+  const rect=stage.getBoundingClientRect();
+  const x=Math.max(8,Math.min(92,((event.clientX-rect.left)/rect.width)*100));
+  const y=Math.max(8,Math.min(92,((event.clientY-rect.top)/rect.height)*100));
+  copy.style.left=x+"%";copy.style.top=y+"%";copy.style.transform="translate(-50%,-50%)";
+  el("positionReadout").textContent="Horizontal "+Math.round(x)+"% · Vertical "+Math.round(y)+"%";
+ });
+ const stop=()=>{dragging=false;};
+ copy.addEventListener("pointerup",stop);copy.addEventListener("pointercancel",stop);
+ update();
+}
+\nfunction setupLibrary(){
  document.getElementById("templateSearch").addEventListener("input",renderTemplates);
  document.getElementById("categoryFilters").addEventListener("click",event=>{
   const button=event.target.closest("button[data-category]");if(!button)return;
@@ -156,7 +203,7 @@ async function boot(){
    showError("Premium Projects access required","This studio is available to approved Premium Projects accounts. Please contact the TrivexaAI administrator if you believe this is a mistake.");
    return;
   }
-  setupLibrary();
+  setupLibrary();\n  setupTypography();
   screen.hidden=true;
   workspace.hidden=false;
   shell.setAttribute("aria-busy","false");
