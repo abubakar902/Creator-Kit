@@ -64,3 +64,15 @@ The curated entries in this phase are visual scene presets rendered by CSS, not 
 - The animation engine updates the live preview only; MP4 rendering/export will be implemented and validated in a later phase.
 - Typewriter reveal uses a visual clip reveal rather than per-glyph timing.
 - Continuous motion is preview-synchronised and uses deterministic timeline time rather than wall-clock animation.
+
+
+## Guided workflow foundation (current main)
+- Reorganizes the studio into five sequential steps: template, typography, optional audio, timeline, and save/download.
+- The first visible editor step is template selection; later steps unlock in order, with Back navigation and a persistent live preview.
+- Adds optional local audio upload, playback preview and volume control. Audio bytes are not uploaded to a server.
+- Adds local JSON project-settings export. Uploaded background/audio media are not embedded in that settings file.
+- Adds a 15-second access-verification timeout so a stalled Worker request does not leave the user waiting indefinitely.
+
+## Remaining guided-workflow work
+- The final video rendering/export engine is not implemented yet. The export settings screen is intentionally explicit about this and does not pretend a video download is ready.
+- The current wizard foundation is not release-ready until the rendering engine, project restore/persistence, and desktop/mobile browser QA are completed.
