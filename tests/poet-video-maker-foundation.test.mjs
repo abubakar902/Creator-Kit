@@ -216,7 +216,7 @@ test("all fourteen curated templates use real licensed footage with source metad
  }
  assert.equal((js.match(/footageUrl:/g)||[]).length,18);
  assert.match(js,/REAL VIDEO · LICENSED/);
- assert.match(js,/Licensed footage loaded/);
+ assert.match(js,/Licensed footage playing/);
  assert.match(js,/video\.crossOrigin="anonymous"/);
  assert.match(js,/probeContext\.getImageData\(0,0,1,1\)/);
 });
