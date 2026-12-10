@@ -5,16 +5,16 @@ const workspace=document.getElementById("workspace");
 const shell=document.getElementById("appShell");
 
 const templates=[
- {id:"after-rain",name:"After the rain",category:"Sad",mood:"Moody · Cinematic",description:"A quiet, rain-soaked mood for reflective poetry.",scene:"rain",tags:"rain emotional lonely reflection"},
- {id:"midnight-window",name:"Midnight window",category:"Sad",mood:"Deep · Atmospheric",description:"A dark, intimate scene for words that stay unspoken.",scene:"midnight",tags:"night dark lonely"},
- {id:"golden-hour",name:"Golden hour",category:"Romantic",mood:"Warm · Dreamy",description:"Soft sunset warmth for love, memories and gentle lines.",scene:"dusk",tags:"sunset love warm"},
- {id:"rose-evening",name:"Rose evening",category:"Romantic",mood:"Soft · Elegant",description:"A rose-tinted evening palette for romantic poetry.",scene:"rose",tags:"pink romance evening"},
- {id:"new-beginnings",name:"New beginnings",category:"Motivational",mood:"Epic · Inspiring",description:"A rising dawn atmosphere for hope and fresh starts.",scene:"dawn",tags:"sunrise hope success"},
- {id:"summit-light",name:"Summit light",category:"Motivational",mood:"Bold · Uplifting",description:"A bright horizon mood for courage and determination.",scene:"summit",tags:"mountain bold courage"},
- {id:"quiet-places",name:"Quiet places",category:"Nature",mood:"Calm · Atmospheric",description:"A peaceful forest palette for thoughtful, grounded words.",scene:"forest",tags:"forest trees calm"},
- {id:"ocean-breath",name:"Ocean breath",category:"Nature",mood:"Fresh · Serene",description:"Cool ocean tones for stillness and a sense of space.",scene:"ocean",tags:"sea water waves"},
- {id:"stardust",name:"Stardust",category:"Dreamy",mood:"Ethereal · Soft",description:"A floating, celestial mood for imaginative poetry.",scene:"dreamy",tags:"stars space fantasy"},
- {id:"lavender-dream",name:"Lavender dream",category:"Dreamy",mood:"Pastel · Hazy",description:"A gentle lavender atmosphere for delicate, dreamy lines.",scene:"lavender",tags:"purple pastel soft"}
+ {id:"after-rain",name:"After the rain",category:"Sad",mood:"Moody · Cinematic",description:"A quiet, rain-soaked mood for reflective poetry.",scene:"rain",tags:"rain emotional lonely reflection",preset:{fontKey:"urdu",fontSize:30,color:"#fff8f2",align:"center",lineSpacing:1.55,letterSpacing:0,opacity:100,fontWeight:600,outlineEnabled:true,outlineColor:"#171020",outlineWidth:2,shadowEnabled:true,shadowColor:"#05030a",shadowBlur:20,shadowOffsetY:5,glowEnabled:false,glowColor:"#b9a5ff",glowIntensity:16,panel:false,panelColor:"#090611",panelOpacity:48,panelRadius:16,rotation:0,x:50,y:62,entrance:"fade",exit:"fade",loop:"float",direction:"up",entranceDuration:1.1,exitDuration:.9,delay:0,speed:1}},
+ {id:"midnight-window",name:"Midnight window",category:"Sad",mood:"Deep · Atmospheric",description:"A dark, intimate scene for words that stay unspoken.",scene:"midnight",tags:"night dark lonely",preset:{fontKey:"urdu",fontSize:31,color:"#e9e2ff",align:"center",lineSpacing:1.6,letterSpacing:0,opacity:100,fontWeight:700,outlineEnabled:true,outlineColor:"#090812",outlineWidth:2.5,shadowEnabled:true,shadowColor:"#000000",shadowBlur:24,shadowOffsetY:5,glowEnabled:true,glowColor:"#9b86ff",glowIntensity:12,panel:false,panelColor:"#090611",panelOpacity:52,panelRadius:16,rotation:0,x:50,y:60,entrance:"fade",exit:"fade",loop:"gentle-zoom",direction:"up",entranceDuration:1.3,exitDuration:1,delay:0,speed:.9}},
+ {id:"golden-hour",name:"Golden hour",category:"Romantic",mood:"Warm · Dreamy",description:"Soft sunset warmth for love, memories and gentle lines.",scene:"dusk",tags:"sunset love warm",preset:{fontKey:"elegant",fontSize:30,color:"#fff0d8",align:"center",lineSpacing:1.45,letterSpacing:.3,opacity:100,fontWeight:600,outlineEnabled:true,outlineColor:"#4c2634",outlineWidth:1.5,shadowEnabled:true,shadowColor:"#401d2a",shadowBlur:18,shadowOffsetY:4,glowEnabled:true,glowColor:"#ffc58b",glowIntensity:10,panel:false,panelColor:"#291625",panelOpacity:38,panelRadius:18,rotation:0,x:50,y:65,entrance:"fade",exit:"fade",loop:"float",direction:"up",entranceDuration:1,exitDuration:.9,delay:0,speed:1}},
+ {id:"rose-evening",name:"Rose evening",category:"Romantic",mood:"Soft · Elegant",description:"A rose-tinted evening palette for romantic poetry.",scene:"rose",tags:"pink romance evening",preset:{fontKey:"elegant",fontSize:29,color:"#fff1f5",align:"center",lineSpacing:1.5,letterSpacing:.2,opacity:100,fontWeight:600,outlineEnabled:true,outlineColor:"#542d48",outlineWidth:1.5,shadowEnabled:true,shadowColor:"#281020",shadowBlur:16,shadowOffsetY:4,glowEnabled:true,glowColor:"#ffb9d8",glowIntensity:14,panel:false,panelColor:"#281525",panelOpacity:42,panelRadius:20,rotation:0,x:50,y:61,entrance:"zoom",exit:"fade",loop:"pulse",direction:"up",entranceDuration:.9,exitDuration:.8,delay:0,speed:1}},
+ {id:"new-beginnings",name:"New beginnings",category:"Motivational",mood:"Epic · Inspiring",description:"A rising dawn atmosphere for hope and fresh starts.",scene:"dawn",tags:"sunrise hope success",preset:{fontKey:"sans",fontSize:28,color:"#ffffff",align:"center",lineSpacing:1.4,letterSpacing:.5,opacity:100,fontWeight:800,outlineEnabled:true,outlineColor:"#251b48",outlineWidth:2,shadowEnabled:true,shadowColor:"#17102d",shadowBlur:18,shadowOffsetY:5,glowEnabled:true,glowColor:"#ffbf91",glowIntensity:12,panel:false,panelColor:"#17102d",panelOpacity:40,panelRadius:12,rotation:0,x:50,y:58,entrance:"slide",exit:"fade",loop:"gentle-zoom",direction:"up",entranceDuration:.8,exitDuration:.8,delay:0,speed:1}},
+ {id:"summit-light",name:"Summit light",category:"Motivational",mood:"Bold · Uplifting",description:"A bright horizon mood for courage and determination.",scene:"summit",tags:"mountain bold courage",preset:{fontKey:"sans",fontSize:30,color:"#fffdf5",align:"center",lineSpacing:1.35,letterSpacing:.7,opacity:100,fontWeight:800,outlineEnabled:true,outlineColor:"#24203d",outlineWidth:2.5,shadowEnabled:true,shadowColor:"#15152c",shadowBlur:16,shadowOffsetY:4,glowEnabled:false,glowColor:"#ffe0a0",glowIntensity:12,panel:false,panelColor:"#16152a",panelOpacity:40,panelRadius:12,rotation:0,x:50,y:62,entrance:"zoom",exit:"fade",loop:"pulse",direction:"up",entranceDuration:.7,exitDuration:.8,delay:0,speed:1}},
+ {id:"quiet-places",name:"Quiet places",category:"Nature",mood:"Calm · Atmospheric",description:"A peaceful forest palette for thoughtful, grounded words.",scene:"forest",tags:"forest trees calm",preset:{fontKey:"urdu",fontSize:29,color:"#f2fff1",align:"center",lineSpacing:1.55,letterSpacing:0,opacity:100,fontWeight:600,outlineEnabled:true,outlineColor:"#10231d",outlineWidth:2,shadowEnabled:true,shadowColor:"#07140f",shadowBlur:18,shadowOffsetY:4,glowEnabled:false,glowColor:"#b8e8c4",glowIntensity:10,panel:true,panelColor:"#07140f",panelOpacity:38,panelRadius:18,rotation:0,x:50,y:62,entrance:"fade",exit:"fade",loop:"float",direction:"up",entranceDuration:1.1,exitDuration:.9,delay:0,speed:1}},
+ {id:"ocean-breath",name:"Ocean breath",category:"Nature",mood:"Fresh · Serene",description:"Cool ocean tones for stillness and a sense of space.",scene:"ocean",tags:"sea water waves",preset:{fontKey:"elegant",fontSize:29,color:"#f0fcff",align:"center",lineSpacing:1.45,letterSpacing:.2,opacity:100,fontWeight:600,outlineEnabled:true,outlineColor:"#123747",outlineWidth:2,shadowEnabled:true,shadowColor:"#06202d",shadowBlur:18,shadowOffsetY:4,glowEnabled:true,glowColor:"#a6eaff",glowIntensity:10,panel:false,panelColor:"#092b3b",panelOpacity:42,panelRadius:18,rotation:0,x:50,y:64,entrance:"fade",exit:"fade",loop:"gentle-zoom",direction:"up",entranceDuration:1,exitDuration:1,delay:0,speed:1}},
+ {id:"stardust",name:"Stardust",category:"Dreamy",mood:"Ethereal · Soft",description:"A floating, celestial mood for imaginative poetry.",scene:"dreamy",tags:"stars space fantasy",preset:{fontKey:"elegant",fontSize:30,color:"#fff7ff",align:"center",lineSpacing:1.5,letterSpacing:.4,opacity:100,fontWeight:600,outlineEnabled:true,outlineColor:"#30224c",outlineWidth:1.5,shadowEnabled:true,shadowColor:"#130c28",shadowBlur:20,shadowOffsetY:4,glowEnabled:true,glowColor:"#d9b8ff",glowIntensity:18,panel:false,panelColor:"#17112a",panelOpacity:36,panelRadius:18,rotation:0,x:50,y:58,entrance:"zoom",exit:"fade",loop:"float",direction:"up",entranceDuration:1.2,exitDuration:.8,delay:0,speed:.9}},
+ {id:"lavender-dream",name:"Lavender dream",category:"Dreamy",mood:"Pastel · Hazy",description:"A gentle lavender atmosphere for delicate, dreamy lines.",scene:"lavender",tags:"purple pastel soft",preset:{fontKey:"serif",fontSize:29,color:"#fffaff",align:"center",lineSpacing:1.5,letterSpacing:.3,opacity:100,fontWeight:600,outlineEnabled:true,outlineColor:"#392b50",outlineWidth:1.5,shadowEnabled:true,shadowColor:"#241a39",shadowBlur:16,shadowOffsetY:4,glowEnabled:true,glowColor:"#edcaff",glowIntensity:14,panel:false,panelColor:"#241a39",panelOpacity:35,panelRadius:20,rotation:0,x:50,y:62,entrance:"fade",exit:"fade",loop:"float",direction:"up",entranceDuration:1,exitDuration:.9,delay:0,speed:1}}
 ];
 
 let activeCategory="All";
@@ -53,21 +53,34 @@ function renderTemplates(){
   const title=document.createElement("b");title.textContent=item.name;art.append(number,title);
   const meta=document.createElement("span");meta.className="template-meta";
   const category=document.createElement("strong");category.textContent=item.category;
-  const mood=document.createElement("small");mood.textContent=item.mood;meta.append(category,mood);
+  const mood=document.createElement("small");mood.textContent=item.mood;const preset=document.createElement("small");preset.className="template-preset-tag";preset.textContent="TYPE + MOTION PRESET";meta.append(category,mood,preset);
   button.append(art,meta);
   button.addEventListener("click",()=>selectTemplate(item));
   grid.append(button);
  }
 }
 
+function applyTemplateStylePreset(item){
+ const layer=timelineLayers.find(entry=>entry.id===selectedLayerId);
+ if(!layer||!item.preset)return;
+ const {x,y,...style}=item.preset;
+ Object.assign(layer,style,{x,y});
+ loadSelectedLayer();
+ document.getElementById("positionReadout").textContent="Horizontal "+Math.round(x)+"% · Vertical "+Math.round(y)+"%";
+ document.getElementById("previewCopy").style.left=x+"%";
+ document.getElementById("previewCopy").style.top=y+"%";
+ document.getElementById("previewCopy").style.transform="translate(-50%,-50%) rotate("+Number(style.rotation||0)+"deg)";
+ document.getElementById("typeStatus").textContent=item.name+" style preset applied. You can customize every setting.";
+}
 function selectTemplate(item){
  activeTemplate=item;
  clearUploadedVideo(false);
  document.getElementById("previewStage").dataset.scene=item.scene;
- document.getElementById("previewCaption").textContent="Scene preset · "+item.name;
+ document.getElementById("previewCaption").textContent="Style preset applied · "+item.name;
  document.getElementById("selectedTemplateName").textContent=item.name;
- document.getElementById("selectedTemplateDescription").textContent=item.description;
- document.getElementById("previewState").textContent="PREVIEW ONLY";
+ document.getElementById("selectedTemplateDescription").textContent=item.description+" Typography and animation preset included.";
+ document.getElementById("previewState").textContent="STYLE PRESET";
+ applyTemplateStylePreset(item);
  renderTemplates();
 }
 
