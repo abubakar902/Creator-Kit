@@ -80,3 +80,42 @@
 @media(max-width:900px){.animation-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:380px){.animation-inspector{padding:11px}.animation-grid{gap:8px}}
 @media(prefers-reduced-motion:reduce){.timeline-layer{will-change:auto}}
+
+
+/* Guided step-by-step creator workflow */
+.wizard-shell{max-width:1500px;margin:0 auto;min-width:0}
+.wizard-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin:4px 0 18px}
+.wizard-heading h1{font-size:clamp(24px,2.8vw,36px);letter-spacing:-1px;margin:5px 0}
+.wizard-heading p{margin:0;color:var(--muted);font-size:12px}
+.wizard-save-state{border:1px solid #8cf0bd44;border-radius:999px;padding:6px 10px;color:#8cf0bd;font-size:9px;white-space:nowrap}
+.wizard-progress{padding:13px;border:1px solid #ffffff14;border-radius:14px;background:#171027;margin-bottom:16px}
+.wizard-progress-items{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.wizard-step{display:flex;align-items:center;gap:9px;min-width:0;text-align:left;padding:9px;border:1px solid transparent;border-radius:10px;background:#ffffff05;color:#b8accd;cursor:pointer}
+.wizard-step:disabled{opacity:.65;cursor:default}
+.wizard-step.current{border-color:#9b6cff88;background:#9b6cff20;color:#fff}
+.wizard-step.complete{color:#8cf0bd}
+.wizard-step-number{width:27px;height:27px;flex:0 0 27px;display:grid;place-items:center;border-radius:50%;background:#ffffff12;font-size:10px;font-weight:800}
+.wizard-step.current .wizard-step-number{background:#9b6cff;color:#fff}
+.wizard-step b,.wizard-step small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wizard-step b{font-size:10px}.wizard-step small{font-size:8px;color:#a99cba;margin-top:2px}
+.wizard-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,390px);gap:16px;align-items:start}
+.wizard-editor{min-width:0;display:flex;flex-direction:column;gap:14px}
+.wizard-editor>.template-column,.wizard-editor>.typography-editor,.wizard-editor>.timeline-editor,.wizard-panel{margin:0;min-width:0}
+.wizard-preview{position:sticky;top:84px;min-width:0}
+.wizard-preview .preview-column{min-height:560px}
+.wizard-preview .preview-stage{width:min(100%,280px)}
+.wizard-footer{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px;border:1px solid #ffffff16;border-radius:13px;background:#171027}
+.wizard-footer #wizardStepLabel{font-size:10px;color:#b8accd}
+.wizard-footer button:disabled{opacity:.4;cursor:not-allowed}
+.audio-step,.export-step{padding:18px;border:1px solid #ffffff13;border-radius:16px;background:linear-gradient(145deg,#1b1330,#151024)}
+.audio-upload-card{display:grid;gap:15px;margin-top:18px;padding:18px;border:1px dashed #9b6cff66;border-radius:13px;background:#9b6cff0b}
+.audio-upload-card input[type=file]{display:block;width:100%;margin-top:8px;color:#cfc2df;font-size:11px}
+.audio-upload-card audio{width:100%;max-width:100%}
+.audio-upload-card p{margin:0;color:#b8accd;font-size:10px}
+.export-settings{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:18px 0}
+.export-settings select{width:100%;margin-top:7px;padding:10px;border:1px solid var(--line);border-radius:9px;background:#100b1d;color:var(--text)}
+.export-notice{padding:14px;border:1px solid #e9b86c55;border-radius:11px;background:#e9b86c0d;margin-bottom:14px}
+.export-notice b{font-size:11px;color:#f2d39e}.export-notice p{font-size:10px;line-height:1.6;color:#c9bca8;margin:6px 0 0}
+#projectSaveStatus{font-size:9px;color:#b8accd}
+@media(max-width:900px){.wizard-layout{grid-template-columns:minmax(0,1fr) minmax(250px,320px)}.wizard-step{padding:7px;gap:6px}.wizard-step small{display:none}}
+@media(max-width:700px){.wizard-heading{align-items:flex-start;flex-direction:column}.wizard-progress{padding:8px}.wizard-progress-items{grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}.wizard-step{justify-content:center;padding:7px 3px}.wizard-step>span:last-child{display:none}.wizard-step-number{width:25px;height:25px;flex-basis:25px}.wizard-layout{grid-template-columns:1fr}.wizard-preview{position:static;grid-row:1}.wizard-preview .preview-column{min-height:0}.wizard-preview .preview-stage{width:min(68%,250px)}.wizard-editor{grid-row:2}.export-settings{grid-template-columns:1fr}.wizard-footer{position:sticky;bottom:8px;z-index:4;box-shadow:0 8px 24px #0008}}
