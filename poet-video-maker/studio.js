@@ -83,7 +83,7 @@ function setSourceTab(tab){
 
 function clearUploadedVideo(resetStatus=true){
  const video=document.getElementById("backgroundPreview");
- video.pause();video.removeAttribute("src");video.load();video.hidden=true;
+ video.onloadedmetadata=null;video.onerror=null;video.pause();video.removeAttribute("src");video.load();video.hidden=true;
  if(uploadUrl){URL.revokeObjectURL(uploadUrl);uploadUrl=null;}
  uploadFile=null;
  document.getElementById("removeUploadButton").hidden=true;
@@ -102,6 +102,7 @@ function handleVideoUpload(file){
  if(file.size===0){status.textContent="The selected file is empty. Choose another video.";return;}
  clearUploadedVideo(false);
  const url=URL.createObjectURL(file);
+ uploadUrl=url;uploadFile=file;
  const video=document.getElementById("backgroundPreview");
  video.src=url;video.hidden=false;video.dataset.pendingUrl=url;
  status.textContent="Checking video duration and browser playback…";
@@ -111,9 +112,9 @@ function handleVideoUpload(file){
    status.textContent="This video is longer than 2 minutes. Choose a shorter video.";return;
   }
   if(!Number.isFinite(video.duration)||video.duration<=0){
+   URL.revokeObjectURL(url);video.pause();video.removeAttribute("src");video.load();video.hidden=true;uploadUrl=null;uploadFile=null;
    status.textContent="Could not read this video's duration. Try another supported video.";return;
   }
-  uploadUrl=url;uploadFile=file;
   document.getElementById("previewStage").dataset.scene="uploaded";
   document.getElementById("previewCaption").textContent="Your video · "+file.name;
   document.getElementById("selectedTemplateName").textContent="Custom background video";
