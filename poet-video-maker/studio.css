@@ -83,6 +83,7 @@
 
 
 /* Guided step-by-step creator workflow */
+.workspace.wizard-workspace{display:block;max-width:1600px}
 .wizard-shell{max-width:1500px;margin:0 auto;min-width:0}
 .wizard-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin:4px 0 18px}
 .wizard-heading h1{font-size:clamp(24px,2.8vw,36px);letter-spacing:-1px;margin:5px 0}
