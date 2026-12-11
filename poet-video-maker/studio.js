@@ -318,7 +318,7 @@ function deleteSelectedClip(){
  renderTimeline();
 }
 function duplicateSelectedClip(){
- if(!selectedClip||selectedClip.id===null)return;rememberTimeline();
+ if(!selectedClip||selectedClip.id===null||selectedClip.type==="audio")return;rememberTimeline();
  if(selectedClip.type==="text"){const l=timelineLayers.find(x=>x.id===selectedClip.id);if(!l)return;const start=Math.min(projectDuration-.1,l.end),end=Math.min(projectDuration,start+(l.end-l.start));if(end<=start)return;const copy={...l,id:nextTextLayerId++,name:l.name+" copy",start,end};timelineLayers.push(copy);selectTextLayer(copy.id);}
  else{const list=selectedClip.type==="video"?videoSegments:audioSegments,clip=list.find(x=>x.id===selectedClip.id);if(!clip)return;const start=Math.min(projectDuration-.1,clip.end),end=Math.min(projectDuration,start+(clip.end-clip.start));if(end<=start)return;const copy={...clip,id:nextMediaClipId++,name:clip.name+" copy",start,end,sourceStart:clip.sourceStart+(start-clip.start)};list.push(copy);selectMediaClip(selectedClip.type,copy.id);}
  renderTimeline();
@@ -355,7 +355,7 @@ function renderTimeline(){
  audioSegments.forEach(c=>addClip(c,"audio",audioTrack));if(!audioSegments.length){const empty=document.createElement("span");empty.className="track-empty";empty.textContent="No audio · music is optional";audioTrack.append(empty);}
  const position=(Number(document.getElementById("playhead").value)/projectDuration*100)+"%";document.getElementById("playheadLine").style.left=position;document.getElementById("playhead").max=String(projectDuration);document.getElementById("projectDuration").value=String(projectDuration);
  const chosen=selectedClip.type==="text"?timelineLayers.find(x=>x.id===selectedClip.id):(selectedClip.type==="video"?videoSegments:audioSegments).find(x=>x.id===selectedClip.id);
- document.getElementById("timelineDeleteClip").disabled=!chosen;document.getElementById("timelineDuplicateClip").disabled=!chosen;
+ document.getElementById("timelineDeleteClip").disabled=!chosen;document.getElementById("timelineDuplicateClip").disabled=!chosen||selectedClip.type==="audio";
  document.getElementById("timelineSplit").disabled=!chosen||Number(document.getElementById("playhead").value)<=chosen.start+.05||Number(document.getElementById("playhead").value)>=chosen.end-.05;
  document.getElementById("timelineStatus").textContent=chosen?"Selected "+selectedClip.type+" clip · "+formatTime(chosen.start)+"–"+formatTime(chosen.end):"Select a clip to begin editing.";
  updateHistoryButtons();renderTimelinePreview();
