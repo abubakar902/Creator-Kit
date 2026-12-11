@@ -63,7 +63,7 @@ function renderTemplates(){
   const title=document.createElement("b");title.textContent=item.name;art.append(number,title);
   const meta=document.createElement("span");meta.className="template-meta";
   const category=document.createElement("strong");category.textContent=item.category;
-  const mood=document.createElement("small");mood.textContent=item.mood;const preset=document.createElement("small");preset.className="template-preset-tag";preset.textContent="TYPE + MOTION PRESET";meta.append(category,mood,preset);if(item.footageUrl){const source=document.createElement("small");source.className="template-footage-tag";source.textContent="REAL VIDEO · LICENSED";meta.append(source);}
+  const mood=document.createElement("small");mood.textContent=item.mood;const preset=document.createElement("small");preset.className="template-preset-tag";preset.textContent="STYLE YOUR TEXT YOURSELF";meta.append(category,mood,preset);if(item.footageUrl){const source=document.createElement("small");source.className="template-footage-tag";source.textContent="REAL VIDEO · LICENSED";meta.append(source);}
   button.append(art,meta);
   button.addEventListener("click",()=>selectTemplate(item));
   grid.append(button);
@@ -139,7 +139,7 @@ function selectTemplate(item){
  document.getElementById("previewStage").dataset.scene=item.scene;
  document.getElementById("previewCaption").textContent=(item.footageUrl?"Real video · ":"Style preset applied · ")+item.name;
  document.getElementById("selectedTemplateName").textContent=item.name;
- document.getElementById("selectedTemplateDescription").textContent=item.description+" Typography and animation preset included."+(item.footageUrl?" Source: "+item.footageSource+" · Creator: "+(item.footageCreator||"See source page")+" · License: "+item.footageLicense+".":"");
+ document.getElementById("selectedTemplateDescription").textContent=item.description+" Add and style your poetry in Typography Studio."+(item.footageUrl?" Source: "+item.footageSource+" · Creator: "+(item.footageCreator||"See source page")+" · License: "+item.footageLicense+".":"");
  document.getElementById("previewState").textContent=item.footageUrl?"REAL FOOTAGE":"STYLE PRESET";
  applyTemplateStylePreset(item);if(item.footageUrl)loadTemplateFootage(item);else document.getElementById("uploadStatus").textContent="No custom video selected.";
  renderTemplates();
