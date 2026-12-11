@@ -280,3 +280,16 @@ test("preview exposes a direct user-gesture playback control for every selected 
  assert.match(js,/await backgroundVideo\.play\(\)/);
  assert.match(js,/setPlaybackButton\("playing"\)/);
 });
+
+
+test("all 14 curated video templates use direct upload.wikimedia.org media URLs, not Commons redirect pages",()=>{
+ const urls=[...js.matchAll(/footageUrl:"([^"]+)"/g)].map(match=>match[1]);
+ assert.equal(urls.length,18);
+ assert.ok(urls.every(url=>url.startsWith("https://upload.wikimedia.org/wikipedia/commons/")));
+ assert.ok(urls.every(url=>!url.includes("Special:Redirect")));
+ for(const id of ["after-rain","midnight-window","golden-hour","rose-evening","new-beginnings","summit-light","quiet-places","ocean-breath","stardust","lavender-dream"]){
+  const entry=js.match(new RegExp('\\{id:"'+id+'"[\\s\\S]*?footageUrl:"([^"]+)"'));
+  assert.ok(entry, id+" must keep its curated footage");
+  assert.ok(entry[1].startsWith("https://upload.wikimedia.org/wikipedia/commons/"), id+" must use a direct media URL");
+ }
+});
