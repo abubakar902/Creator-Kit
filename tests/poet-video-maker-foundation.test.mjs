@@ -258,3 +258,17 @@ test("workflow heading and editor markup contain no visible escaped newline arti
  assert.doesNotMatch(js,/POET VIDEO WORKFLOW/);
  assert.doesNotMatch(html,/\\\\n\s*<section class="timeline-editor"/);
 });
+
+
+test("cinematic template playback handles delayed readiness, stale selections and failed sources",()=>{
+ assert.match(js,/const requestId=String\(\(Number\(video\.dataset\.loadRequest\)\|\|0\)\+1\)/);
+ assert.match(js,/const isCurrent=\(\)=>video\.dataset\.loadRequest===requestId&&activeTemplate\?\.id===item\.id/);
+ assert.match(js,/video\.oncanplay=\(\)=>startPlayback\(\)/);
+ assert.match(js,/video\.onplaying=/);
+ assert.match(js,/video\.onwaiting=/);
+ assert.match(js,/video\.onstalled=/);
+ assert.match(js,/video\.preload="auto"/);
+ assert.match(js,/video\.autoplay=true/);
+ assert.match(js,/retryWithoutCors\(\)/);
+ assert.match(js,/video\.controls=true/);
+});
