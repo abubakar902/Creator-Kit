@@ -97,38 +97,61 @@ function applyTemplateStylePreset(item){
 function loadTemplateFootage(item){
  const video=document.getElementById("backgroundPreview"),status=document.getElementById("uploadStatus"),state=document.getElementById("previewState");
  if(!item.footageUrl)return;
- let loadTimer=0,retriedWithoutCors=false;
+ const requestId=String((Number(video.dataset.loadRequest)||0)+1);
+ video.dataset.loadRequest=requestId;
+ const isCurrent=()=>video.dataset.loadRequest===requestId&&activeTemplate?.id===item.id;
+ let loadTimer=0,retriedWithoutCors=false,playAttempted=false;
  const clearLoadTimer=()=>{if(loadTimer)window.clearTimeout(loadTimer);loadTimer=0;};
- video.pause();video.removeAttribute("src");video.load();
- video.crossOrigin="anonymous";video.muted=true;video.loop=true;video.playsInline=true;video.hidden=false;
- video.dataset.canvasSafe="pending";
- video.onloadeddata=()=>{
-  clearLoadTimer();
-  try{const probe=document.createElement("canvas");probe.width=2;probe.height=2;const probeContext=probe.getContext("2d");probeContext.drawImage(video,0,0,2,2);probeContext.getImageData(0,0,1,1);video.dataset.canvasSafe="true";}
-  catch(error){video.dataset.canvasSafe="false";}
+ const showFailure=message=>{if(!isCurrent())return;clearLoadTimer();video.pause();video.hidden=true;state.textContent="SCENE PREVIEW";status.textContent=message;};
+ const startPlayback=()=>{
+  if(!isCurrent()||playAttempted||video.readyState<2)return;
+  playAttempted=true;clearLoadTimer();
   video.play().then(()=>{
+   if(!isCurrent())return;
+   video.controls=false;
    status.textContent=video.dataset.canvasSafe==="true"
     ?"Licensed footage playing · "+item.footageDetails+" · preview and local export access verified."
     :"Preview is playing. This source blocks canvas export in this browser; you can still edit the poetry, but choose another video or upload your own to export.";
   }).catch(()=>{
-   status.textContent="Video is loaded. Press the play button on the preview to start it.";
+   if(!isCurrent())return;
+   video.controls=true;
+   status.textContent="Video is ready but automatic playback was blocked. Use the play control on the preview.";
   });
  };
- video.onerror=()=>{
-  clearLoadTimer();
-  if(!retriedWithoutCors){
-   retriedWithoutCors=true;video.dataset.canvasSafe="false";video.removeAttribute("crossorigin");
-   status.textContent="Retrying this video in preview-only mode…";
-   video.src=item.footageUrl;video.load();loadTimer=window.setTimeout(()=>{if(video.readyState<2){video.hidden=true;state.textContent="SCENE PREVIEW";status.textContent="This video could not start in this browser. Try another cinematic template or upload your own MP4/WebM video."; }},18000);
-   return;
-  }
-  video.hidden=true;state.textContent="SCENE PREVIEW";
-  status.textContent="This video format or source is not supported here. Try another template or upload your own MP4/WebM video.";
+ const armLoadTimer=()=>{clearLoadTimer();loadTimer=window.setTimeout(()=>{
+  if(!isCurrent())return;
+  if(video.readyState>=2)startPlayback();
+  else if(!retriedWithoutCors)retryWithoutCors();
+  else showFailure("This video is not responding in this browser. Try another template or upload your own MP4/WebM video.");
+ },15000);};
+ const retryWithoutCors=()=>{
+  if(!isCurrent()||retriedWithoutCors)return;
+  retriedWithoutCors=true;clearLoadTimer();playAttempted=false;
+  video.pause();video.removeAttribute("src");video.removeAttribute("crossorigin");
+  video.dataset.canvasSafe="false";video.load();
+  status.textContent="Retrying this video in preview-only mode…";
+  video.src=item.footageUrl;video.load();armLoadTimer();
  };
- video.src=item.footageUrl;video.load();status.textContent="Loading licensed footage…";
- loadTimer=window.setTimeout(()=>{
-  if(video.readyState<2){video.hidden=true;state.textContent="SCENE PREVIEW";status.textContent="This video is taking too long to load. Try another template or upload your own video.";}
- },18000);
+ video.pause();video.removeAttribute("src");video.load();
+ video.crossOrigin="anonymous";video.preload="auto";video.muted=true;video.loop=true;video.playsInline=true;video.autoplay=true;video.controls=false;video.hidden=false;
+ video.dataset.canvasSafe="pending";
+ video.onloadedmetadata=()=>{if(!isCurrent())return;status.textContent="Video found · preparing moving preview…";};
+ video.onloadeddata=()=>{
+  if(!isCurrent())return;
+  try{const probe=document.createElement("canvas");probe.width=2;probe.height=2;const probeContext=probe.getContext("2d");probeContext.drawImage(video,0,0,2,2);probeContext.getImageData(0,0,1,1);video.dataset.canvasSafe="true";}
+  catch(error){video.dataset.canvasSafe="false";}
+  startPlayback();
+ };
+ video.oncanplay=()=>startPlayback();
+ video.onplaying=()=>{if(isCurrent()){clearLoadTimer();video.controls=false;}};
+ video.onwaiting=()=>{if(isCurrent())status.textContent="Video buffering…";};
+ video.onstalled=()=>{if(isCurrent())status.textContent="Video connection paused. Waiting for footage…";};
+ video.onerror=()=>{
+  if(!isCurrent())return;
+  if(!retriedWithoutCors)retryWithoutCors();
+  else showFailure("This video format or source is not supported here. Try another template or upload your own MP4/WebM video.");
+ };
+ video.src=item.footageUrl;video.load();status.textContent="Loading licensed footage…";armLoadTimer();
 }
 function selectTemplate(item){
  activeTemplate=item;clearUploadedVideo(false);
