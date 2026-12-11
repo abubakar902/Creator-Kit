@@ -274,3 +274,8 @@
 .video-speed-control{display:flex;flex-direction:column;gap:7px;max-width:280px;margin-top:12px;color:#d6f7ed;font-size:10px}
 .video-speed-control select{width:100%;padding:10px;border:1px solid #3e9e8c88;border-radius:8px;background:#132e29;color:#effff9}
 @media(max-width:760px){.video-speed-control{max-width:none}}
+
+/* Make the complete playhead grab area easy to drag without obscuring clips */
+.timeline-playhead-overlay{width:12px;margin-left:-6px;background:transparent;pointer-events:auto;cursor:ew-resize}
+.timeline-playhead-overlay:after{content:"";position:absolute;top:0;bottom:0;left:5px;width:2px;background:#ff8fcb;box-shadow:0 0 8px #ff8fcb;pointer-events:none}
+.timeline-playhead-overlay:before{left:1px;top:-5px}
