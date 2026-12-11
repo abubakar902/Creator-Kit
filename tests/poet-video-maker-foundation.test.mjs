@@ -314,3 +314,35 @@ test("Timeline video clip gaps are respected by local video export",()=>{
  assert.match(js,/syncAudioToTimeline\(elapsed,audioPreview\)/);
  assert.match(js,/audioSegments.length/);
 });
+
+
+test("playhead line is draggable and updates split availability while scrubbing",()=>{
+ assert.match(js,/function timelineLabelWidth/);
+ assert.match(js,/function positionPlayheadLine/);
+ assert.match(js,/line\.addEventListener\("pointerdown"/);
+ assert.match(js,/window\.addEventListener\("pointermove"/);
+ assert.match(js,/timelineScrubbing=true/);
+ assert.match(js,/updateSplitAvailability\(\)/);
+});
+test("video, text and audio clips split at the current playhead without extending project length",()=>{
+ assert.match(js,/function splitSelectedClip\(\)/);
+ assert.match(js,/selectedClip\.type==="text"/);
+ assert.match(js,/selectedClip\.type==="video"\?videoSegments:audioSegments/);
+ assert.match(js,/sourceStart:clip\.sourceStart\+\(time-clip\.start\)\*speed/);
+ assert.match(js,/updateProjectDuration\(\)/);
+});
+test("project length follows the final video clip and recalculates after edits",()=>{
+ assert.match(js,/function updateProjectDuration\(\)/);
+ assert.match(js,/const videoEnds=videoSegments\.map/);
+ assert.match(js,/hasVideo\?Math\.max\(\.\.\.videoEnds\)/);
+ assert.match(js,/updateProjectDuration\(\);renderTimeline\(\)/);
+ assert.match(js,/durationInput\.readOnly=true/);
+});
+test("selected video clips expose slow-motion speeds and export uses the same source-time mapping",()=>{
+ for(const speed of ["0.25","0.5","0.75","1.25","1.5","2"])assert.ok(html.includes('value="'+speed+'"'),speed);
+ assert.match(html,/id="videoClipSpeed"/);
+ assert.match(js,/clip\.speed=newSpeed/);
+ assert.match(js,/video\.playbackRate=speed/);
+ assert.match(js,/segment\.sourceStart\+Math\.max\(0,time-segment\.start\)\*speed/);
+ assert.match(js,/syncVideoToTimeline\(elapsed,true\)/);
+});
