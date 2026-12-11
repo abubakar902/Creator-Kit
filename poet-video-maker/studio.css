@@ -168,7 +168,7 @@
 .type-inputs{display:grid;gap:17px}
 .type-writing-block{padding:17px 0 13px;border-bottom:1px solid #ffffff13}
 .type-writing-label{display:block;margin-bottom:10px;color:#d8bfff}
-.type-writing-block textarea{display:block;width:100%;min-height:116px;resize:vertical;border:1px solid #55436b;border-radius:10px;background:#100b20;color:#fff;padding:14px 15px;font:500 14px/1.7 inherit;outline:none}
+.type-writing-block textarea{display:block;width:100%;min-height:116px;resize:vertical;border:1px solid #55436b;border-radius:10px;background:#100b20;color:#fff;padding:14px 15px;font:500 14px/1.7 sans-serif;outline:none}
 .type-writing-block textarea:focus,.type-inputs select:focus,.type-inputs input:focus-visible{border-color:#b58cff;box-shadow:0 0 0 3px #9b6cff20}
 .type-writing-block textarea:disabled{opacity:.5;cursor:not-allowed}
 .type-writing-footer{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:8px;color:#9487a6;font-size:9px}
