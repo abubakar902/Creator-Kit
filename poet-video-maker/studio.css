@@ -262,3 +262,6 @@
 .timeline-studio .layer-inspector-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .timeline-studio .layer-inspector-head small{display:block;color:#9f91b1;font-size:10px;margin-top:4px}
 @media(max-width:760px){.timeline-studio{padding:14px}.timeline-studio .timeline-top{flex-direction:column}.timeline-toolbar{align-items:flex-start}.timeline-tool-group{width:100%}.timeline-tool-group button{flex:1}.timeline-transport{align-items:flex-start}.timeline-scrub{order:3;flex-basis:100%}#timelineStatus{margin-left:0;flex-basis:100%}.timeline-ruler{margin-left:116px}.timeline-track-row{grid-template-columns:116px minmax(0,1fr)}.timeline-track-label{padding-left:2px}.timeline-track-label b{font-size:9px}.timeline-track-label small{font-size:8px}.timeline-studio .timing-controls{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Each clip occupies its own row, not a squeezed horizontal chip. */
+.timeline-studio .background-lane,.timeline-studio .text-lane,.timeline-studio .audio-lane{display:block;}
