@@ -102,20 +102,23 @@ function loadTemplateFootage(item){
  const isCurrent=()=>video.dataset.loadRequest===requestId&&activeTemplate?.id===item.id;
  let loadTimer=0,retriedWithoutCors=false,playAttempted=false;
  const clearLoadTimer=()=>{if(loadTimer)window.clearTimeout(loadTimer);loadTimer=0;};
- const showFailure=message=>{if(!isCurrent())return;clearLoadTimer();video.pause();video.hidden=true;state.textContent="SCENE PREVIEW";status.textContent=message;};
+ const playbackButton=document.getElementById("previewPlaybackToggle");
+ const setPlaybackButton=mode=>{if(!playbackButton)return;playbackButton.disabled=mode==="loading"||mode==="failed";playbackButton.textContent=mode==="playing"?"Pause background":mode==="loading"?"Loading video…":mode==="failed"?"Video unavailable":"Play background";playbackButton.dataset.state=mode;};
+ setPlaybackButton("loading");
+ const showFailure=message=>{if(!isCurrent())return;clearLoadTimer();video.pause();video.hidden=true;setPlaybackButton("failed");state.textContent="SCENE PREVIEW";status.textContent=message;};
  const startPlayback=()=>{
   if(!isCurrent()||playAttempted||video.readyState<2)return;
   playAttempted=true;clearLoadTimer();
   video.play().then(()=>{
    if(!isCurrent())return;
-   video.controls=false;
+   video.controls=false;setPlaybackButton("playing");
    status.textContent=video.dataset.canvasSafe==="true"
     ?"Licensed footage playing · "+item.footageDetails+" · preview and local export access verified."
     :"Preview is playing. This source blocks canvas export in this browser; you can still edit the poetry, but choose another video or upload your own to export.";
   }).catch(()=>{
    if(!isCurrent())return;
-   video.controls=true;
-   status.textContent="Video is ready but automatic playback was blocked. Use the play control on the preview.";
+   video.controls=false;setPlaybackButton("ready");
+   status.textContent="Video is ready. Press Play background if it has not started moving.";
   });
  };
  const armLoadTimer=()=>{clearLoadTimer();loadTimer=window.setTimeout(()=>{
@@ -143,7 +146,8 @@ function loadTemplateFootage(item){
   startPlayback();
  };
  video.oncanplay=()=>startPlayback();
- video.onplaying=()=>{if(isCurrent()){clearLoadTimer();video.controls=false;}};
+ video.onplaying=()=>{if(isCurrent()){clearLoadTimer();video.controls=false;setPlaybackButton("playing");}};
+ video.onpause=()=>{if(isCurrent()&&video.readyState>=2)setPlaybackButton("ready");};
  video.onwaiting=()=>{if(isCurrent())status.textContent="Video buffering…";};
  video.onstalled=()=>{if(isCurrent())status.textContent="Video connection paused. Waiting for footage…";};
  video.onerror=()=>{
@@ -639,6 +643,8 @@ function setupWizard(){
  back.addEventListener("click",()=>setStep(current-1));
  next.addEventListener("click",()=>setStep(current+1));
  progressItems.addEventListener("click",event=>{const button=event.target.closest("button[data-step]");if(button&&!button.disabled)setStep(Number(button.dataset.step));});
+ const playbackToggle=document.getElementById("previewPlaybackToggle"),backgroundVideo=document.getElementById("backgroundPreview");
+ playbackToggle?.addEventListener("click",async()=>{if(backgroundVideo.paused){try{await backgroundVideo.play();playbackToggle.textContent="Pause background";playbackToggle.dataset.state="playing";}catch(error){playbackToggle.textContent="Play background";playbackToggle.dataset.state="ready";document.getElementById("uploadStatus").textContent="Browser could not start playback. Try selecting the template again or use your own video.";}}else{backgroundVideo.pause();playbackToggle.textContent="Play background";playbackToggle.dataset.state="ready";}});
  const audioInput=audio.querySelector("#poetAudioInput"),audioPreview=audio.querySelector("#poetAudioPreview");
  audioPreview.volume=.8;
  audioInput.addEventListener("change",()=>{
