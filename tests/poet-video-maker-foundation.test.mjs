@@ -297,3 +297,20 @@ test("all 14 curated video templates use direct upload.wikimedia.org media URLs,
 test("Typography Studio owns text creation and allows unlimited text layers",()=>{assert.match(html,/id="addTextLayer"/);assert.match(html,/id="typographyLayerList"/);assert.match(js,/function createTextLayer/);assert.match(js,/let timelineLayers=\[\]/);assert.match(js,/e\("addTextLayer"\)\.addEventListener/);assert.match(js,/function updateTypographyLayerList/);});
 test("new text layers start with all optional effects disabled",()=>{for(const p of ["outlineEnabled:false","shadowEnabled:false","glowEnabled:false","panel:false"])assert.ok(js.includes(p),p);assert.match(js,/no text or effects are added automatically/);});
 test("Urdu and English font groups and adjustable panel controls are present",()=>{for(const id of ["playfair","cormorant","libre-baskerville","inter","montserrat","poppins","oswald","nastaliq","jameel","nafees","urdu-typesetting","naskh","amiri"])assert.ok(html.includes('value="'+id+'"'),id);for(const id of ["panelWidth","panelHeight","panelPaddingX","panelPaddingY","textPositionX","textPositionY"])assert.ok(html.includes('id="'+id+'"'),id);assert.match(js,/panelWidth/);assert.match(js,/panelHeight/);assert.match(js,/panelPaddingX/);assert.match(js,/panelPaddingY/);});
+
+test("Timeline Studio exposes separate video, text and audio tracks with clip editing actions",()=>{
+ for(const id of ["videoTrack","textLane","audioTrack","timelineSplit","timelineDeleteClip","timelineDuplicateClip","timelineUndo","timelineRedo","timelineZoom","selectedClipType"])assert.ok(html.includes('id="'+id+'"'),id);
+ for(const feature of ["function splitSelectedClip","function deleteSelectedClip","function duplicateSelectedClip","function undoTimeline","function redoTimeline","videoSegments","audioSegments","sourceStart"])assert.ok(js.includes(feature),feature);
+ assert.match(css,/\.timeline-track-row/);assert.match(css,/\.video-clip/);assert.match(css,/\.audio-clip/);
+});
+test("Timeline scrubbing follows selected video clips and animation is explicitly text-only",()=>{
+ assert.match(js,/function syncVideoToTimeline/);assert.match(js,/function activeVideoSegment/);
+ assert.match(html,/These settings animate the selected text only/);assert.match(html,/not the background video/);
+ assert.match(js,/syncVideoToTimeline\(time,false\)/);assert.match(js,/function timelineSnapshot/);
+});
+test("Timeline video clip gaps are respected by local video export",()=>{
+ assert.match(js,/activeVideoSegment\(time\)/);
+ assert.match(js,/syncVideoToTimeline\(elapsed,true\)/);
+ assert.match(js,/syncAudioToTimeline\(elapsed,audioPreview\)/);
+ assert.match(js,/audioSegments.length/);
+});
