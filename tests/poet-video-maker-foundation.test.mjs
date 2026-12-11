@@ -233,7 +233,7 @@ test("cinematic footage preview keeps one dedicated timeline text node and expan
  assert.match(js,/previewCopy.*remove/);
  assert.match(js,/node=document\.createElement/);
  assert.match(js,/node\.className="preview-copy timeline-layer"/);
- assert.match(js,/node\.querySelector\("strong"\)\.textContent=layer\.text/);
+ assert.match(js,/title\.textContent=layer\.text/);
  for(const id of ["playfair","cormorant","libre-baskerville","inter","montserrat","poppins","oswald","nastaliq","jameel","nafees","urdu-typesetting","naskh","amiri"])assert.ok(html.includes('value="'+id+'"'),id);
  assert.match(js,/const FONT_STACKS=/);
  assert.match(js,/function fontStackFor|const fontStackFor=/);
