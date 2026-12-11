@@ -69,9 +69,9 @@ test("typography uses device-local font stacks without external font services",(
 });
 
 test("Phase 4 timeline supports independent timed text layers",()=>{
- for(const id of ["timelineEditor","projectDuration","addTextLayer","playhead","timelinePlay","timelineStop","textLane","layerStart","layerEnd","layerDurationValue","deleteTextLayer"])assert.ok(html.includes('id="'+id+'"'),id);
+ for(const id of ["timelineEditor","projectDuration","playhead","timelinePlay","timelineStop","textLane","layerStart","layerEnd","layerDurationValue","deleteTextLayer"])assert.ok(html.includes('id="'+id+'"'),id);
  for(const feature of ["function setupTimeline","function renderTimeline","function renderTimelinePreview","function applyTypographyToLayer","timelineLayers","pointermove","requestAnimationFrame","clip-edge"])assert.ok(js.includes(feature),feature);
- assert.match(js,/timelineLayers\.length>=12/);
+ assert.match(js,/function createTextLayer/);
  assert.match(js,/layer\.start=Math\.max/);
  assert.match(js,/layer\.end=Math\.max/);
  assert.match(css,/\.timeline-editor/);
@@ -158,12 +158,12 @@ test("per-layer typography styling is loaded, previewed and included in local re
 });
 
 
-test("every curated template applies its own typography and motion preset",()=>{
+test("template selection does not auto-create text or apply effects",()=>{
  assert.equal((js.match(/preset:\{fontKey:/g)||[]).length,18);
  assert.match(js,/function applyTemplateStylePreset\(item\)/);
- assert.match(js,/Object\.assign\(layer,style,\{x,y\}\)/);
+ assert.match(js,/no text or effects are added automatically/);
  assert.match(js,/applyTemplateStylePreset\(item\)/);
- assert.match(js,/TYPE \+ MOTION PRESET/);
+ assert.match(js,/STYLE YOUR TEXT YOURSELF/);
  for(const key of ["fontKey","fontSize","outlineColor","outlineWidth","glowColor","glowIntensity","entrance","exit","loop","entranceDuration","exitDuration","x","y"])assert.match(js,new RegExp(key));
  assert.match(css,/\.template-preset-tag/);
 });
@@ -293,3 +293,7 @@ test("all 14 curated video templates use direct upload.wikimedia.org media URLs,
   assert.ok(entry[1].startsWith("https://upload.wikimedia.org/wikipedia/commons/"), id+" must use a direct media URL");
  }
 });
+
+test("Typography Studio owns text creation and allows unlimited text layers",()=>{assert.match(html,/id="addTextLayer"/);assert.match(html,/id="typographyLayerList"/);assert.match(js,/function createTextLayer/);assert.match(js,/let timelineLayers=\[\]/);assert.match(js,/el\("addTextLayer"\)\.addEventListener/);assert.match(js,/function updateTypographyLayerList/);});
+test("new text layers start with all optional effects disabled",()=>{for(const p of ["outlineEnabled:false","shadowEnabled:false","glowEnabled:false","panel:false"])assert.ok(js.includes(p),p);assert.match(js,/no text or effects are added automatically/);});
+test("Urdu and English font groups and adjustable panel controls are present",()=>{for(const id of ["playfair","cormorant","libre-baskerville","inter","montserrat","poppins","oswald","nastaliq","jameel","nafees","urdu-typesetting","naskh","amiri"])assert.ok(html.includes('value="'+id+'"'),id);for(const id of ["panelWidth","panelHeight","panelPaddingX","panelPaddingY","textPositionX","textPositionY"])assert.ok(html.includes('id="'+id+'"'),id);assert.match(js,/panelWidth/);assert.match(js,/panelHeight/);assert.match(js,/panelPaddingX/);assert.match(js,/panelPaddingY/);});
