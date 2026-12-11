@@ -272,3 +272,11 @@ test("cinematic template playback handles delayed readiness, stale selections an
  assert.match(js,/retryWithoutCors\(\)/);
  assert.match(js,/video\.controls=true/);
 });
+
+
+test("preview exposes a direct user-gesture playback control for every selected background",()=>{
+ assert.match(html,/id="previewPlaybackToggle"/);
+ assert.match(js,/playbackToggle\?\.addEventListener\("click"/);
+ assert.match(js,/await backgroundVideo\.play\(\)/);
+ assert.match(js,/setPlaybackButton\("playing"\)/);
+});
