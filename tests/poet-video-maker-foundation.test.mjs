@@ -346,3 +346,25 @@ test("selected video clips expose slow-motion speeds and export uses the same so
  assert.match(js,/segment\.sourceStart\+Math\.max\(0,time-segment\.start\)\*speed/);
  assert.match(js,/syncVideoToTimeline\(elapsed,true\)/);
 });
+
+
+test("timeline clips share one row per track and selection is triggered on pointer down",()=>{
+ assert.match(js,/const addClip=\(clip,type,track\)=>/);
+ assert.match(js,/node\.addEventListener\("pointerdown",ev=>\{if\(type==="text"\)selectTextLayer\(clip\.id\);else selectMediaClip\(type,clip\.id\)/);
+ assert.match(js,/track\.append\(node\)/);
+ assert.doesNotMatch(js,/row\.className="layer-row"/);
+});
+test("video animation has its own intensity slider and is rendered in preview and export",()=>{
+ assert.match(html,/id="videoMotionInspector"/);
+ assert.match(html,/id="videoMotionAmount" type="range"/);
+ assert.match(js,/function videoMotionAt\(/);
+ assert.match(js,/video\.style\.transform=/);
+ assert.match(js,/motion\.scale/);
+ assert.match(js,/clip\.motionAmount=Number\(e\("videoMotionAmount"\)\.value\)/);
+});
+test("video, text and audio split clips remain in their respective shared lanes",()=>{
+ assert.match(js,/timelineLayers\.forEach\(l=>addClip\(l,"text",lane\)\)/);
+ assert.match(js,/videoSegments\.forEach\(c=>addClip\(c,"video",videoTrack\)\)/);
+ assert.match(js,/audioSegments\.forEach\(c=>addClip\(c,"audio",audioTrack\)\)/);
+ assert.match(js,/function splitSelectedClip\(\)/);
+});
