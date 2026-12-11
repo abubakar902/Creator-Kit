@@ -350,7 +350,7 @@ function deleteSelectedClip(){
 function duplicateSelectedClip(){
  if(!selectedClip||selectedClip.id===null||selectedClip.type==="audio")return;rememberTimeline();
  if(selectedClip.type==="text"){const l=timelineLayers.find(x=>x.id===selectedClip.id);if(!l)return;const start=Math.min(projectDuration-.1,l.end),end=Math.min(projectDuration,start+(l.end-l.start));if(end<=start)return;const copy={...l,id:nextTextLayerId++,name:l.name+" copy",start,end};timelineLayers.push(copy);selectTextLayer(copy.id);}
- else{const list=selectedClip.type==="video"?videoSegments:audioSegments,clip=list.find(x=>x.id===selectedClip.id);if(!clip)return;const start=Math.min(projectDuration-.1,clip.end),end=Math.min(projectDuration,start+(clip.end-clip.start));if(end<=start)return;const copy={...clip,id:nextMediaClipId++,name:clip.name+" copy",start,end,sourceStart:clip.sourceStart+(start-clip.start)};list.push(copy);selectMediaClip(selectedClip.type,copy.id);}
+ else{const list=selectedClip.type==="video"?videoSegments:audioSegments,clip=list.find(x=>x.id===selectedClip.id);if(!clip)return;const start=Math.min(projectDuration-.1,clip.end),end=Math.min(projectDuration,start+(clip.end-clip.start));if(end<=start)return;const copy={...clip,id:nextMediaClipId++,name:clip.name+" copy",start,end,sourceStart:clip.sourceStart+(start-clip.start)*(Number(clip.speed)||1)};list.push(copy);selectMediaClip(selectedClip.type,copy.id);}
  renderTimeline();
 }
 function renderTimeline(){
