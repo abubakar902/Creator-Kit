@@ -3,23 +3,8 @@ import {authReady,getAccountProfile,authConfigured} from "../auth/auth-client.js
 const screen=document.getElementById("stateScreen");
 const workspace=document.getElementById("workspace");
 const shell=document.getElementById("appShell");
-const FONT_STACKS={
- serif:'Georgia,"Times New Roman",serif',
- book:'"Garamond","EB Garamond","Times New Roman",serif',
- baskerville:'"Baskerville","Baskerville Old Face","Times New Roman",serif',
- palatino:'"Palatino Linotype","Book Antiqua",Palatino,serif',
- elegant:'"Palatino Linotype","Book Antiqua",serif',
- sans:'Arial,Helvetica,sans-serif',
- humanist:'"Trebuchet MS","Gill Sans",Arial,sans-serif',
- rounded:'"Arial Rounded MT Bold","Trebuchet MS",Arial,sans-serif',
- condensed:'"Arial Narrow","Roboto Condensed","Helvetica Neue",Arial,sans-serif',
- slab:'Rockwell,"Roboto Slab","Courier New",serif',
- typewriter:'"Courier New",Courier,monospace',
- mono:'Consolas,"Liberation Mono",monospace',
- urdu:'"Noto Nastaliq Urdu","Jameel Noori Nastaleeq","Noto Naskh Arabic",serif',
- arabic:'"Noto Naskh Arabic","Amiri","Traditional Arabic",serif'
-};
-const fontStackFor=key=>FONT_STACKS[key]||FONT_STACKS.serif;
+const FONT_STACKS={playfair:'"Playfair Display","Bodoni MT","Didot",Georgia,serif',cormorant:'"Cormorant Garamond","Garamond","Times New Roman",serif',"libre-baskerville":'"Libre Baskerville","Baskerville",Georgia,serif',baskerville:'"Baskerville","Baskerville Old Face","Times New Roman",serif',garamond:'"EB Garamond","Garamond","Times New Roman",serif',cinzel:'Cinzel,"Trajan Pro",Georgia,serif',georgia:'Georgia,"Times New Roman",serif',palatino:'"Palatino Linotype","Book Antiqua",Palatino,serif',inter:'Inter,"Segoe UI",Arial,sans-serif',montserrat:'Montserrat,"Segoe UI",Arial,sans-serif',poppins:'Poppins,"Segoe UI",Arial,sans-serif',oswald:'Oswald,"Arial Narrow",Arial,sans-serif',bebas:'"Bebas Neue","Arial Narrow",Impact,sans-serif',aptos:'Aptos,"Segoe UI",Arial,sans-serif',arial:'Arial,Helvetica,sans-serif',nastaliq:'"Noto Nastaliq Urdu","Jameel Noori Nastaleeq","Nafees Nastaleeq","Urdu Typesetting",serif',jameel:'"Jameel Noori Nastaleeq","Noto Nastaliq Urdu","Nafees Nastaleeq",serif',nafees:'"Nafees Nastaleeq","Noto Nastaliq Urdu","Jameel Noori Nastaleeq",serif',"urdu-typesetting":'"Urdu Typesetting","Noto Naskh Arabic","Traditional Arabic",serif',naskh:'"Noto Naskh Arabic","Amiri","Arabic Typesetting","Traditional Arabic",serif',amiri:'Amiri,"Noto Naskh Arabic","Traditional Arabic",serif',"arabic-typesetting":'"Arabic Typesetting","Noto Naskh Arabic","Traditional Arabic",serif',"noto-sans-arabic":'"Noto Sans Arabic","Segoe UI",Arial,sans-serif'};
+const fontStackFor=key=>FONT_STACKS[key]||FONT_STACKS.georgia;
 
 const templates=[
  {id:"vintage-gallop",name:"Vintage Gallop",category:"Cinematic",mood:"Historic · Dramatic",description:"A real moving gallop sequence from the public-domain Muybridge archive.",scene:"midnight",tags:"horse gallop cinematic vintage motion",footageUrl:"https://upload.wikimedia.org/wikipedia/commons/1/18/Muybridge_race_horse.webm",footageSource:"Wikimedia Commons · Muybridge race horse.webm",footageCreator:"Eadweard Muybridge (original photographs); animation by Waugsberg; WebM version by The Nature Box",footageLicense:"Public Domain Mark 1.0",footageDetails:"23 seconds · 1920 × 1080 · 11.55 MB · VP8 WebM",preset:{fontKey:"urdu",fontSize:31,color:"#fff8ef",align:"center",lineSpacing:1.55,letterSpacing:0,opacity:100,fontWeight:700,outlineEnabled:true,outlineColor:"#080812",outlineWidth:2.5,shadowEnabled:true,shadowColor:"#000000",shadowBlur:22,shadowOffsetY:5,glowEnabled:true,glowColor:"#c8a9ff",glowIntensity:12,panel:false,panelColor:"#080812",panelOpacity:44,panelRadius:18,rotation:0,x:50,y:63,entrance:"fade",exit:"fade",loop:"gentle-zoom",direction:"up",entranceDuration:1.1,exitDuration:.9,delay:0,speed:1}},
@@ -85,15 +70,7 @@ function renderTemplates(){
  }
 }
 
-function applyTemplateStylePreset(item){
- const layer=timelineLayers.find(entry=>entry.id===selectedLayerId);
- if(!layer||!item.preset)return;
- const {x,y,...style}=item.preset;
- Object.assign(layer,style,{x,y});
- loadSelectedLayer();
- document.getElementById("positionReadout").textContent="Horizontal "+Math.round(x)+"% · Vertical "+Math.round(y)+"%";
- document.getElementById("typeStatus").textContent=item.name+" style preset applied. You can customize every setting.";
-}
+function applyTemplateStylePreset(item){document.getElementById("typeStatus").textContent=item.name+" selected. Add text in Typography when you are ready; no text or effects are added automatically."; }
 function loadTemplateFootage(item){
  const video=document.getElementById("backgroundPreview"),status=document.getElementById("uploadStatus"),state=document.getElementById("previewState");
  if(!item.footageUrl)return;
@@ -164,7 +141,7 @@ function selectTemplate(item){
  document.getElementById("selectedTemplateName").textContent=item.name;
  document.getElementById("selectedTemplateDescription").textContent=item.description+" Typography and animation preset included."+(item.footageUrl?" Source: "+item.footageSource+" · Creator: "+(item.footageCreator||"See source page")+" · License: "+item.footageLicense+".":"");
  document.getElementById("previewState").textContent=item.footageUrl?"REAL FOOTAGE":"STYLE PRESET";
- applyTemplateStylePreset(item);const activeLayer=selectedTimelineLayer();if(activeLayer&&typeof setPlayhead==="function"){const entrance=Math.max(.2,Number(activeLayer.entranceDuration)||.8);setPlayhead(Math.min(activeLayer.start+entrance,activeLayer.end-.1));}if(item.footageUrl)loadTemplateFootage(item);else document.getElementById("uploadStatus").textContent="No custom video selected.";
+ applyTemplateStylePreset(item);if(item.footageUrl)loadTemplateFootage(item);else document.getElementById("uploadStatus").textContent="No custom video selected.";
  renderTemplates();
 }
 
@@ -230,97 +207,27 @@ function handleVideoUpload(file){
 }
 
 
-function setupTypography(){
- const stage=document.getElementById("previewStage"),copy=document.getElementById("previewCopy"),title=document.getElementById("previewTitle");
- const controls=["poemText","fontFamily","fontSize","textColor","textAlign","lineSpacing","letterSpacing","textOpacity","fontWeight","outlineEnabled","outlineColor","outlineWidth","shadowEnabled","shadowColor","shadowBlur","shadowOffsetY","glowEnabled","glowColor","glowIntensity","textPanel","panelColor","panelOpacity","panelRadius","textRotation"];
- const el=id=>document.getElementById(id);
- const readStyle=()=>({
-  fontKey:el("fontFamily").value,fontSize:Number(el("fontSize").value),color:el("textColor").value,align:el("textAlign").value,
-  lineSpacing:Number(el("lineSpacing").value),letterSpacing:Number(el("letterSpacing").value),opacity:Number(el("textOpacity").value),
-  fontWeight:Number(el("fontWeight").value),outlineEnabled:el("outlineEnabled").checked,outlineColor:el("outlineColor").value,outlineWidth:Number(el("outlineWidth").value),
-  shadowEnabled:el("shadowEnabled").checked,shadowColor:el("shadowColor").value,shadowBlur:Number(el("shadowBlur").value),shadowOffsetY:Number(el("shadowOffsetY").value),
-  glowEnabled:el("glowEnabled").checked,glowColor:el("glowColor").value,glowIntensity:Number(el("glowIntensity").value),
-  panel:el("textPanel").checked,panelColor:el("panelColor").value,panelOpacity:Number(el("panelOpacity").value),panelRadius:Number(el("panelRadius").value),rotation:Number(el("textRotation").value)
- });
- const fontFamilies=FONT_STACKS;
- const update=()=>{
-  const style=readStyle();title.textContent=el("poemText").value||"Your words appear here";
-  title.style.fontFamily=fontFamilies[style.fontKey];title.style.fontWeight=String(style.fontWeight);title.style.fontSize=style.fontSize+"px";title.style.color=style.color;
-  title.style.textAlign=style.align;title.style.lineHeight=String(style.lineSpacing);title.style.letterSpacing=style.letterSpacing+"px";title.style.opacity=String(style.opacity/100);
-  title.style.webkitTextStroke=style.outlineEnabled&&style.outlineWidth>0?style.outlineWidth+"px "+style.outlineColor:"";
-  const shadows=[];if(style.shadowEnabled)shadows.push(style.shadowOffsetY+"px "+style.shadowOffsetY+"px "+style.shadowBlur+"px "+style.shadowColor);
-  if(style.glowEnabled&&style.glowIntensity>0)shadows.push("0 0 "+style.glowIntensity+"px "+style.glowColor);
-  title.style.textShadow=shadows.join(",")||"none";copy.classList.toggle("has-text-panel",style.panel);
-  copy.style.transform="translate(-50%,-50%) rotate("+style.rotation+"deg)";
-  ["fontSize","lineSpacing","letterSpacing","textOpacity","outlineWidth","shadowBlur","shadowOffsetY","glowIntensity","panelOpacity","panelRadius","textRotation"].forEach(id=>{const out=el(id+"Value");if(out)out.textContent=el(id).value;});
-  if(typeof selectedTimelineLayer==="function")applyTypographyToLayer();
- };
- controls.forEach(id=>el(id).addEventListener(id.endsWith("Enabled")||id==="textPanel"?"change":"input",update));
- el("resetTypography").addEventListener("click",()=>{
-  const defaults={fontFamily:"serif",fontSize:"26",textColor:"#ffffff",textAlign:"center",lineSpacing:"1.35",letterSpacing:"0",textOpacity:"100",fontWeight:"700",outlineEnabled:true,outlineColor:"#171020",outlineWidth:"2",shadowEnabled:true,shadowColor:"#000000",shadowBlur:"12",shadowOffsetY:"4",glowEnabled:false,glowColor:"#e8b7ff",glowIntensity:"18",textPanel:false,panelColor:"#090611",panelOpacity:"55",panelRadius:"12",textRotation:"0"};
-  Object.entries(defaults).forEach(([id,value])=>{if(el(id).type==="checkbox")el(id).checked=value;else el(id).value=value;});update();el("typeStatus").textContent="Typography style reset.";
- });
- let dragging=false;
- copy.addEventListener("pointerdown",event=>{dragging=true;copy.setPointerCapture(event.pointerId);event.preventDefault();});
- copy.addEventListener("pointermove",event=>{if(!dragging)return;const rect=stage.getBoundingClientRect(),x=Math.max(8,Math.min(92,((event.clientX-rect.left)/rect.width)*100)),y=Math.max(8,Math.min(92,((event.clientY-rect.top)/rect.height)*100));copy.style.left=x+"%";copy.style.top=y+"%";copy.style.transform="translate(-50%,-50%) rotate("+Number(el("textRotation").value)+"deg)";el("positionReadout").textContent="Horizontal "+Math.round(x)+"% · Vertical "+Math.round(y)+"%";if(typeof selectedTimelineLayer==="function"){const layer=selectedTimelineLayer();layer.x=x;layer.y=y;}});
- const stop=()=>{dragging=false;};copy.addEventListener("pointerup",stop);copy.addEventListener("pointercancel",stop);update();
-}
+function setupTypography(){const e=id=>document.getElementById(id),controls=["poemText","fontFamily","fontSize","textColor","textAlign","lineSpacing","letterSpacing","textOpacity","fontWeight","outlineEnabled","outlineColor","outlineWidth","shadowEnabled","shadowColor","shadowBlur","shadowOffsetY","glowEnabled","glowColor","glowIntensity","textPanel","panelColor","panelOpacity","panelWidth","panelHeight","panelPaddingX","panelPaddingY","panelRadius","textRotation","textPositionX","textPositionY"];const update=()=>{if(!selectedTimelineLayer())return;applyTypographyToLayer();["fontSize","textOpacity","lineSpacing","letterSpacing","outlineWidth","shadowBlur","shadowOffsetY","glowIntensity","panelOpacity","panelWidth","panelHeight","panelPaddingX","panelPaddingY","panelRadius","textRotation","textPositionX","textPositionY"].forEach(id=>{const o=e(id+"Value");if(o)o.textContent=e(id).value;});e("positionReadout").textContent="Horizontal "+e("textPositionX").value+"% · Vertical "+e("textPositionY").value+"%";};controls.forEach(id=>e(id).addEventListener(["outlineEnabled","shadowEnabled","glowEnabled","textPanel"].includes(id)?"change":"input",update));e("addTextLayer").addEventListener("click",()=>{const l=createTextLayer();loadSelectedLayer();setPlayhead(l.start);e("poemText").focus();e("typeStatus").textContent="New text layer added. Type your poetry above.";});e("deleteTypographyLayer").addEventListener("click",()=>{const l=selectedTimelineLayer();if(!l)return;timelineLayers=timelineLayers.filter(x=>x.id!==l.id);selectedLayerId=timelineLayers[0]?.id??null;loadSelectedLayer();});e("resetTypography").addEventListener("click",()=>{if(!selectedTimelineLayer())return;const d={fontFamily:"georgia",fontSize:"30",textColor:"#ffffff",textAlign:"center",lineSpacing:"1.4",letterSpacing:"0",textOpacity:"100",fontWeight:"400",outlineEnabled:false,outlineColor:"#171020",outlineWidth:"1",shadowEnabled:false,shadowColor:"#000000",shadowBlur:"10",shadowOffsetY:"3",glowEnabled:false,glowColor:"#d8b4ff",glowIntensity:"12",textPanel:false,panelColor:"#090611",panelOpacity:"55",panelWidth:"82",panelHeight:"0",panelPaddingX:"18",panelPaddingY:"14",panelRadius:"12",textRotation:"0",textPositionX:"50",textPositionY:"55"};Object.entries(d).forEach(([id,val])=>{if(e(id).type==="checkbox")e(id).checked=val;else e(id).value=val;});update();e("typeStatus").textContent="Selected text style reset. Optional effects remain off.";});}
 
-
-let timelineLayers=[{id:1,name:"Text layer 1",text:"Some feelings\nneed no sound.",start:0,end:8,x:50,y:50,entrance:"none",exit:"none",loop:"none",direction:"up",entranceDuration:.8,exitDuration:.8,delay:0,speed:1}];
-let selectedLayerId=1;
+let timelineLayers=[];
+let selectedLayerId=null;
+let nextTextLayerId=1;
 let projectDuration=30;
 let timelinePlaying=false;
 let timelineFrame=0;
 let timelineLastTime=0;
 let timelineDrag=null;
 
-function selectedTimelineLayer(){return timelineLayers.find(layer=>layer.id===selectedLayerId)||timelineLayers[0];}
+function selectedTimelineLayer(){return timelineLayers.find(layer=>layer.id===selectedLayerId)||null;}
+function createTextLayer(){const previous=selectedTimelineLayer(),id=nextTextLayerId++,start=previous?Math.min(projectDuration-1,previous.end):0;const layer={id,name:"Text layer "+id,text:"",start,end:projectDuration,x:50,y:55,fontKey:"georgia",fontFamily:fontStackFor("georgia"),fontSize:30,color:"#ffffff",align:"center",lineSpacing:1.4,letterSpacing:0,opacity:100,fontWeight:400,outlineEnabled:false,outlineColor:"#171020",outlineWidth:1,shadowEnabled:false,shadowColor:"#000000",shadowBlur:10,shadowOffsetY:3,glowEnabled:false,glowColor:"#d8b4ff",glowIntensity:12,panel:false,panelColor:"#090611",panelOpacity:55,panelWidth:82,panelHeight:0,panelPaddingX:18,panelPaddingY:14,panelRadius:12,rotation:0,entrance:"none",exit:"none",loop:"none",direction:"up",entranceDuration:.8,exitDuration:.8,delay:0,speed:1};timelineLayers.push(layer);selectedLayerId=id;return layer;}
 function formatTime(value){return Number(value).toFixed(1)+"s";}
 function updateLayerTiming(layer){
  layer.start=Math.max(0,Math.min(projectDuration-.1,Number(layer.start)||0));
  layer.end=Math.max(layer.start+.1,Math.min(projectDuration,Number(layer.end)||layer.start+.1));
 }
-function renderTimelinePreview(){
- const stage=document.getElementById("previewStage");
- const existing=new Map([...stage.querySelectorAll(".timeline-layer")].map(node=>[Number(node.dataset.layerId),node]));
- timelineLayers.forEach(layer=>{
-  let node=existing.get(layer.id);
-  if(!node){
-   node=document.createElement("div");node.className="preview-copy timeline-layer";
-   const title=document.createElement("strong");node.append(title);stage.append(node);
-   node.addEventListener("pointerdown",event=>{selectedLayerId=Number(node.dataset.layerId);loadSelectedLayer();node.setPointerCapture(event.pointerId);event.preventDefault();});
-   node.addEventListener("pointermove",event=>{if(!node.hasPointerCapture(event.pointerId))return;const rect=stage.getBoundingClientRect();const layer=timelineLayers.find(item=>item.id===Number(node.dataset.layerId));layer.x=Math.max(8,Math.min(92,((event.clientX-rect.left)/rect.width)*100));layer.y=Math.max(8,Math.min(92,((event.clientY-rect.top)/rect.height)*100));node.style.left=layer.x+"%";node.style.top=layer.y+"%";document.getElementById("positionReadout").textContent="Horizontal "+Math.round(layer.x)+"% · Vertical "+Math.round(layer.y)+"%";});
-   node.addEventListener("pointerup",event=>{if(node.hasPointerCapture(event.pointerId))node.releasePointerCapture(event.pointerId);});
-   node.addEventListener("pointercancel",()=>{});
-  }
-  node.dataset.layerId=String(layer.id);
-  node.style.position="absolute";node.style.zIndex="5";node.style.visibility="visible";
-  node.setAttribute("aria-label","Poetry text layer "+layer.id);
-  node.querySelector("strong").textContent=layer.text||"Your words appear here";
-  node.style.left=layer.x+"%";node.style.top=layer.y+"%";
-  node.style.transform="translate(-50%,-50%)";
-  node.style.display=(timelinePlaying?timelineFrame: Number(document.getElementById("playhead").value))>=layer.start &&
-   (timelinePlaying?timelineFrame: Number(document.getElementById("playhead").value))<layer.end?"block":"none";
-  node.classList.toggle("has-text-panel",Boolean(layer.panel));
-  const titleNode=node.querySelector("strong");
-  titleNode.style.fontFamily=layer.fontFamily||'Georgia,"Times New Roman",serif';
-  titleNode.style.fontSize=(layer.fontSize||26)+"px";
-  titleNode.style.color=layer.color||"#ffffff";
-  titleNode.style.textAlign=layer.align||"center";
-  titleNode.style.lineHeight=layer.lineSpacing||1.35;
-  titleNode.style.letterSpacing=(layer.letterSpacing||0)+"px";
-  titleNode.style.opacity=String((layer.opacity??100)/100);titleNode.style.fontWeight=String(layer.fontWeight??700);
-  titleNode.style.webkitTextStroke=layer.outlineEnabled!==false&&Number(layer.outlineWidth??2)>0?Number(layer.outlineWidth??2)+"px "+(layer.outlineColor||"#171020"):"";
-  const shadowParts=[];if(layer.shadowEnabled!==false)shadowParts.push((layer.shadowOffsetY??4)+"px "+(layer.shadowOffsetY??4)+"px "+(layer.shadowBlur??12)+"px "+(layer.shadowColor||"#000000"));if(layer.glowEnabled&&Number(layer.glowIntensity)>0)shadowParts.push("0 0 "+layer.glowIntensity+"px "+(layer.glowColor||"#e8b7ff"));titleNode.style.textShadow=shadowParts.join(",")||"none";
-  titleNode.style.transform="rotate("+(layer.rotation||0)+"deg)";
-  node.style.background=layer.panel?"rgba("+parseInt((layer.panelColor||"#090611").slice(1,3),16)+","+parseInt((layer.panelColor||"#090611").slice(3,5),16)+","+parseInt((layer.panelColor||"#090611").slice(5,7),16)+","+((layer.panelOpacity??55)/100)+")":"transparent";
-  node.style.borderRadius=(layer.panelRadius??12)+"px";node.style.padding=layer.panel?"18px 14px":"0";
-  applyLayerAnimation(node,layer);
-  existing.delete(layer.id);
- });
- existing.forEach(node=>node.remove());
-}
+function renderTimelinePreview(){const stage=document.getElementById("previewStage"),existing=new Map([...stage.querySelectorAll(".timeline-layer")].map(n=>[Number(n.dataset.layerId),n]));timelineLayers.forEach(layer=>{let node=existing.get(layer.id);if(!node){node=document.createElement("div");node.className="preview-copy timeline-layer";const title=document.createElement("strong");node.append(title);stage.append(node);node.addEventListener("pointerdown",e=>{selectedLayerId=Number(node.dataset.layerId);loadSelectedLayer();node.setPointerCapture(e.pointerId);e.preventDefault();});node.addEventListener("pointermove",e=>{if(!node.hasPointerCapture(e.pointerId))return;const r=stage.getBoundingClientRect(),l=timelineLayers.find(x=>x.id===Number(node.dataset.layerId));if(!l)return;l.x=Math.max(5,Math.min(95,(e.clientX-r.left)/r.width*100));l.y=Math.max(5,Math.min(95,(e.clientY-r.top)/r.height*100));node.style.left=l.x+"%";node.style.top=l.y+"%";document.getElementById("textPositionX").value=Math.round(l.x);document.getElementById("textPositionY").value=Math.round(l.y);document.getElementById("textPositionXValue").textContent=Math.round(l.x);document.getElementById("textPositionYValue").textContent=Math.round(l.y);document.getElementById("positionReadout").textContent="Horizontal "+Math.round(l.x)+"% · Vertical "+Math.round(l.y)+"%";});node.addEventListener("pointerup",e=>{if(node.hasPointerCapture(e.pointerId))node.releasePointerCapture(e.pointerId);});}node.dataset.layerId=String(layer.id);node.style.position="absolute";node.style.zIndex="5";node.style.visibility="visible";node.setAttribute("aria-label","Poetry text layer "+layer.id);const title=node.querySelector("strong");title.textContent=layer.text||"Your words appear here";node.style.left=layer.x+"%";node.style.top=layer.y+"%";node.style.transform="translate(-50%,-50%)";const time=timelinePlaying?timelineFrame:Number(document.getElementById("playhead").value);node.style.display=time>=layer.start&&time<layer.end?"flex":"none";title.style.fontFamily=fontStackFor(layer.fontKey||"georgia");title.style.fontSize=(layer.fontSize||30)+"px";title.style.color=layer.color||"#fff";title.style.textAlign=layer.align||"center";title.style.lineHeight=layer.lineSpacing||1.4;title.style.letterSpacing=(layer.letterSpacing||0)+"px";title.style.opacity=String((layer.opacity??100)/100);title.style.fontWeight=String(layer.fontWeight??400);title.style.webkitTextStroke=layer.outlineEnabled&&Number(layer.outlineWidth)>0?Number(layer.outlineWidth)+"px "+(layer.outlineColor||"#171020"):"0 transparent";title.style.paintOrder="stroke fill";const shadows=[];if(layer.shadowEnabled)shadows.push("0 "+(layer.shadowOffsetY??3)+"px "+(layer.shadowBlur??10)+"px "+(layer.shadowColor||"#000"));if(layer.glowEnabled&&Number(layer.glowIntensity)>0)shadows.push("0 0 "+layer.glowIntensity+"px "+(layer.glowColor||"#d8b4ff"));title.style.textShadow=shadows.join(",")||"none";title.style.transform="rotate("+(layer.rotation||0)+"deg)";const c=layer.panelColor||"#090611";node.style.background=layer.panel?"rgba("+parseInt(c.slice(1,3),16)+","+parseInt(c.slice(3,5),16)+","+parseInt(c.slice(5,7),16)+","+((layer.panelOpacity??55)/100)+")":"transparent";node.style.width=(layer.panel?Number(layer.panelWidth||82):86)+"%";node.style.height=layer.panel&&Number(layer.panelHeight)>0?Number(layer.panelHeight)+"%":"auto";node.style.minHeight=layer.panel&&Number(layer.panelHeight)>0?Number(layer.panelHeight)+"%":"0";node.style.boxSizing="border-box";node.style.borderRadius=(layer.panelRadius??12)+"px";node.style.padding=layer.panel?Number(layer.panelPaddingY??14)+"px "+Number(layer.panelPaddingX??18)+"px":"0";node.style.alignItems="center";node.style.justifyContent=layer.align==="left"?"flex-start":layer.align==="right"?"flex-end":"center";applyLayerAnimation(node,layer);existing.delete(layer.id);});existing.forEach(n=>n.remove());}
+function updateTypographyLayerList(){const list=document.getElementById("typographyLayerList");if(!list)return;list.replaceChildren();if(!timelineLayers.length){const e=document.createElement("span");e.className="type-empty-hint";e.textContent="No text yet — add your first line.";list.append(e);return;}timelineLayers.forEach(l=>{const b=document.createElement("button");b.type="button";b.className="type-layer-chip"+(l.id===selectedLayerId?" selected":"");b.textContent=l.name;b.setAttribute("aria-pressed",String(l.id===selectedLayerId));b.addEventListener("click",()=>{selectedLayerId=l.id;loadSelectedLayer();});list.append(b);});}
+
 function applyLayerAnimation(node,layer){
  const time=timelinePlaying?timelineFrame:Number(document.getElementById("playhead").value);
  const speed=Math.max(.5,Math.min(2,Number(layer.speed)||1));
@@ -357,30 +264,8 @@ function applyLayerAnimation(node,layer){
  node.style.transform="translate(-50%,-50%) translate("+x+"px,"+y+"px) scale("+scale+")";
  node.style.clipPath=clip;
 }
-function applyTypographyToLayer(){
- const layer=selectedTimelineLayer();if(!layer)return;const el=id=>document.getElementById(id);
- layer.text=el("poemText").value;layer.fontKey=el("fontFamily").value;
- layer.fontFamily=fontStackFor(layer.fontKey);
- const values={fontSize:Number(el("fontSize").value),color:el("textColor").value,align:el("textAlign").value,lineSpacing:Number(el("lineSpacing").value),letterSpacing:Number(el("letterSpacing").value),opacity:Number(el("textOpacity").value),fontWeight:Number(el("fontWeight").value),outlineEnabled:el("outlineEnabled").checked,outlineColor:el("outlineColor").value,outlineWidth:Number(el("outlineWidth").value),shadowEnabled:el("shadowEnabled").checked,shadowColor:el("shadowColor").value,shadowBlur:Number(el("shadowBlur").value),shadowOffsetY:Number(el("shadowOffsetY").value),glowEnabled:el("glowEnabled").checked,glowColor:el("glowColor").value,glowIntensity:Number(el("glowIntensity").value),panel:el("textPanel").checked,panelColor:el("panelColor").value,panelOpacity:Number(el("panelOpacity").value),panelRadius:Number(el("panelRadius").value),rotation:Number(el("textRotation").value)};
- Object.assign(layer,values);renderTimelinePreview();
-}
-function loadSelectedLayer(){
- const layer=selectedTimelineLayer();if(!layer)return;
- document.getElementById("poemText").value=layer.text;
- const styleDefaults={fontFamily:layer.fontKey||"serif",fontSize:layer.fontSize??26,textColor:layer.color||"#ffffff",textAlign:layer.align||"center",lineSpacing:layer.lineSpacing??1.35,letterSpacing:layer.letterSpacing??0,textOpacity:layer.opacity??100,fontWeight:layer.fontWeight??700,outlineEnabled:layer.outlineEnabled??true,outlineColor:layer.outlineColor||"#171020",outlineWidth:layer.outlineWidth??2,shadowEnabled:layer.shadowEnabled??true,shadowColor:layer.shadowColor||"#000000",shadowBlur:layer.shadowBlur??12,shadowOffsetY:layer.shadowOffsetY??4,glowEnabled:layer.glowEnabled??false,glowColor:layer.glowColor||"#e8b7ff",glowIntensity:layer.glowIntensity??18,textPanel:layer.panel??false,panelColor:layer.panelColor||"#090611",panelOpacity:layer.panelOpacity??55,panelRadius:layer.panelRadius??12,textRotation:layer.rotation??0};
- Object.entries(styleDefaults).forEach(([id,value])=>{const input=document.getElementById(id);if(input.type==="checkbox")input.checked=Boolean(value);else input.value=String(value);const output=document.getElementById(id+"Value");if(output)output.textContent=String(value);});
- document.getElementById("activeLayerName").textContent=layer.name;
- document.getElementById("layerStart").value=layer.start.toFixed(1);
- document.getElementById("layerEnd").value=layer.end.toFixed(1);
- document.getElementById("layerDurationValue").textContent=formatTime(layer.end-layer.start);
- document.getElementById("deleteTextLayer").disabled=timelineLayers.length===1;
- const animationValues={entranceAnimation:layer.entrance||"none",exitAnimation:layer.exit||"none",loopAnimation:layer.loop||"none",animationDirection:layer.direction||"up",entranceDuration:layer.entranceDuration??.8,exitDuration:layer.exitDuration??.8,animationDelay:layer.delay??0,animationSpeed:layer.speed??1};
- Object.entries(animationValues).forEach(([id,value])=>{document.getElementById(id).value=String(value);});
- ["entranceDuration","exitDuration","animationDelay","animationSpeed"].forEach(id=>{const output=document.getElementById(id+"Value");if(output)output.textContent=Number(document.getElementById(id).value).toFixed(1);});
- document.getElementById("typeStatus").textContent="Editing "+layer.name+".";
- renderTimeline();
- applyTypographyToLayer();
-}
+function applyTypographyToLayer(){const l=selectedTimelineLayer();if(!l)return;const e=id=>document.getElementById(id);l.text=e("poemText").value;l.fontKey=e("fontFamily").value;l.fontFamily=fontStackFor(l.fontKey);Object.assign(l,{fontSize:+e("fontSize").value,color:e("textColor").value,align:e("textAlign").value,lineSpacing:+e("lineSpacing").value,letterSpacing:+e("letterSpacing").value,opacity:+e("textOpacity").value,fontWeight:+e("fontWeight").value,outlineEnabled:e("outlineEnabled").checked,outlineColor:e("outlineColor").value,outlineWidth:+e("outlineWidth").value,shadowEnabled:e("shadowEnabled").checked,shadowColor:e("shadowColor").value,shadowBlur:+e("shadowBlur").value,shadowOffsetY:+e("shadowOffsetY").value,glowEnabled:e("glowEnabled").checked,glowColor:e("glowColor").value,glowIntensity:+e("glowIntensity").value,panel:e("textPanel").checked,panelColor:e("panelColor").value,panelOpacity:+e("panelOpacity").value,panelWidth:+e("panelWidth").value,panelHeight:+e("panelHeight").value,panelPaddingX:+e("panelPaddingX").value,panelPaddingY:+e("panelPaddingY").value,panelRadius:+e("panelRadius").value,rotation:+e("textRotation").value,x:+e("textPositionX").value,y:+e("textPositionY").value});renderTimelinePreview();renderTimeline();updateTypographyLayerList();}
+function loadSelectedLayer(){const l=selectedTimelineLayer(),e=id=>document.getElementById(id);if(!l){e("poemText").value="";e("poemText").disabled=true;e("resetTypography").disabled=true;e("deleteTypographyLayer").disabled=true;e("deleteTextLayer").disabled=true;e("typeStatus").textContent="Add text to begin. Styling effects are optional.";updateTypographyLayerList();renderTimeline();renderTimelinePreview();return;}e("poemText").disabled=false;e("resetTypography").disabled=false;e("deleteTypographyLayer").disabled=false;e("poemText").value=l.text;const v={fontFamily:l.fontKey||"georgia",fontSize:l.fontSize??30,textColor:l.color||"#fff",textAlign:l.align||"center",lineSpacing:l.lineSpacing??1.4,letterSpacing:l.letterSpacing??0,textOpacity:l.opacity??100,fontWeight:l.fontWeight??400,outlineEnabled:l.outlineEnabled??false,outlineColor:l.outlineColor||"#171020",outlineWidth:l.outlineWidth??1,shadowEnabled:l.shadowEnabled??false,shadowColor:l.shadowColor||"#000",shadowBlur:l.shadowBlur??10,shadowOffsetY:l.shadowOffsetY??3,glowEnabled:l.glowEnabled??false,glowColor:l.glowColor||"#d8b4ff",glowIntensity:l.glowIntensity??12,textPanel:l.panel??false,panelColor:l.panelColor||"#090611",panelOpacity:l.panelOpacity??55,panelWidth:l.panelWidth??82,panelHeight:l.panelHeight??0,panelPaddingX:l.panelPaddingX??18,panelPaddingY:l.panelPaddingY??14,panelRadius:l.panelRadius??12,textRotation:l.rotation??0,textPositionX:Math.round(l.x??50),textPositionY:Math.round(l.y??55)};Object.entries(v).forEach(([id,val])=>{const x=e(id);if(x.type==="checkbox")x.checked=!!val;else x.value=String(val);const o=e(id+"Value");if(o)o.textContent=String(val);});e("activeLayerName").textContent=l.name;e("layerStart").value=l.start.toFixed(1);e("layerEnd").value=l.end.toFixed(1);e("layerDurationValue").textContent=formatTime(l.end-l.start);e("deleteTextLayer").disabled=false;const an={entranceAnimation:l.entrance||"none",exitAnimation:l.exit||"none",loopAnimation:l.loop||"none",animationDirection:l.direction||"up",entranceDuration:l.entranceDuration??.8,exitDuration:l.exitDuration??.8,animationDelay:l.delay??0,animationSpeed:l.speed??1};Object.entries(an).forEach(([id,val])=>{e(id).value=String(val);});["entranceDuration","exitDuration","animationDelay","animationSpeed"].forEach(id=>{const o=e(id+"Value");if(o)o.textContent=Number(e(id).value).toFixed(1);});e("positionReadout").textContent="Horizontal "+Math.round(l.x)+"% · Vertical "+Math.round(l.y)+"%";e("typeStatus").textContent="Editing "+l.name+".";updateTypographyLayerList();renderTimeline();applyTypographyToLayer();}
 function renderTimeline(){
  const lane=document.getElementById("textLane"),ruler=document.getElementById("timelineRuler");
  lane.replaceChildren();ruler.replaceChildren();
@@ -429,58 +314,7 @@ function setPlayhead(value){
 }
 function stopTimeline(){timelinePlaying=false;cancelAnimationFrame(timelineFrameHandle);document.getElementById("timelinePlay").textContent="▶ Play";document.getElementById("timelineStatus").textContent="Paused at "+formatTime(timelineFrame);renderTimelinePreview();}
 let timelineFrameHandle=0;
-function setupTimeline(){
- const el=id=>document.getElementById(id);
- // The timeline owns the live preview; keep the earlier single-text preview hidden to avoid duplicate text.
- timelineLayers[0].text=el("poemText").value;
- el("addTextLayer").addEventListener("click",()=>{
-  if(timelineLayers.length>=12){el("timelineStatus").textContent="Maximum 12 text layers reached.";return;}
-  const id=Math.max(...timelineLayers.map(item=>item.id))+1;
-  const layer={id,name:"Text layer "+id,text:"Write your next line…",start:Math.min(projectDuration-1,selectedTimelineLayer().end),end:projectDuration,x:50,y:50,fontSize:24,color:"#ffffff",align:"center",lineSpacing:1.3,letterSpacing:0,opacity:100,effect:"shadow",panel:false,entrance:"fade",exit:"fade",loop:"none",direction:"up",entranceDuration:.8,exitDuration:.8,delay:0,speed:1};
-  if(layer.end<=layer.start)layer.start=0;
-  timelineLayers.push(layer);selectedLayerId=id;loadSelectedLayer();setPlayhead(layer.start);
- });
- el("deleteTextLayer").addEventListener("click",()=>{
-  if(timelineLayers.length===1)return;
-  timelineLayers=timelineLayers.filter(layer=>layer.id!==selectedLayerId);selectedLayerId=timelineLayers[0].id;loadSelectedLayer();
- });
- const animationControls={entranceAnimation:["entrance","change"],exitAnimation:["exit","change"],loopAnimation:["loop","change"],animationDirection:["direction","change"],entranceDuration:["entranceDuration","input"],exitDuration:["exitDuration","input"],animationDelay:["delay","input"],animationSpeed:["speed","input"]};
- Object.entries(animationControls).forEach(([id,[property,eventName]])=>{
-  el(id).addEventListener(eventName,()=>{
-   const layer=selectedTimelineLayer();layer[property]=el(id).type==="range"?Number(el(id).value):el(id).value;
-   const output=el(id+"Value");if(output)output.textContent=Number(el(id).value).toFixed(1);
-   renderTimelinePreview();
-  });
- });
- const updateTiming=()=>{
-  const layer=selectedTimelineLayer();layer.start=Number(el("layerStart").value);layer.end=Number(el("layerEnd").value);updateLayerTiming(layer);
-  el("layerStart").value=layer.start.toFixed(1);el("layerEnd").value=layer.end.toFixed(1);el("layerDurationValue").textContent=formatTime(layer.end-layer.start);renderTimeline();
- };
- el("layerStart").addEventListener("change",updateTiming);el("layerEnd").addEventListener("change",updateTiming);
- el("projectDuration").addEventListener("change",()=>{
-  projectDuration=Number(el("projectDuration").value)||30;
-  timelineLayers.forEach(layer=>{layer.start=Math.min(layer.start,projectDuration-.1);layer.end=Math.min(Math.max(layer.end,layer.start+.1),projectDuration);});
-  el("playhead").max=String(projectDuration);setPlayhead(Math.min(Number(el("playhead").value),projectDuration));loadSelectedLayer();
- });
- el("playhead").addEventListener("input",event=>{if(timelinePlaying)stopTimeline();setPlayhead(event.target.value);});
- el("timelinePlay").addEventListener("click",()=>{
-  if(timelinePlaying){stopTimeline();return;}
-  if(Number(el("playhead").value)>=projectDuration)setPlayhead(0);
-  timelinePlaying=true;timelineLastTime=0;el("timelinePlay").textContent="Ⅱ Pause";
-  const step=now=>{
-   if(!timelinePlaying)return;
-   if(!timelineLastTime)timelineLastTime=now;
-   timelineFrame=Number(el("playhead").value)+(now-timelineLastTime)/1000;timelineLastTime=now;
-   if(timelineFrame>=projectDuration){setPlayhead(projectDuration);stopTimeline();return;}
-   setPlayhead(timelineFrame);timelineFrameHandle=requestAnimationFrame(step);
-  };
-  timelineFrame=Number(el("playhead").value);timelineFrameHandle=requestAnimationFrame(step);
- });
- el("timelineStop").addEventListener("click",()=>{stopTimeline();setPlayhead(0);});
- const legacyCopy=el("previewCopy");if(legacyCopy)legacyCopy.remove();
- loadSelectedLayer();
- el("animationNav").addEventListener("click",()=>{document.getElementById("animationHeading").scrollIntoView({behavior:"smooth",block:"center"});});
-}
+function setupTimeline(){const e=id=>document.getElementById(id);e("deleteTextLayer").addEventListener("click",()=>{const l=selectedTimelineLayer();if(!l)return;timelineLayers=timelineLayers.filter(x=>x.id!==l.id);selectedLayerId=timelineLayers[0]?.id??null;loadSelectedLayer();});const c={entranceAnimation:["entrance","change"],exitAnimation:["exit","change"],loopAnimation:["loop","change"],animationDirection:["direction","change"],entranceDuration:["entranceDuration","input"],exitDuration:["exitDuration","input"],animationDelay:["delay","input"],animationSpeed:["speed","input"]};Object.entries(c).forEach(([id,[p,event]])=>e(id).addEventListener(event,()=>{const l=selectedTimelineLayer();if(!l)return;l[p]=e(id).type==="range"?Number(e(id).value):e(id).value;const o=e(id+"Value");if(o)o.textContent=Number(e(id).value).toFixed(1);renderTimelinePreview();}));const timing=()=>{const l=selectedTimelineLayer();if(!l)return;l.start=Number(e("layerStart").value);l.end=Number(e("layerEnd").value);updateLayerTiming(l);e("layerStart").value=l.start.toFixed(1);e("layerEnd").value=l.end.toFixed(1);e("layerDurationValue").textContent=formatTime(l.end-l.start);renderTimeline();};e("layerStart").addEventListener("change",timing);e("layerEnd").addEventListener("change",timing);e("projectDuration").addEventListener("change",()=>{projectDuration=Number(e("projectDuration").value)||30;timelineLayers.forEach(l=>{l.start=Math.min(l.start,projectDuration-.1);l.end=Math.min(Math.max(l.end,l.start+.1),projectDuration);});e("playhead").max=String(projectDuration);setPlayhead(Math.min(Number(e("playhead").value),projectDuration));loadSelectedLayer();});e("playhead").addEventListener("input",ev=>{if(timelinePlaying)stopTimeline();setPlayhead(ev.target.value);});e("timelinePlay").addEventListener("click",()=>{if(timelinePlaying){stopTimeline();return;}if(Number(e("playhead").value)>=projectDuration)setPlayhead(0);timelinePlaying=true;timelineLastTime=0;e("timelinePlay").textContent="Ⅱ Pause";const step=now=>{if(!timelinePlaying)return;if(!timelineLastTime)timelineLastTime=now;timelineFrame=Number(e("playhead").value)+(now-timelineLastTime)/1000;timelineLastTime=now;if(timelineFrame>=projectDuration){setPlayhead(projectDuration);stopTimeline();return;}setPlayhead(timelineFrame);timelineFrameHandle=requestAnimationFrame(step);};timelineFrame=Number(e("playhead").value);timelineFrameHandle=requestAnimationFrame(step);});e("timelineStop").addEventListener("click",()=>{stopTimeline();setPlayhead(0);});const old=e("previewCopy");if(old)old.remove();loadSelectedLayer();e("animationNav").addEventListener("click",()=>document.getElementById("animationHeading").scrollIntoView({behavior:"smooth",block:"center"}));}
 
 function setupLibrary(){
  document.getElementById("templateSearch").addEventListener("input",renderTemplates);
@@ -523,7 +357,7 @@ function paintExportFrame(ctx,canvas,time,video){
   raw.forEach(part=>{const words=part.split(/\s+/);let line="";words.forEach(word=>{const candidate=line?line+" "+word:word;if(line&&ctx.measureText(candidate).width>maxWidth){lines.push(line);line=word;}else line=candidate;});lines.push(line);});
   const lineHeight=size*(Number(layer.lineSpacing)||1.35),totalHeight=Math.max(lineHeight,lines.length*lineHeight),maxLine=Math.max(0,...lines.map(line=>ctx.measureText(line).width));
   ctx.rotate((Number(layer.rotation)||0)*Math.PI/180);
-  if(layer.panel){const hex=layer.panelColor||"#090611",rgb=[parseInt(hex.slice(1,3),16),parseInt(hex.slice(3,5),16),parseInt(hex.slice(5,7),16)];ctx.fillStyle="rgba("+rgb.join(",")+","+((layer.panelOpacity??55)/100)+")";const pad=18*unit;ctx.beginPath();if(ctx.roundRect)ctx.roundRect(-maxLine/2-pad,-totalHeight/2-pad,maxLine+pad*2,totalHeight+pad*2,(layer.panelRadius??12)*unit);else ctx.rect(-maxLine/2-pad,-totalHeight/2-pad,maxLine+pad*2,totalHeight+pad*2);ctx.fill();}
+  if(layer.panel){const hex=layer.panelColor||"#090611",rgb=[parseInt(hex.slice(1,3),16),parseInt(hex.slice(3,5),16),parseInt(hex.slice(5,7),16)],padY=Number(layer.panelPaddingY??14)*unit,boxW=Number(layer.panelWidth||82)/100*w,boxH=Number(layer.panelHeight)>0?Number(layer.panelHeight)/100*h:totalHeight+padY*2;ctx.fillStyle="rgba("+rgb.join(",")+","+((layer.panelOpacity??55)/100)+")";const radius=(layer.panelRadius??12)*unit;ctx.beginPath();if(ctx.roundRect)ctx.roundRect(-boxW/2,-boxH/2,boxW,boxH,radius);else ctx.rect(-boxW/2,-boxH/2,boxW,boxH);ctx.fill();}
   ctx.shadowColor=layer.shadowEnabled!==false?(layer.shadowColor||"#000000"):"transparent";ctx.shadowBlur=layer.shadowEnabled!==false?(Number(layer.shadowBlur??12)*unit):0;ctx.shadowOffsetY=layer.shadowEnabled!==false?(Number(layer.shadowOffsetY??4)*unit):0;
   if(layer.glowEnabled&&Number(layer.glowIntensity)>0){ctx.shadowColor=layer.glowColor||"#e8b7ff";ctx.shadowBlur=Number(layer.glowIntensity)*unit;}
   ctx.fillStyle=layer.color||"#fff";
