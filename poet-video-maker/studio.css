@@ -265,3 +265,12 @@
 
 /* Each clip occupies its own row, not a squeezed horizontal chip. */
 .timeline-studio .background-lane,.timeline-studio .text-lane,.timeline-studio .audio-lane{display:block;}
+
+/* Timeline playhead interaction and video speed inspector */
+.timeline-playhead-overlay{pointer-events:none;cursor:ew-resize;touch-action:none}
+.timeline-playhead-overlay:before{pointer-events:auto;cursor:ew-resize;width:13px;height:13px;left:-6px;top:-5px;border:2px solid #fff;box-shadow:0 0 0 3px #ff8fcb55}
+.video-speed-inspector{margin-top:12px;padding:14px;border:1px solid #3e9e8c55;border-radius:11px;background:#10231f}
+.video-speed-inspector[hidden]{display:none!important}
+.video-speed-control{display:flex;flex-direction:column;gap:7px;max-width:280px;margin-top:12px;color:#d6f7ed;font-size:10px}
+.video-speed-control select{width:100%;padding:10px;border:1px solid #3e9e8c88;border-radius:8px;background:#132e29;color:#effff9}
+@media(max-width:760px){.video-speed-control{max-width:none}}
