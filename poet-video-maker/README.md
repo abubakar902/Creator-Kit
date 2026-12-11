@@ -149,3 +149,14 @@ All 18 curated templates now load real moving video backgrounds rather than CSS-
 
 The curated library now includes 18 licensed moving video backgrounds, including Cloud Drift, River Mirror, Misty River and River Stories. Each added clip is CC0 1.0 and streams from its Wikimedia Commons source; no footage is bundled in the repository. Typography offers 14 device-local font stacks (including Urdu Nastaliq and Arabic Naskh fallbacks); exact typefaces depend on fonts available on the user's device. The timeline preview reuses the primary preview text layer so poetry stays above the cinematic footage. Template selection places the preview playhead beyond the entrance animation's initial invisible frame.
 \n\n## Typography Studio refresh\n- Text layers are created only from Typography Studio; template selection never inserts sample poetry.\n- Users can add as many text layers as needed and select them from the Typography layer strip.\n- English and Urdu font families are grouped separately. Availability depends on local installed fonts; no paid font service is used.\n- Outline, shadow, glow and panel are off by default. Panel width, height, padding, opacity and corner radius are adjustable.\n- Timeline remains for timing and animation; adding text is intentionally removed from timeline controls.\n
+
+## Timeline Studio upgrade
+- Replaces the text-only lane layout with distinct Video, Text and Audio tracks in a multi-track editor.
+- Video and audio source clips appear as timeline clips after their local media metadata is available.
+- Select a clip to inspect its type and timing; trim either edge, move it, split it at the playhead, duplicate it or delete it.
+- Text clips can be split into independently timed layers while retaining their own typography and animation settings.
+- Adds local undo/redo history and timeline zoom controls.
+- Scrubbing the playhead seeks the active background footage. Removing a video segment leaves a visual gap in the timeline and local render.
+- Animation controls are explicitly labelled as text-only; they do not animate the background video.
+- All media remains local to the browser. No Worker, D1, Firebase configuration, paid service or external editing dependency is introduced.
+- Remaining verification: real-browser QA is required for clip seek accuracy, audio synchronization, drag/trim on touch screens, export behavior across codecs and long projects.
