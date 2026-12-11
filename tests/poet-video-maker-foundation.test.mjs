@@ -245,7 +245,7 @@ test("licensed video templates retain preview when canvas access is blocked and 
  assert.match(js,/video\.removeAttribute\("crossorigin"\)/);
  assert.match(js,/Retrying this video in preview-only mode/);
  assert.match(js,/window\.setTimeout/);
- assert.match(js,/Video is ready but automatic playback was blocked\. Use the play control on the preview/);
+ assert.match(js,/Video is ready\. Press Play background if it has not started moving/);
  assert.match(js,/This video format or source is not supported here/);
 });
 test("cinematic footage preview uses a dedicated single text layer and preserves visible poetry",()=>{
@@ -270,7 +270,7 @@ test("cinematic template playback handles delayed readiness, stale selections an
  assert.match(js,/video\.preload="auto"/);
  assert.match(js,/video\.autoplay=true/);
  assert.match(js,/retryWithoutCors\(\)/);
- assert.match(js,/video\.controls=true/);
+ assert.match(js,/setPlaybackButton\("ready"\)/);
 });
 
 
