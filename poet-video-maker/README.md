@@ -1,6 +1,6 @@
 # Poet Video Maker
 
-<badge>PROJECT IMPLEMENTATION COMPLETE</badge>
+**PROJECT IMPLEMENTATION COMPLETE**
 
 Poet Video Maker is a standalone TrivexaAI Premium Projects editor for creating cinematic poetry videos. The implementation is complete on the `main` branch.
 
