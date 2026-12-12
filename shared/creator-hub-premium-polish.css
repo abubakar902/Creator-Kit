@@ -1,0 +1,23 @@
+/* TrivexaAI Creator Hub — visual refinement only. */
+.creator-hub-panel{min-width:0}
+.creator-hub-panel :is(.hub-welcome,.projects-welcome,.tool-explorer,.favourites-section,.recent-section){min-width:0}
+.creator-hub-panel :is(.project-card,.tool,.hub-tool-grid>*){min-width:0;isolation:isolate;transition:transform .2s ease,border-color .2s ease,box-shadow .2s ease,background-color .2s ease}
+.creator-hub-panel :is(.project-card,.tool):focus-within{outline:2px solid rgba(196,165,255,.9);outline-offset:3px}
+.creator-hub-panel .project-card{border-color:rgba(155,108,255,.28);box-shadow:0 12px 32px rgba(4,2,14,.24)}
+.creator-hub-panel .project-card:hover{transform:translateY(-3px);border-color:rgba(192,159,255,.68);box-shadow:0 18px 42px rgba(4,2,14,.38),0 0 24px rgba(155,108,255,.12)}
+.creator-hub-panel .project-card-top{gap:14px;min-width:0}
+.creator-hub-panel .project-card-icon{flex:0 0 auto}
+.creator-hub-panel .project-feature-list{line-height:1.65}
+.creator-hub-panel .project-card-footer{gap:10px;flex-wrap:wrap}
+.creator-hub-panel :is(.hub-tool-directory-toggle,.hub-tool-directory-launch,.tool-search-wrap){border-color:rgba(155,108,255,.3)}
+.creator-hub-panel .hub-tool-directory-toggle:focus-visible,.creator-hub-panel .hub-tool-directory-launch:focus-visible,.creator-hub-panel :is(a,button,input,select):focus-visible{outline:2px solid #c4a5fd;outline-offset:3px;box-shadow:0 0 0 5px rgba(183,145,255,.24)}
+.creator-hub-panel .hub-section-heading{gap:12px;flex-wrap:wrap}
+.creator-hub-panel .hub-tool-grid{align-items:stretch}
+.creator-hub-panel .hub-tool-grid>*{height:100%}
+.creator-hub-panel .tool-search-row,.creator-hub-panel .tool-search-wrap{min-width:0}
+.creator-hub-panel .tool-search-wrap input{min-width:0;width:100%}
+.creator-hub-panel .tool-cta-label{white-space:normal}
+.creator-hub-panel .hub-empty,.creator-hub-panel .no-tools-message{overflow-wrap:anywhere}
+@media(max-width:760px){.creator-hub-panel .projects-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.creator-hub-panel .project-card{height:100%}.creator-hub-panel .project-card-footer{align-items:flex-start}}
+@media(max-width:520px){.creator-hub-panel .projects-grid{grid-template-columns:minmax(0,1fr)}.creator-hub-panel .project-card{padding:18px}.creator-hub-panel .project-card-top{align-items:flex-start}.creator-hub-panel .hub-section-heading{align-items:flex-start}.creator-hub-panel .hub-tool-directory-toggle{width:100%;justify-content:flex-start}.creator-hub-panel .tool-search-row{display:flex;flex-direction:column;align-items:stretch}}
+@media(prefers-reduced-motion:reduce){.creator-hub-panel :is(.project-card,.tool,.hub-tool-grid>*){transition:none!important}.creator-hub-panel .project-card:hover{transform:none}}
