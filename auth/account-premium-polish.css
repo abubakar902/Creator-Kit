@@ -1,0 +1,156 @@
+/* TrivexaAI Account Dashboard — premium visual refinement.
+   CSS-only. Preserve authentication, access decisions, usage data and account actions. */
+.topbar {
+  border-bottom-color:rgba(155,126,255,.3);
+  box-shadow:0 9px 30px rgba(0,0,0,.24);
+}
+.brand-mark {
+  border:1px solid rgba(204,177,255,.3);
+  box-shadow:0 9px 26px rgba(124,76,245,.32),inset 0 1px 0 rgba(255,255,255,.22);
+}
+.nav-btn {
+  transition:transform .18s,border-color .18s,background .18s,box-shadow .18s;
+}
+.nav-btn:hover {
+  border-color:#b99aff;
+  box-shadow:0 8px 22px rgba(0,0,0,.2);
+  transform:translateY(-1px);
+}
+.nav-btn:active { transform:translateY(0); }
+.nav-btn.primary {
+  box-shadow:0 9px 25px rgba(124,69,238,.28),inset 0 1px 0 rgba(255,255,255,.2);
+}
+.shell { margin-top:32px; }
+.hero {
+  border-color:rgba(177,143,255,.55);
+  box-shadow:0 28px 78px rgba(0,0,0,.34),inset 0 1px 0 rgba(255,255,255,.1);
+}
+.avatar-wrap {
+  box-shadow:0 12px 34px rgba(128,63,255,.38),0 0 0 5px rgba(184,145,255,.07);
+}
+.plan-card {
+  border-color:rgba(188,157,255,.55);
+  box-shadow:0 14px 35px rgba(0,0,0,.18),inset 0 1px 0 rgba(255,255,255,.1);
+}
+.plan-icon {
+  box-shadow:0 8px 23px rgba(178,77,230,.35),inset 0 1px 0 rgba(255,255,255,.18);
+}
+.stats { gap:14px; }
+.stat {
+  border-color:rgba(155,143,213,.28);
+  background:linear-gradient(145deg,rgba(30,29,68,.96),rgba(15,19,45,.98));
+  box-shadow:0 13px 32px rgba(0,0,0,.22),inset 0 1px 0 rgba(255,255,255,.04);
+  transition:transform .18s,border-color .18s,box-shadow .18s;
+}
+.stat:hover {
+  transform:translateY(-2px);
+  border-color:rgba(179,151,255,.56);
+  box-shadow:0 17px 38px rgba(0,0,0,.27);
+}
+.panel {
+  border-color:rgba(126,113,185,.48);
+  background:radial-gradient(ellipse at 100% 0,rgba(118,83,200,.1),transparent 48%),linear-gradient(145deg,rgba(27,26,63,.98),rgba(14,18,43,.98));
+  box-shadow:0 17px 42px rgba(0,0,0,.25),inset 0 1px 0 rgba(255,255,255,.045);
+}
+.panel-head { align-items:center; }
+.panel-kicker { color:#c2aaff; }
+.access-item,.info-row,.project-row,.activity-row {
+  border-color:rgba(145,132,206,.28);
+  background:linear-gradient(145deg,rgba(13,19,45,.96),rgba(17,17,43,.96));
+  transition:border-color .18s,background .18s,box-shadow .18s;
+}
+.access-item:hover,.info-row:hover,.project-row:hover,.activity-row:hover {
+  border-color:rgba(178,147,255,.52);
+  background:linear-gradient(145deg,rgba(24,25,59,.98),rgba(18,23,51,.98));
+  box-shadow:0 8px 22px rgba(0,0,0,.16);
+}
+.access-symbol {
+  border:1px solid rgba(177,145,255,.17);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.06);
+}
+.state-pill {
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.06);
+}
+.mini-link {
+  transition:border-color .18s,background .18s,transform .18s,box-shadow .18s;
+}
+.mini-link:hover {
+  transform:translateY(-1px);
+  box-shadow:0 7px 17px rgba(0,0,0,.18);
+}
+.usage-track {
+  height:8px;
+  border:1px solid rgba(177,155,236,.12);
+  background:rgba(39,35,75,.9);
+}
+.usage-fill {
+  box-shadow:0 0 13px rgba(174,103,255,.28);
+}
+.invite-panel {
+  border-color:rgba(155,126,255,.48);
+}
+.invite-input-row input {
+  transition:border-color .18s,box-shadow .18s,background .18s;
+}
+.invite-input-row input:focus {
+  background:#0e1430;
+  border-color:#c09fff;
+  box-shadow:0 0 0 3px rgba(155,108,255,.2);
+}
+.invite-input-row button {
+  transition:transform .18s,filter .18s,box-shadow .18s;
+}
+.invite-input-row button:hover:not(:disabled) {
+  filter:brightness(1.08);
+  transform:translateY(-1px);
+  box-shadow:0 10px 25px rgba(135,63,233,.35);
+}
+.brand-kit-feature {
+  border-color:rgba(184,150,255,.68);
+  box-shadow:0 19px 48px rgba(0,0,0,.32),inset 0 1px 0 rgba(255,255,255,.12);
+}
+.brand-kit-feature:focus-visible,.nav-btn:focus-visible,.mini-link:focus-visible {
+  outline:2px solid #d2b7ff;
+  outline-offset:3px;
+}
+@media(max-width:900px) {
+  .shell { margin-top:25px; }
+  .hero { gap:20px;padding:25px; }
+  .panel { padding:19px; }
+}
+@media(max-width:680px) {
+  .topbar { min-height:66px;padding:11px 14px; }
+  .brand { font-size:19px; }
+  .brand-mark { width:36px;height:36px; }
+  .shell { width:calc(100% - 24px);margin:18px auto 45px; }
+  .hero { padding:19px;border-radius:19px; }
+  .stats { gap:9px; }
+  .stat { padding:13px; }
+  .content-grid,.dashboard-grid { gap:11px; }
+  .panel { padding:16px;border-radius:15px; }
+  .access-item,.info-row,.project-row,.activity-row { padding:11px; }
+}
+@media(max-width:460px) {
+  .nav-actions { gap:6px; }
+  .nav-btn { min-height:36px;padding:8px 10px;font-size:10px; }
+  .profile-row { align-items:flex-start;gap:12px; }
+  .avatar-wrap { flex-basis:66px;width:66px;height:66px;border-radius:21px; }
+  .avatar-wrap img,.avatar-fallback { border-radius:18px; }
+  .profile-copy h1 { font-size:24px; }
+  .profile-copy .email { font-size:11px; }
+  .plan-card { padding:15px; }
+  .stats { grid-template-columns:1fr; }
+  .stat { display:flex;align-items:center;justify-content:space-between;gap:10px; }
+  .stat strong { margin-top:0; }
+  .stat small { max-width:55%;text-align:right; }
+  .content-grid,.dashboard-grid { grid-template-columns:1fr; }
+  .dashboard-grid .wide { grid-column:auto; }
+  .invite-input-row { flex-direction:column; }
+  .invite-input-row button { width:100%;min-height:42px; }
+}
+@media(prefers-reduced-motion:reduce) {
+  .nav-btn,.stat,.access-item,.info-row,.project-row,.activity-row,.mini-link,.invite-input-row input,.invite-input-row button {
+    transition:none!important;
+  }
+  .nav-btn:hover,.stat:hover,.mini-link:hover,.invite-input-row button:hover { transform:none; }
+}
