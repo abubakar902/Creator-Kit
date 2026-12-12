@@ -1,22 +1,24 @@
-# Poet Video Maker
+# VerseMotion Studio
+
+**Product identity update:** The former internal name “Poet Video Maker” is now presented to users as **VerseMotion Studio**. This is a naming and Step 2 interface refinement; the existing Version 1 creation workflow and capabilities remain intact.
 
 **PROJECT IMPLEMENTATION COMPLETE**
 
-Poet Video Maker is a standalone TrivexaAI Premium Projects editor for creating cinematic poetry videos. The implementation is complete on the `main` branch.
+VerseMotion Studio is a standalone TrivexaAI Premium Projects editor for creating cinematic poetry videos. The implementation is complete on the `main` branch.
 
 ## Product workflow
 
 The studio guides users through five steps while keeping the live preview available:
 
 1. **Choose a background** — select from 18 curated moving-video templates or upload a local video. All 18 curated templates now load real moving video backgrounds.
-2. **Typography** — add unlimited text layers, write poetry, choose English/Urdu font stacks, style and position each layer.
+2. **Typography Studio** — create unlimited text layers, write poetry in a dedicated writing canvas, refine English/Urdu type styling, position each layer and optionally apply finishing effects.
 3. **Audio** — optionally upload local audio and adjust its volume.
 4. **Timeline** — arrange and edit video, text and audio clips.
 5. **Save & download** — save project settings as JSON or render a video in a browser-supported format.
 
 ## Editor capabilities
 
-- Premium dark editor UI with responsive desktop and mobile layouts.
+- Premium dark editor UI with responsive desktop and mobile layouts, including a redesigned Typography Studio with a writing canvas and focused style inspector.
 - 18 curated moving-background templates, with source, creator and licence metadata.
 - Local video upload and preview; media bytes are not uploaded to TrivexaAI servers.
 - Typography Studio supports as many text layers as needed, with English and Urdu/Arabic device-local font stacks. Device-installed font stacks determine exact rendering; no external font service is required. Size, weight, colour, alignment, spacing, opacity, placement and rotation are adjustable.
