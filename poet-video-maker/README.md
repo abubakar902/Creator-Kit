@@ -8,7 +8,7 @@ Poet Video Maker is a standalone TrivexaAI Premium Projects editor for creating 
 
 The studio guides users through five steps while keeping the live preview available:
 
-1. **Choose a background** — select from 18 curated moving-video templates or upload a local video.
+1. **Choose a background** — select from 18 curated moving-video templates or upload a local video. All 18 curated templates now load real moving video backgrounds.
 2. **Typography** — add unlimited text layers, write poetry, choose English/Urdu font stacks, style and position each layer.
 3. **Audio** — optionally upload local audio and adjust its volume.
 4. **Timeline** — arrange and edit video, text and audio clips.
@@ -18,10 +18,10 @@ The studio guides users through five steps while keeping the live preview availa
 
 - Premium dark editor UI with responsive desktop and mobile layouts.
 - 18 curated moving-background templates, with source, creator and licence metadata.
-- Local video upload and preview; media is not uploaded to TrivexaAI servers.
-- Typography Studio with unlimited text layers, English and Urdu/Arabic device-local font stacks, size, weight, colour, alignment, spacing, opacity, placement and rotation.
+- Local video upload and preview; media bytes are not uploaded to TrivexaAI servers.
+- Typography Studio supports as many text layers as needed, with English and Urdu/Arabic device-local font stacks. Device-installed font stacks determine exact rendering; no external font service is required. Size, weight, colour, alignment, spacing, opacity, placement and rotation are adjustable.
 - Optional outline, shadow, glow and background panel styling.
-- Per-text-layer entrance, exit and continuous animations with direction, duration, delay and speed.
+- Phase 5: per-text-layer entrance, exit and continuous animations with direction, duration, delay and speed.
 - Timeline track order: **Video → Text → Audio**. All clips of each type share one lane.
 - Select, move, trim, split, duplicate and delete clips; split pieces remain in their original track.
 - Playhead scrubbing, preview seeking, playback controls, zoom, undo and redo.
@@ -35,7 +35,7 @@ The studio guides users through five steps while keeping the live preview availa
 - Requires the server-verified `profile.access.videoStudio === true` capability.
 - Does not trust a client-provided UID or role.
 - No Worker, D1, Firebase configuration, or other production service was changed for this editor work.
-- No paid API, paid dependency, third-party editing service or cloud media upload is required.
+- The editor does not require external libraries, APIs, fonts or paid services. No paid API, paid dependency, third-party editing service or cloud media upload is required.
 - Local media object URLs and editor state are browser-session resources.
 
 ## Video export behaviour and limitations
