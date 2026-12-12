@@ -3737,7 +3737,7 @@ async function initialise(){
   $("accessMessage").hidden=false;
   $("accessMessage").querySelector("h2").textContent="Unable to open Video Studio";
   $("accessMessage").querySelector("p").textContent="We could not open the editor: "+(e?.message||"Unknown startup error.");
-  // Keep the startup overlay visible so its Retry control remains available after a real failure.
+  // Keep the startup overlay visible so the actual startup error stays readable.
  }
 }
 $("shortcutsBtn").addEventListener("click",openShortcutsGuide);
