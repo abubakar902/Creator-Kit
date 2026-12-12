@@ -1,0 +1,142 @@
+/* Content Calendar — premium visual refinement.
+   CSS-only layer. Preserve calendar navigation, filters, event data, dialogs and storage behavior. */
+.topbar {
+  border-bottom-color:rgba(183,145,255,.28);
+  box-shadow:0 8px 30px rgba(0,0,0,.22);
+}
+.mark {
+  box-shadow:0 8px 24px rgba(155,108,255,.25),inset 0 1px 0 rgba(255,255,255,.2);
+}
+.back,.button,.primary,.tab,.date-btn,.small-button {
+  transition:transform .18s,border-color .18s,background .18s,box-shadow .18s,filter .18s;
+}
+.back:hover,.button:hover,.tab:hover,.date-btn:hover,.small-button:hover:not(:disabled) {
+  border-color:rgba(205,177,255,.72);
+  background:rgba(155,108,255,.14);
+}
+.back:active,.button:active,.primary:active,.tab:active,.date-btn:active,.small-button:active:not(:disabled) {
+  transform:translateY(1px);
+}
+.primary {
+  box-shadow:0 9px 24px rgba(124,69,238,.25),inset 0 1px 0 rgba(255,255,255,.2);
+}
+main { padding-bottom:18px; }
+.hero {
+  padding:22px 24px;
+  border:1px solid rgba(183,145,255,.26);
+  border-radius:20px;
+  background:linear-gradient(125deg,rgba(38,27,62,.88),rgba(26,18,48,.68));
+  box-shadow:0 18px 46px rgba(0,0,0,.2),inset 0 1px 0 rgba(255,255,255,.05);
+}
+h1 { letter-spacing:-1.2px; }
+.toolbar,.filters,.activity {
+  border-color:rgba(183,145,255,.27);
+  background:linear-gradient(145deg,rgba(31,22,50,.88),rgba(22,16,40,.84));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.035);
+}
+.toolbar,.filters { padding:14px; }
+.panel {
+  border-color:rgba(183,145,255,.3);
+  background:linear-gradient(150deg,rgba(29,21,48,.98),rgba(17,15,38,.98));
+  box-shadow:0 20px 50px rgba(0,0,0,.27),inset 0 1px 0 rgba(255,255,255,.035);
+}
+.input,select,textarea {
+  border-color:rgba(183,145,255,.3);
+  background:rgba(16,11,32,.92);
+  transition:border-color .18s,box-shadow .18s,background .18s;
+}
+.input:hover,select:hover,textarea:hover { border-color:rgba(196,157,255,.56); }
+.input:focus,select:focus,textarea:focus {
+  border-color:#c09fff;
+  box-shadow:0 0 0 3px rgba(155,108,255,.2);
+}
+.tab[aria-pressed="true"] {
+  border-color:rgba(196,157,255,.8);
+  background:linear-gradient(120deg,rgba(155,108,255,.25),rgba(232,121,249,.13));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.08);
+}
+.month-cell,.week-day {
+  border-color:rgba(183,145,255,.14);
+  background:linear-gradient(145deg,rgba(255,255,255,.028),rgba(255,255,255,.012));
+  transition:border-color .18s,background .18s,box-shadow .18s;
+}
+.month-cell:hover,.week-day:hover {
+  border-color:rgba(183,145,255,.38);
+  background:rgba(155,108,255,.055);
+}
+.month-cell.today,.week-day.today {
+  border-color:rgba(101,230,250,.7);
+  box-shadow:inset 0 0 0 1px rgba(101,230,250,.13),0 0 18px rgba(101,230,250,.06);
+}
+.day-number { font-size:12px; }
+.event {
+  border-radius:7px;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.045);
+  transition:filter .16s,transform .16s;
+}
+.event:hover { filter:brightness(1.16);transform:translateY(-1px); }
+.item-card {
+  border-color:rgba(183,145,255,.2);
+  background:linear-gradient(145deg,rgba(38,27,62,.62),rgba(25,18,43,.56));
+  transition:border-color .18s,background .18s,box-shadow .18s;
+}
+.item-card:hover {
+  border-color:rgba(196,157,255,.48);
+  box-shadow:0 10px 26px rgba(0,0,0,.16);
+}
+.item-title { letter-spacing:-.2px; }
+.small-button { border-color:rgba(183,145,255,.28); }
+.small-button.danger:hover { border-color:rgba(255,156,170,.72);background:rgba(255,156,170,.1); }
+.item-check { width:19px;height:19px; }
+.status-select { border-color:rgba(183,145,255,.28); }
+.empty {
+  border:1px dashed rgba(183,145,255,.3);
+  border-radius:14px;
+  background:rgba(16,11,32,.25);
+}
+.empty-icon {
+  box-shadow:0 8px 22px rgba(155,108,255,.12),inset 0 1px 0 rgba(255,255,255,.08);
+}
+.activity { margin-top:19px; }
+.activity-row {
+  padding:7px 0;
+  border-bottom:1px solid rgba(183,145,255,.1);
+}
+.activity-row:last-child { border-bottom:0; }
+dialog {
+  border-color:rgba(183,145,255,.55);
+  background:linear-gradient(155deg,#211936,#151126);
+  box-shadow:0 28px 85px rgba(0,0,0,.72),inset 0 1px 0 rgba(255,255,255,.06);
+}
+dialog .input,dialog select,dialog textarea { min-height:41px; }
+.dialog-actions { padding-top:13px;border-top:1px solid rgba(183,145,255,.16); }
+.preset-preview li {
+  border-color:rgba(183,145,255,.2);
+  background:rgba(255,255,255,.025);
+}
+.toast { border-radius:8px; }
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible {
+  outline:2px solid #d2b7ff;
+  outline-offset:3px;
+}
+@media(max-width:850px) {
+  .hero { padding:19px; }
+  .toolbar,.filters { padding:11px; }
+  .panel { padding:11px; }
+}
+@media(max-width:600px) {
+  main { width:95%;margin-top:16px; }
+  .hero { padding:17px;border-radius:16px; }
+  .toolbar,.filters { border-radius:12px; }
+  .month-cell { border-radius:7px; }
+  .item-card { padding:11px; }
+  dialog { padding:16px; }
+}
+@media(prefers-reduced-motion:reduce) {
+  .back,.button,.primary,.tab,.date-btn,.small-button,.month-cell,.week-day,.event,.item-card,.input,select,textarea {
+    transition:none!important;
+  }
+  .back:active,.button:active,.primary:active,.tab:active,.date-btn:active,.small-button:active:not(:disabled),.event:hover {
+    transform:none;
+  }
+}
