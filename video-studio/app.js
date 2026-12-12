@@ -160,7 +160,7 @@ async function start(){
    return;
   }
   $("locked").hidden=false;
-  $("locked").querySelector("p").textContent="We could not verify your Video Studio access. Please refresh the page or contact support. ("+e.message+")";
+  $("locked").querySelector(".project-access-copy").textContent="We could not verify your Video Studio access. Please refresh the page or contact support. ("+e.message+")";
   hideStudioStartupLoading();
  }
 }
