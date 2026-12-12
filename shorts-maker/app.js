@@ -1,5 +1,4 @@
-let auth=null,authLoadError=null,workerRequest=null;
-const authReady=import("../auth/auth-client.js?v=shorts-access-gate-20261212-fix2").then(mod=>{auth=mod.auth;workerRequest=mod.workerRequest;return mod.authReady;}).then(()=>true).catch(error=>{authLoadError=error;return false;});
+import {auth,authReady,workerRequest} from "../auth/auth-client.js";
 (() => {
 window.__shortsAccessBooted=true;
 const DB='trivexaai-shorts-maker', STORE='projects', CHECKPOINT_STORE='transcription_checkpoints', WORKER_URL='https://creatorkit-ai.abubakar647648.workers.dev';
@@ -516,10 +515,22 @@ async function verifyShortsAccess(){
  retry.hidden=true;retry.disabled=true;gateTitle.textContent='Verifying your access';gateMessage.textContent='Checking your TrivexaAI sign-in session…';
  try{
   await withAccessTimeout(authReady,18000,'Your sign-in session is taking too long to load. Please retry verification.');
-  if(authLoadError||!workerRequest)throw new Error('Secure account verification is unavailable. Please refresh and try again.');
   if(!auth?.currentUser)throw new Error('Your TrivexaAI sign-in session was not found. Open the main site, sign in, then retry.');
   gateMessage.textContent='Your account is connected. Confirming Premium Projects permission…';
-  const result=await withAccessTimeout(workerRequest({action:'shorts_workspace_access'}),20000,'The secure access server did not respond within 20 seconds. Check your connection and press Retry verification.');
+  const result=await withAccessTimeout((async()=>{
+   let lastError;
+   for(let attempt=1;attempt<=2;attempt++){
+    try{return await workerRequest({action:'shorts_workspace_access'});}
+    catch(error){
+     lastError=error;
+     const networkFailure=error instanceof TypeError||/failed to fetch|networkerror|load failed/i.test(String(error?.message||''));
+     if(!networkFailure||attempt===2)throw error;
+     gateMessage.textContent='The connection was interrupted. Retrying secure verification once…';
+     await new Promise(resolve=>setTimeout(resolve,1200));
+    }
+   }
+   throw lastError;
+  })(),22000,'The secure access server did not respond after a retry. Check your connection and press Retry verification.');
   if(result?.allowed!==true)throw new Error('Premium access is required to open AI Shorts Maker. Ask the TrivexaAI administrator to approve your account.');
   window.__shortsAccessGranted=true;
   if(!cloudSyncMountPromise)cloudSyncMountPromise=import('../shared/cloud-project-sync.js').then(({mountCloudProjectSync})=>mountCloudProjectSync({tool:'shorts-maker',workerRequest,getCurrent:async()=>{const p=currentProject||(selected&&selectionReady?makeProject():null);return p?({id:p.id,name:p.name,projectData:{...p,video:undefined,mediaNote:'The original source video is stored only on this device. Select the same video again on another device.'}}):null;},restoreProject:restoreCloudProject}));
