@@ -76,24 +76,21 @@
     if(recovery){recovery.hidden=false;recovery.style.display="flex";}
     if(retry)retry.addEventListener("click",function(){location.reload();},{once:true});
   }
+  // Only a failed editor module or a genuine startup timeout may expose recovery.
+  // Unrelated page errors/rejected background promises must not interrupt a valid startup.
   window.addEventListener("error",function(event){
     var target=event.target;
     if(target&&target.tagName==="SCRIPT"&&target.type==="module"){
-      showProblem("The editor could not load one of its files. Please try again.");
-    }else if(event.message){
-      showProblem("The editor hit a startup error. Please try again or return to Studio.");
+      showProblem("The editor could not load its main application file. Please try again.");
     }
   },true);
-  window.addEventListener("unhandledrejection",function(){
-    showProblem("The editor could not finish starting. Check your connection and try again.");
-  });
   window.setTimeout(function(){
     var editor=document.getElementById("editorApp");
     var access=document.getElementById("accessMessage");
     if(root.isConnected&&!root.classList.contains("is-exiting")&&editor&&editor.hidden&&(!access||access.hidden)){
-      showProblem("The editor is taking longer than expected to start. Please try again.");
+      showProblem("The editor is still preparing your project. Please wait a little longer, or try again if it remains stuck.");
     }
-  },18000);
+  },60000);
 })();
 </script>
 
