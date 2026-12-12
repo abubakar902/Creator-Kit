@@ -1,6 +1,7 @@
 let auth=null,authLoadError=null,workerRequest=null;
-const authReady=import("../auth/auth-client.js?v=shorts-access-gate-20261127").then(mod=>{auth=mod.auth;workerRequest=mod.workerRequest;return mod.authReady;}).then(()=>true).catch(error=>{authLoadError=error;return false;});
+const authReady=import("../auth/auth-client.js?v=shorts-access-gate-20261212-fix2").then(mod=>{auth=mod.auth;workerRequest=mod.workerRequest;return mod.authReady;}).then(()=>true).catch(error=>{authLoadError=error;return false;});
 (() => {
+window.__shortsAccessBooted=true;
 const DB='trivexaai-shorts-maker', STORE='projects', CHECKPOINT_STORE='transcription_checkpoints', WORKER_URL='https://creatorkit-ai.abubakar647648.workers.dev';
 let cloudSyncMountPromise=null;
 let selected=null, previewUrl=null, currentProject=null, transcriptBusy=false, exportBusy=false, cancelCurrentExport=null, selectionReady=false, previewReady=false, selectionToken=0;const downloadUrls=new Set();
