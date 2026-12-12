@@ -315,7 +315,7 @@ button:disabled{cursor:not-allowed;filter:saturate(.7)}
 <body>
 
 <div id="studioStartupLoading" class="project-access-gate" role="status" aria-live="polite" aria-label="Verifying Video Studio access">
- <div class="project-access-card"><span class="project-access-mark" aria-hidden="true">✦</span><p class="project-access-kicker">TRIVEXAAI · SECURE PROJECT ACCESS</p><h1>Verifying access</h1><p class="project-access-copy" id="studioStartupMessage">Please wait while TrivexaAI confirms your permissions for Video Studio.</p><div class="project-access-pills"><span>✦ Premium Access</span><span>◈ Protected Workspace</span><span>✓ Secure Verification</span></div><div id="studioStartupRecovery" hidden class="project-access-actions"><button id="studioStartupRetry" class="project-access-primary" type="button">Retry verification</button><a href="../#projects">Back to Projects</a></div><p class="project-access-status">Secure access check in progress</p></div>
+ <div class="project-access-card"><span class="project-access-mark" aria-hidden="true">✦</span><p class="project-access-kicker">TRIVEXAAI · SECURE PROJECT ACCESS</p><h1>Verifying access</h1><p class="project-access-copy" id="studioStartupMessage">Please wait while TrivexaAI confirms your permissions for Video Studio.</p><div class="project-access-pills"><span>✦ Premium Access</span><span>◈ Protected Workspace</span><span>✓ Secure Verification</span></div><div id="studioStartupRecovery" hidden class="project-access-actions"><a href="../#projects">Back to Projects</a></div><p class="project-access-status">Secure access check in progress</p></div>
 </div>
 <script>
 (function(){
@@ -323,7 +323,6 @@ button:disabled{cursor:not-allowed;filter:saturate(.7)}
  if(!root)return;
  var msg=document.getElementById("studioStartupMessage");
  var recovery=document.getElementById("studioStartupRecovery");
- var retry=document.getElementById("studioStartupRetry");
  window.__studioStartupAt=Date.now();
  window.__setStudioStartupMessage=function(text){if(msg)msg.textContent=text;};
  window.__hideStudioStartupLoading=function(){
@@ -344,7 +343,6 @@ button:disabled{cursor:not-allowed;filter:saturate(.7)}
   if(root.isConnected&&app&&app.hidden&&(!locked||locked.hidden)){
    if(msg)msg.textContent="Video Studio is taking longer than expected to open. Please try again.";
    if(recovery){recovery.hidden=false;recovery.style.display="flex";}
-   if(retry)retry.addEventListener("click",function(){location.reload();},{once:true});
   }
  },45000);
 })();
