@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://creatorkit-ai.abubakar647648.workers.dev" crossorigin>
 <link rel="stylesheet" href="./editor.css">
-<script type="module" src="./editor.js"></script>
+<script type="module" src="./editor.js?v=20261212-startup-retry1"></script>
 </head>
 <body>
 
@@ -76,21 +76,18 @@
     if(recovery){recovery.hidden=false;recovery.style.display="flex";}
     if(retry)retry.addEventListener("click",function(){location.reload();},{once:true});
   }
-  // Only a failed editor module or a genuine startup timeout may expose recovery.
-  // Unrelated page errors/rejected background promises must not interrupt a valid startup.
+  // A failed module load or an explicit startup failure may expose recovery.
+  // Merely waiting for Firebase or the Worker never reveals Retry.
   window.addEventListener("error",function(event){
     var target=event.target;
     if(target&&target.tagName==="SCRIPT"&&target.type==="module"){
       showProblem("The editor could not load its main application file. Please try again.");
     }
   },true);
-  window.setTimeout(function(){
-    var editor=document.getElementById("editorApp");
-    var access=document.getElementById("accessMessage");
-    if(root.isConnected&&!root.classList.contains("is-exiting")&&editor&&editor.hidden&&(!access||access.hidden)){
-      showProblem("The editor is still preparing your project. Please wait a little longer, or try again if it remains stuck.");
-    }
-  },60000);
+  window.addEventListener("trivexaai-editor-startup-failed",function(event){
+    var detail=event&&event.detail||{};
+    showProblem(detail.message||"Video Studio could not finish starting. Please try again.");
+  });
 })();
 </script>
 
