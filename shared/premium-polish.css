@@ -1,0 +1,52 @@
+/* TrivexaAI Premium Polish System
+   Shared visual refinement only: no layout, workflow, auth, or API changes. */
+:root {
+  --tvx-premium-border: rgba(183, 145, 255, .24);
+  --tvx-premium-border-hover: rgba(196, 157, 255, .58);
+  --tvx-premium-ring: rgba(155, 108, 255, .24);
+  --tvx-premium-shadow: 0 14px 38px rgba(4, 2, 12, .22);
+  --tvx-premium-ease: cubic-bezier(.2, .7, .2, 1);
+}
+html { text-rendering: optimizeLegibility; -webkit-font-smoothing: antialiased; }
+::selection { background: rgba(155, 108, 255, .34); color: #fff; }
+:where(button, a, input, select, textarea) { -webkit-tap-highlight-color: transparent; }
+:where(button, input, select, textarea) { transition: border-color .18s var(--tvx-premium-ease), box-shadow .18s var(--tvx-premium-ease), background-color .18s var(--tvx-premium-ease), color .18s var(--tvx-premium-ease); }
+:where(button, a, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid #c6a6ff;
+  outline-offset: 3px;
+  box-shadow: 0 0 0 4px var(--tvx-premium-ring);
+}
+:where(button, input[type="button"], input[type="submit"]) { touch-action: manipulation; }
+:where(button, input[type="button"], input[type="submit"]):disabled,
+:where(button, input[type="button"], input[type="submit"])[aria-disabled="true"] {
+  cursor: not-allowed;
+  filter: saturate(.72);
+}
+:where(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea):focus {
+  border-color: #9b6cff !important;
+  box-shadow: 0 0 0 3px var(--tvx-premium-ring) !important;
+}
+:where(.panel, .card, .tool-card, .project-card, .start-card, .mode-card, .feature-card, .workspace-card, .kit) {
+  backface-visibility: hidden;
+}
+:where(.tool-card, .project-card, .start-card, .mode-card, .feature-card, .workspace-card, .kit) {
+  transition: transform .22s var(--tvx-premium-ease), border-color .22s var(--tvx-premium-ease), box-shadow .22s var(--tvx-premium-ease), background-color .22s var(--tvx-premium-ease);
+}
+@media (hover:hover) and (pointer:fine) {
+  :where(.tool-card, .project-card, .start-card, .mode-card, .feature-card, .workspace-card, .kit):hover {
+    border-color: var(--tvx-premium-border-hover);
+    box-shadow: var(--tvx-premium-shadow);
+  }
+}
+:where(.panel, .card, .tool-card, .project-card, .start-card, .mode-card, .feature-card, .workspace-card, .kit) {
+  border-color: var(--tvx-premium-border);
+}
+:where(button, .btn, .button, [role="button"]) { font-weight: 650; }
+:where(table) { border-collapse: separate; border-spacing: 0; }
+:where(th) { letter-spacing: .025em; }
+:where(img, video, canvas) { max-width: 100%; }
+:where(dialog, [role="dialog"]) { color: inherit; }
+:where(:focus) { scroll-margin-block: 90px; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+}
