@@ -1,0 +1,90 @@
+/* TrivexaAI Admin Console — focused accessibility and responsive finish.
+   Visual-only layer: no permissions, data, API, or action behavior changes. */
+:root{
+  --admin-focus:rgba(183,145,255,.34);
+  --admin-cyan:#65e6fa;
+}
+#adminGate,#adminApp{min-width:0}
+#adminGate :is(a,button),#adminApp :is(a,button,input,select,textarea){
+  -webkit-tap-highlight-color:transparent;
+}
+#adminGate :is(a,button):focus-visible,
+#adminApp :is(a,button,input,select,textarea):focus-visible{
+  outline:2px solid #c4a5ff;
+  outline-offset:3px;
+  box-shadow:0 0 0 5px var(--admin-focus);
+}
+#adminApp .panel{
+  min-width:0;
+  scroll-margin-top:18px;
+}
+#adminApp .panel>.row{
+  min-width:0;
+}
+#adminApp :is(input,select,textarea){
+  max-width:100%;
+  accent-color:#a78bfa;
+}
+#adminApp select,
+#adminApp textarea{
+  color:#faf8ff;
+  background-color:#0d112d;
+  border:1px solid rgba(151,132,220,.55);
+  border-radius:11px;
+}
+#adminApp select{min-height:40px;padding:9px 34px 9px 11px}
+#adminApp textarea{padding:11px 12px;line-height:1.55;resize:vertical}
+#adminApp .table{
+  overscroll-behavior-x:contain;
+  scrollbar-width:thin;
+  scrollbar-color:#7658bd #11132e;
+}
+#adminApp .table table{font-variant-numeric:tabular-nums}
+#adminApp .table td{line-height:1.45}
+#adminApp .live-stat,
+#adminApp .usage-card,
+#adminApp .feedback-card,
+#adminApp .support-thread{
+  min-width:0;
+}
+#adminApp .live-stat-value{font-variant-numeric:tabular-nums}
+#adminApp :is(#status,#liveOverviewStatus,#usageInsightsStatus,#supportStatus,#feedbackStatus){
+  overflow-wrap:anywhere;
+}
+#adminApp .feedback-message,
+#adminApp .support-message{line-height:1.6}
+#adminApp .support-item:focus-visible{
+  outline:2px solid #c4a5ff;
+  outline-offset:2px;
+}
+#adminApp .actions{align-items:center}
+#adminApp .actions button{white-space:nowrap}
+@media(max-width:760px){
+  #adminApp .top{gap:10px}
+  #adminApp .top .btn{min-height:42px}
+  #adminApp .live-overview-head{align-items:flex-start}
+  #adminApp .usage-toolbar{display:flex;flex-wrap:wrap;gap:8px;width:100%}
+  #adminApp .usage-toolbar select{flex:1 1 150px;min-width:0}
+  #adminApp .usage-toolbar button{flex:1 1 150px}
+  #adminApp .support-thread{padding:10px}
+}
+@media(max-width:520px){
+  #adminApp .wrap{width:calc(100% - 20px)}
+  #adminApp .top{align-items:center}
+  #adminApp .brand{min-width:0}
+  #adminApp .top>.btn{padding-inline:10px}
+  #adminApp .live-stats,
+  #adminApp .live-stats.usage-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #adminApp .live-stat{padding:12px;min-width:0}
+  #adminApp .live-stat-value{font-size:clamp(19px,6vw,27px)}
+  #adminApp .panel>.row>h2{max-width:100%}
+  #adminApp .actions{min-width:0}
+  #adminApp .feedback-controls,
+  #adminApp .support-controls{align-items:stretch}
+  #adminApp .feedback-controls>*,
+  #adminApp .support-controls>*{max-width:100%}
+  #adminApp .support-thread-toolbar{gap:8px;flex-wrap:wrap}
+}
+@media(prefers-reduced-motion:reduce){
+  #adminApp :is(a,button,.support-item){scroll-behavior:auto;transition:none!important}
+}
