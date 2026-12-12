@@ -82,6 +82,7 @@ button,input,select,textarea{font:inherit}button,a{-webkit-tap-highlight-color:t
 @media(max-width:700px){.month-workspace{grid-template-columns:1fr}.day-detail-content{display:grid;grid-template-columns:1fr 1fr;gap:8px}.day-detail .item-card{margin:0}.day-detail-empty{grid-column:1/-1}.add-day{grid-column:1/-1}.month-cell{min-height:84px;padding:5px 4px}.event-meta{display:none}.event-title{-webkit-line-clamp:2;font-size:9px}}
 @media(max-width:520px){.toolbar{padding:9px}.date-label{min-width:0;font-size:13px}.weekday{padding:7px 1px;font-size:8px}.month-cell{min-height:71px;padding:4px 2px}.day-heading{margin-bottom:3px}.day-number{width:20px;height:20px;font-size:9px}.day-count{font-size:7px}.month-cell .event{margin-top:3px;padding:3px 2px}.event-title{font-size:9px}.more{font-size:7px}.day-detail-content{grid-template-columns:1fr}.day-detail .item-card{grid-template-columns:auto minmax(0,1fr)}.filters{grid-template-columns:1fr 1fr}.filter-field.search{grid-column:1/-1}.filter-date{grid-column:1/-1}}
 </style>
+<link rel="stylesheet" href="../shared/project-access.css?v=20261212">
 </head>
 <body>
 <header class="topbar">
@@ -144,7 +145,7 @@ button,input,select,textarea{font:inherit}button,a{-webkit-tap-highlight-color:t
   <section class="activity" aria-labelledby="activityTitle" hidden><h2 id="activityTitle">Recent calendar activity</h2><div class="activity-list" id="activityList"></div></section>
   <p class="toast" id="statusMessage" role="status" aria-live="polite"></p>
 </main>
-<div id="authLoading" class="empty"><div><span class="empty-icon" aria-hidden="true">✦</span><strong>Checking your sign-in</strong><p>Open your signed-in Creator Hub account to use your local calendar.</p></div></div>
+<div id="authLoading" class="project-access-gate" role="status" aria-live="polite"><div class="project-access-card"><span class="project-access-mark">✦</span><p class="project-access-kicker">TRIVEXAAI · SECURE PROJECT ACCESS</p><h1 id="calendarAccessTitle">Verifying access</h1><p id="calendarAccessMessage" class="project-access-copy">Please wait while TrivexaAI confirms your permissions for Content Calendar.</p><div class="project-access-pills"><span>✦ Premium Access</span><span>◈ Protected Workspace</span><span>✓ Secure Verification</span></div><div class="project-access-actions"><button id="calendarAccessRetry" class="project-access-primary" type="button" hidden>Retry verification</button><a href="../#projects">← Back to Projects</a></div><p id="calendarAccessStatus" class="project-access-status">Secure access check in progress</p></div></div>
 
 <dialog id="itemDialog" aria-labelledby="itemDialogTitle">
   <form id="itemForm">
@@ -175,7 +176,7 @@ button,input,select,textarea{font:inherit}button,a{-webkit-tap-highlight-color:t
 </dialog>
 
 <script type="module">
-import {auth,authReady,authConfigured,workerRequest} from "../auth/auth-client.js?v=calendar-auth-timeout-20261209";
+import {auth,authReady,authConfigured,workerRequest,getAccountProfile} from "../auth/auth-client.js?v=calendar-auth-timeout-20261209";
 import {mountNotificationCenter} from "../shared/notification-center.js";
 const $=id=>document.getElementById(id);
 const app=$("calendarApp"),authLoading=$("authLoading"),statuses=["Idea","Draft","Ready","Published"];
@@ -226,7 +227,26 @@ function clearFilters(){["searchInput","platformFilter","statusFilter","fromDate
 function reminderMetadata(item){const plannedDate=new Date(item.plannedAt);if(Number.isNaN(plannedDate.getTime()))return null;const plannedAt=Math.floor(plannedDate.getTime()/1000),remindDate=new Date(dateKey(item.plannedAt)+"T09:00:00"),plannedReminder=Math.min(plannedAt,Math.floor(remindDate.getTime()/1000)),remindAt=plannedReminder;return {itemId:item.id,title:item.title.slice(0,100),platform:item.platform,plannedAt:plannedAt,remindAt:remindAt,status:item.status,enabled:item.reminderEnabled!==false};}
 function syncCalendarReminders(list){const source=Array.isArray(list)?list:items,payloads=source.map(reminderMetadata).filter(Boolean),deletes=pendingReminderDeletes.slice(),limit=Math.max(payloads.length,deletes.length);if(!limit)return Promise.resolve(true);const chunks=[];for(let i=0;i<limit;i+=100)chunks.push({items:payloads.slice(i,i+100),cancelledItemIds:deletes.slice(i,i+100)});const run=reminderSyncQueue.catch(()=>{}).then(async()=>{for(const chunk of chunks)await workerRequest({action:"calendar_reminder_sync",items:chunk.items,cancelledItemIds:chunk.cancelledItemIds});if(deletes.length){const sent=new Set(deletes);pendingReminderDeletes=pendingReminderDeletes.filter(id=>!sent.has(id));persist();}return true;}).catch(error=>{showStatus("Calendar saved on this device, but its reminder could not be synced. Reopen the calendar online to retry.",true);return false;});reminderSyncQueue=run;return run;}
 function bind(){$("filtersToggle").addEventListener("click",()=>{const panel=$("filterPanel"),open=panel.hidden;panel.hidden=!open;$("filtersToggle").setAttribute("aria-expanded",String(open));});$("previous").addEventListener("click",()=>{cursor.setDate(1);cursor.setMonth(cursor.getMonth()-1);selectedDay="";render();});$("next").addEventListener("click",()=>{cursor.setDate(1);cursor.setMonth(cursor.getMonth()+1);selectedDay="";render();});$("today").addEventListener("click",()=>{cursor=new Date(today);selectedDay=dayKey(today);render();});$("newItem").addEventListener("click",()=>openItem(null));$("itemForm").addEventListener("submit",handleItemSubmit);$("cancelItem").addEventListener("click",()=>{$("itemDialog").close();clearForm();});$("itemDialog").addEventListener("close",clearForm);$("itemList").addEventListener("click",onListAction);$("itemList").addEventListener("change",event=>{if(event.target.matches("[data-status-id]"))onStatusChange(event);if(event.target.matches("[data-select-id]")){if(event.target.checked)selected.add(event.target.dataset.selectId);else selected.delete(event.target.dataset.selectId);render();}});["searchInput","platformFilter","statusFilter","fromDate","toDate"].forEach(id=>$(id).addEventListener(id==="searchInput"?"input":"change",render));$("clearFilters").addEventListener("click",clearFilters);$("exportButton").addEventListener("click",exportSelected);$("presetsButton").addEventListener("click",()=>{$("presetStart").value=[today.getFullYear(),String(today.getMonth()+1).padStart(2,"0"),String(today.getDate()).padStart(2,"0")].join("-");makePresetPreview();$("presetDialog").showModal();});$("cancelPreset").addEventListener("click",()=>$("presetDialog").close());$("presetSelect").addEventListener("change",makePresetPreview);$("presetStart").addEventListener("change",makePresetPreview);$("confirmPreset").addEventListener("click",addPreset);$("monthGrid").addEventListener("click",event=>{const button=event.target.closest("[data-day-select]");if(!button)return;selectedDay=button.dataset.daySelect;const picked=new Date(selectedDay+"T12:00:00");if(picked.getMonth()!==cursor.getMonth()||picked.getFullYear()!==cursor.getFullYear())cursor=new Date(picked.getFullYear(),picked.getMonth(),1);render();});$("addToSelectedDay").addEventListener("click",()=>openItem(null,selectedDay));$("dayDetailItems").addEventListener("click",onListAction);$("dayDetailItems").addEventListener("change",event=>{if(event.target.matches("[data-status-id]"))onStatusChange(event);if(event.target.matches("[data-select-id]")){if(event.target.checked)selected.add(event.target.dataset.selectId);else selected.delete(event.target.dataset.selectId);render();}});["monthGrid","weekGrid"].forEach(id=>$(id).addEventListener("change",event=>{if(event.target.matches("[data-status-id]"))onStatusChange(event);if(event.target.matches("[data-select-id]")){if(event.target.checked)selected.add(event.target.dataset.selectId);else selected.delete(event.target.dataset.selectId);render();}}));}
-authReady.then(()=>{if(!authConfigured||!auth?.currentUser){const next=encodeURIComponent(location.href);location.replace("../auth/login.html?next="+next);return;}ownerUid=auth.currentUser.uid;loadState();bind();mountNotificationCenter({workerRequest});app.hidden=false;authLoading.hidden=true;render();void syncCalendarReminders(items);}).catch(error=>{authLoading.innerHTML='<div><span class="empty-icon" aria-hidden="true">!</span><strong>Calendar could not open</strong><p>Reload this page from your signed-in Creator Hub.</p></div>';});
+let calendarBootBusy=false;
+async function startCalendar(){
+ if(calendarBootBusy)return;
+ calendarBootBusy=true;
+ const title=$("calendarAccessTitle"),message=$("calendarAccessMessage"),status=$("calendarAccessStatus"),retry=$("calendarAccessRetry");
+ retry.hidden=true;retry.disabled=true;title.textContent="Verifying access";message.textContent="Please wait while TrivexaAI confirms your permissions for Content Calendar.";status.textContent="Secure access check in progress";
+ try{
+  await authReady;
+  if(!authConfigured||!auth?.currentUser){const next=encodeURIComponent(location.href);location.replace("../auth/login.html?next="+next);return;}
+  const profile=await getAccountProfile();
+  if(profile?.access?.advancedFeatures!==true)throw new Error("Your account needs Premium Projects approval to open Content Calendar. Please review your access status in My Account.");
+  ownerUid=auth.currentUser.uid;loadState();bind();mountNotificationCenter({workerRequest});app.hidden=false;authLoading.hidden=true;render();void syncCalendarReminders(items);
+ }catch(error){
+  title.textContent=error?.code==="ADVANCED_ACCESS_REQUIRED"?"Premium access required":"Access verification failed";
+  message.textContent=error?.message||"Your account could not be verified. The Content Calendar remains locked.";
+  status.textContent="Workspace locked until secure verification succeeds";retry.hidden=false;
+ }finally{calendarBootBusy=false;retry.disabled=false;}
+}
+$("calendarAccessRetry").addEventListener("click",startCalendar);
+startCalendar();
 </script>
 </body>
 </html>
