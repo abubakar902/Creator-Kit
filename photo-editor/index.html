@@ -423,11 +423,10 @@ body.photo-access-granted #photoAccessGate{display:none!important}
   </style>
   <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
   <script type="module" src="./app.js"></script>
+<link rel="stylesheet" href="../shared/project-access.css?v=20261212">
 </head>
 <body>
-<section id="photoAccessGate" class="photo-access-gate" role="status" aria-live="polite">
- <div class="photo-access-card"><span class="photo-access-mark">✦</span><p class="photo-access-kicker">TRIVEXAAI · SECURE CREATOR WORKSPACE</p><h1 id="photoAccessTitle">Verifying premium access</h1><p id="photoAccessMessage">Please wait while we securely confirm your account permissions.</p><div class="photo-access-note"><span>✦ Premium Photo Studio</span><span>◈ Pro editing tools</span><span>✓ Private projects</span></div><div class="photo-access-actions"><button id="retryPhotoAccess" class="photo-access-primary" type="button" hidden>Retry verification</button><a class="photo-access-back" href="../#projects">← Back to Projects</a></div><p id="photoAccessStatus" class="photo-access-status">Secure access check in progress</p></div>
-</section>
+<section id="photoAccessGate" class="project-access-gate" role="status" aria-live="polite"><div class="project-access-card"><span class="project-access-mark" aria-hidden="true">✦</span><p class="project-access-kicker">TRIVEXAAI · SECURE PROJECT ACCESS</p><h1 id="photoAccessTitle">Verifying access</h1><p class="project-access-copy" id="photoAccessMessage">Please wait while TrivexaAI confirms your permissions for Photo Editor.</p><div class="project-access-pills"><span>✦ Premium Access</span><span>◈ Protected Workspace</span><span>✓ Secure Verification</span></div><div class="project-access-actions"><button id="retryPhotoAccess" class="project-access-primary" type="button" hidden>Retry verification</button><a href="../#projects">← Back to Projects</a></div><p id="photoAccessStatus" class="project-access-status">Secure access check in progress</p></div></section>
 
 <header class="topbar">
  <div class="brand"><img class="brand-logo" src="./trivexa-photo-studio.svg" alt="TrivexaAI Photo Studio"></div>
