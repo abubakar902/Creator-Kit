@@ -55,7 +55,6 @@
   <div class="editor-boot-progress"><span></span></div>
   <div class="editor-boot-foot"><span>PREPARING YOUR WORKSPACE</span><span>TRIVEXAAI VIDEO EDITOR</span></div>
   <div id="editorStartupRecovery" hidden style="margin-top:20px;gap:9px;justify-content:center;flex-wrap:wrap">
-   <button type="button" id="editorStartupRetry" style="border:0;border-radius:10px;padding:10px 16px;background:linear-gradient(100deg,#477ea9,#6250a8);color:#fff;font-weight:800;cursor:pointer">Try Again</button>
    <a class="editor-return-studio" href="./" style="display:inline-flex;align-items:center;border:1px solid #45617e;border-radius:10px;padding:10px 16px;background:#142033;color:#e2edff;text-decoration:none;font-weight:700">Back to Studio</a>
   </div>
  </div>
@@ -67,17 +66,15 @@
   if(!root)return;
   var message=document.getElementById("editorLoadingMessage");
   var recovery=document.getElementById("editorStartupRecovery");
-  var retry=document.getElementById("editorStartupRetry");
   var recovered=false;
   function showProblem(text){
     if(recovered||!root.isConnected||root.classList.contains("is-exiting"))return;
     recovered=true;
     if(message)message.textContent=text;
     if(recovery){recovery.hidden=false;recovery.style.display="flex";}
-    if(retry)retry.addEventListener("click",function(){location.reload();},{once:true});
   }
-  // Retry is shown only after editor.js has completed its access check
-  // and explicitly reports a startup failure. Never show it during verification.
+  // Show the startup error only after editor.js explicitly reports a failure.
+  // No retry control is offered; the user can return to Video Studio.
   window.addEventListener("trivexaai-editor-startup-failed",function(event){
     var detail=event&&event.detail||{};
     showProblem(detail.message||"Video Studio could not finish starting. Please try again.");
