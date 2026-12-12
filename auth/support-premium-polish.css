@@ -1,0 +1,194 @@
+/* TrivexaAI Helpdesk — premium visual refinement.
+   CSS-only: preserve support request, reply, reopen and status workflows. */
+header{
+  max-width:1160px;
+  padding:20px 24px;
+}
+.brand{
+  letter-spacing:-.7px;
+  text-shadow:0 5px 22px rgba(155,108,255,.2);
+}
+.support-nav{gap:9px}
+.support-resource,.account-nav{
+  min-height:40px;
+  border-color:rgba(166,140,230,.38);
+  background:linear-gradient(145deg,rgba(39,31,77,.9),rgba(19,27,57,.94));
+  box-shadow:0 7px 20px rgba(0,0,0,.17),inset 0 1px rgba(255,255,255,.05);
+  transition:transform .18s,border-color .18s,box-shadow .18s,background .18s;
+}
+.support-resource:hover,.account-nav:hover{
+  border-color:#c2a5ff;
+  background:linear-gradient(145deg,rgba(57,43,101,.96),rgba(25,39,76,.98));
+  box-shadow:0 10px 25px rgba(91,62,167,.22);
+  transform:translateY(-2px);
+}
+main{margin-top:25px}
+.intro{
+  padding:4px 2px 17px;
+}
+.intro h1{
+  font-size:clamp(30px,5vw,42px);
+  letter-spacing:-1.3px;
+  line-height:1.12;
+  text-shadow:0 8px 30px rgba(119,83,211,.18);
+}
+.intro .muted{max-width:650px;line-height:1.7}
+.layout{gap:16px;align-items:start}
+.panel{
+  padding:clamp(17px,2.5vw,22px);
+  border-color:rgba(147,127,213,.36);
+  border-radius:19px;
+  background:radial-gradient(ellipse at 100% 0,rgba(117,82,201,.13),transparent 48%),linear-gradient(145deg,rgba(29,27,67,.98),rgba(13,19,44,.99));
+  box-shadow:0 19px 48px rgba(0,0,0,.26),inset 0 1px rgba(255,255,255,.05);
+}
+.panel h2{font-size:17px;letter-spacing:-.35px}
+.field label{color:#e9ddff;font-size:11px;letter-spacing:.15px}
+input,textarea{
+  border-color:rgba(144,127,198,.42);
+  background:linear-gradient(145deg,#0c122c,#11132e);
+  transition:border-color .18s,box-shadow .18s,background .18s;
+}
+input:hover,textarea:hover{border-color:rgba(177,145,255,.62)}
+input:focus,textarea:focus{
+  border-color:#c0a0ff;
+  box-shadow:0 0 0 3px rgba(155,108,255,.18),0 8px 22px rgba(0,0,0,.14);
+}
+button{
+  min-height:42px;
+  box-shadow:0 8px 22px rgba(125,76,213,.22),inset 0 1px rgba(255,255,255,.16);
+  transition:transform .18s,filter .18s,box-shadow .18s,border-color .18s;
+}
+button:hover:not(:disabled){
+  filter:brightness(1.08);
+  transform:translateY(-1px);
+  box-shadow:0 11px 26px rgba(125,76,213,.29),inset 0 1px rgba(255,255,255,.18);
+}
+button:active:not(:disabled){transform:translateY(0)}
+button.secondary{
+  box-shadow:inset 0 1px rgba(255,255,255,.04);
+}
+.task-list{
+  max-height:390px;
+  gap:9px;
+  padding:2px 4px 2px 2px;
+  scrollbar-width:thin;
+  scrollbar-color:#7054b4 #11132e;
+}
+.task-item{
+  padding:13px;
+  border-color:rgba(147,129,211,.28);
+  background:linear-gradient(145deg,rgba(12,19,44,.98),rgba(22,19,49,.98));
+  box-shadow:inset 0 1px rgba(255,255,255,.035);
+  transition:transform .18s,border-color .18s,background .18s,box-shadow .18s;
+}
+.task-item:hover{
+  transform:translateY(-1px);
+  border-color:rgba(183,150,255,.7);
+  background:linear-gradient(145deg,#1d214b,#241b43);
+  box-shadow:0 8px 20px rgba(0,0,0,.17);
+}
+.task-item.active{
+  border-color:#b99aff;
+  background:linear-gradient(120deg,rgba(105,68,180,.38),rgba(30,37,79,.96));
+  box-shadow:0 0 0 1px rgba(174,139,255,.16),0 9px 24px rgba(86,55,160,.16);
+}
+.task-item strong{font-size:12px;line-height:1.45;overflow-wrap:anywhere}
+.task-item small{line-height:1.5;overflow-wrap:anywhere}
+.status{
+  border-color:rgba(178,148,255,.34);
+  background:rgba(128,91,210,.13);
+  color:#e5d8ff;
+  font-weight:850;
+}
+#threadSubject{overflow-wrap:anywhere}
+#threadId{display:block;margin-top:5px;overflow-wrap:anywhere}
+.thread-head{
+  align-items:center;
+  border-color:rgba(151,132,220,.22);
+  padding-bottom:15px;
+}
+.messages{
+  min-height:210px;
+  max-height:520px;
+  padding:17px 7px;
+  border-radius:14px;
+  background:radial-gradient(ellipse at 50% 0,rgba(130,91,214,.09),transparent 65%),rgba(7,12,31,.28);
+  scrollbar-width:thin;
+  scrollbar-color:#7054b4 #11132e;
+}
+.bubble{
+  width:min(88%,620px);
+  max-width:88%;
+  padding:12px 14px;
+  border-radius:15px 15px 15px 5px;
+  background:linear-gradient(145deg,#111a35,#171a3b);
+  border-color:rgba(105,192,214,.22);
+  box-shadow:0 8px 22px rgba(0,0,0,.16);
+  font-size:13px;
+  line-height:1.65;
+}
+.bubble.user{
+  border-radius:15px 15px 5px 15px;
+  background:linear-gradient(145deg,#34205e,#28214e);
+  border-color:rgba(184,143,255,.38);
+}
+.bubble small{line-height:1.5}
+.reply{
+  margin-top:14px;
+  padding:15px;
+  border:1px solid rgba(161,132,225,.28);
+  border-radius:16px;
+  background:linear-gradient(145deg,rgba(25,26,61,.82),rgba(12,19,43,.94));
+  box-shadow:0 10px 27px rgba(0,0,0,.15);
+}
+.reply label{font-size:12px;color:#e8dcff}
+#replyMessage{min-height:120px;line-height:1.65}
+#sendReply,#sendTask{
+  min-height:44px;
+  padding:11px 17px;
+  border-radius:12px;
+}
+.hint{line-height:1.6}
+.empty{
+  border-color:rgba(154,133,215,.36);
+  background:rgba(10,15,37,.35);
+  line-height:1.65;
+}
+.closed-notice{
+  border-color:rgba(255,105,137,.42);
+  box-shadow:0 10px 26px rgba(0,0,0,.16);
+}
+#notice{
+  padding:9px 12px;
+  border:1px solid rgba(151,132,220,.2);
+  border-radius:11px;
+  background:rgba(10,14,34,.38);
+  line-height:1.55;
+}
+:where(a,button,input,textarea):focus-visible{
+  outline:2px solid #d2b7ff;
+  outline-offset:3px;
+}
+@media(max-width:760px){
+  header{padding:16px}
+  main{margin-top:17px}
+  .layout{grid-template-columns:minmax(0,1fr);gap:12px}
+  .task-list{max-height:260px}
+  .messages{min-height:170px;max-height:420px}
+  .bubble{width:96%;max-width:96%}
+}
+@media(max-width:480px){
+  header{align-items:flex-start}
+  .support-nav{justify-content:flex-start}
+  .support-resource,.account-nav{min-height:37px}
+  main{width:calc(100% - 22px)}
+  .intro{padding-bottom:10px}
+  .panel{padding:14px;border-radius:16px}
+  .thread-head{align-items:flex-start}
+  .reply{padding:12px}
+  #sendReply,#sendTask{width:100%}
+}
+@media(prefers-reduced-motion:reduce){
+  .support-resource,.account-nav,button,.task-item,input,textarea{transition:none!important}
+  .support-resource:hover,.account-nav:hover,.task-item:hover,button:hover{transform:none}
+}
