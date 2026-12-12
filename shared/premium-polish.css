@@ -87,3 +87,41 @@ html { text-rendering: optimizeLegibility; -webkit-font-smoothing: antialiased; 
   border-color: #c9adff;
   box-shadow: 0 18px 42px rgba(5, 2, 18, .38), 0 0 0 1px rgba(155,108,255,.18);
 }
+
+/* Photo Studio and creator workspaces: consistent depth and interaction states. */
+.start-card, .recent-card, .tool-tile, .help-card {
+  border-color: rgba(183, 145, 255, .24);
+  box-shadow: 0 8px 24px rgba(4, 2, 12, .16);
+}
+.start-card:hover, .recent-card:hover, .tool-tile:hover, .help-card:hover {
+  border-color: rgba(196, 157, 255, .7);
+  box-shadow: 0 16px 38px rgba(4, 2, 12, .3), 0 0 0 1px rgba(155,108,255,.12);
+}
+.mode-card, .item-card, .project-item, .template-card, .format-card, .wizard-panel {
+  border-color: rgba(183, 145, 255, .24);
+}
+.mode-card:hover, .item-card:hover, .project-item:hover, .template-card:hover, .format-card:hover {
+  border-color: rgba(196, 157, 255, .66);
+  box-shadow: 0 14px 34px rgba(4, 2, 12, .28);
+}
+.workflow-step, .preview-toolbar, .timeline-toolbar, .panel-heading, .list-toolbar {
+  border-color: rgba(183, 145, 255, .22);
+}
+.side-item, .tab, .filter-chip, .small-button, .rail-btn, .layer-track, .timeline-track-row {
+  transition: border-color .18s var(--tvx-premium-ease), background-color .18s var(--tvx-premium-ease), box-shadow .18s var(--tvx-premium-ease), color .18s var(--tvx-premium-ease);
+}
+:where(.side-item, .tab, .filter-chip, .small-button, .rail-btn, .layer-track, .timeline-track-row):focus-visible {
+  outline: 2px solid #c6a6ff;
+  outline-offset: 2px;
+}
+:where(.primary-button, .secondary-button, .danger-button, .text-button, .welcome-btn, .small-button, .date-btn, .nav-btn) {
+  font-weight: 700;
+}
+:where(.panel, .lower-panel, .right-panel, .left-panel, .bottom-panel, .inspector-panel, .settings-panel, .analysis-panel, .channel-details-panel) {
+  box-shadow: 0 12px 32px rgba(4, 2, 12, .16);
+}
+@media (hover:hover) and (pointer:fine) {
+  :where(.primary-button, .secondary-button, .welcome-btn, .small-button, .date-btn, .nav-btn):not(:disabled):hover {
+    filter: brightness(1.08);
+  }
+}
