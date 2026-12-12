@@ -3689,7 +3689,11 @@ async function initialise(){
   await authReady;
   if(!auth?.currentUser){location.replace("../auth/login.html?next="+encodeURIComponent(location.href));return;}
   setEditorLoadingMessage("Preparing your editing workspace…");
-  const p=await getAccountProfile();
+  let profileTimer;
+  const p=await Promise.race([
+   getAccountProfile(),
+   new Promise((_,reject)=>{profileTimer=setTimeout(()=>reject(new Error("Account permission verification timed out. Check your connection and try again.")),45000);})
+  ]).finally(()=>clearTimeout(profileTimer));
   if(!p?.access?.videoStudio){
    $("accessMessage").hidden=false;
    await finishEditorLoading();
@@ -3728,9 +3732,11 @@ async function initialise(){
   setEditorLoadingMessage("Your editor is ready!");
   await finishEditorLoading();
  }catch(e){
+  const startupMessage="Video Studio could not finish starting: "+(e?.message||"Please try again.");
+  window.dispatchEvent(new CustomEvent("trivexaai-editor-startup-failed",{detail:{message:startupMessage}}));
   $("accessMessage").hidden=false;
   $("accessMessage").querySelector("h2").textContent="Unable to open Video Studio";
-  $("accessMessage").querySelector("p").textContent="We could not open the editor: "+e.message;
+  $("accessMessage").querySelector("p").textContent="We could not open the editor: "+(e?.message||"Unknown startup error.");
   await finishEditorLoading();
  }
 }
