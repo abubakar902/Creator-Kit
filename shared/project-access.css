@@ -1,0 +1,27 @@
+/* Shared TrivexaAI Premium Projects access screen */
+.project-access-gate{
+ position:fixed!important;inset:0!important;z-index:99999!important;display:grid!important;place-items:center!important;
+ min-height:100vh;padding:24px!important;overflow:auto;
+ background:radial-gradient(ellipse at 50% 18%,rgba(111,65,165,.38),transparent 48%),radial-gradient(circle at 85% 82%,rgba(183,75,204,.12),transparent 34%),#090712!important;
+}
+.project-access-gate[hidden]{display:none!important}
+.project-access-card{
+ position:relative;width:min(100%,490px);padding:38px 32px;border:1px solid rgba(174,130,255,.36);border-radius:25px;
+ background:linear-gradient(150deg,rgba(35,25,56,.98),rgba(17,13,29,.99));
+ box-shadow:0 28px 90px rgba(0,0,0,.58),0 0 58px rgba(155,108,255,.16),inset 0 1px 0 rgba(255,255,255,.06);
+ text-align:center;overflow:hidden;
+}
+.project-access-card:before{content:"";position:absolute;top:0;left:13%;right:13%;height:1px;background:linear-gradient(90deg,transparent,#d9bdff,transparent)}
+.project-access-mark{display:grid;place-items:center;width:58px;height:58px;margin:0 auto 17px;border:1px solid rgba(221,193,255,.48);border-radius:18px;background:linear-gradient(140deg,#7651ed,#bd60df);box-shadow:0 0 34px rgba(165,108,255,.42);color:#fff;font-size:26px}
+.project-access-kicker{margin:0 0 9px!important;color:#d2b4ff!important;font-size:9px!important;font-weight:900!important;letter-spacing:1.9px!important;text-transform:uppercase}
+.project-access-card h1,.project-access-card h2{margin:8px 0 10px;color:#fbf8ff;font-size:clamp(23px,5vw,29px);line-height:1.2;letter-spacing:-.65px}
+.project-access-copy{margin:0 auto;color:#bfb3d1;font-size:12px;line-height:1.75;max-width:390px}
+.project-access-pills{display:flex;justify-content:center;flex-wrap:wrap;gap:7px;margin:19px 0}
+.project-access-pills span{padding:7px 9px;border:1px solid rgba(190,151,225,.2);border-radius:99px;background:rgba(255,255,255,.035);color:#dfd2f0;font-size:9px;font-weight:750}
+.project-access-actions{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:9px;margin-top:20px}
+.project-access-actions a,.project-access-actions button{display:inline-flex;align-items:center;justify-content:center;min-height:41px;padding:0 15px;border:1px solid rgba(190,151,255,.3);border-radius:11px;background:rgba(255,255,255,.05);color:#eadfff;font-size:11px;font-weight:800;text-decoration:none;cursor:pointer}
+.project-access-actions .project-access-primary{border:0;background:linear-gradient(105deg,#7650ed,#b34fda);color:#fff;box-shadow:0 8px 22px rgba(127,74,222,.28)}
+.project-access-status{min-height:16px;margin:15px 0 0!important;color:#9f91b4!important;font-size:9px!important;line-height:1.5!important}
+.project-access-gate.error .project-access-mark{background:linear-gradient(140deg,#8d3d71,#663e91)}
+@media(max-width:560px){.project-access-gate{padding:16px!important}.project-access-card{padding:30px 21px;border-radius:21px}.project-access-mark{width:52px;height:52px}}
+@media(prefers-reduced-motion:reduce){.project-access-card *{animation:none!important;transition:none!important}}
