@@ -33,13 +33,11 @@ let uploadUrl=null;
 let uploadFile=null;
 
 function showError(title,message){
- screen.classList.add("error");
- screen.innerHTML="";
- const mark=document.createElement("div");mark.className="loader";mark.textContent="!";
- const heading=document.createElement("h1");heading.textContent=title;
- const detail=document.createElement("p");detail.textContent=message;
- const link=document.createElement("a");link.href="../index.html";link.className="back-link";link.textContent="Return to Creator Hub";
- screen.append(mark,heading,detail,link);
+ screen.classList.add("error","project-access-gate");
+ screen.innerHTML='<div class="project-access-card"><span class="project-access-mark" aria-hidden="true">✦</span><p class="project-access-kicker">TRIVEXAAI · SECURE PROJECT ACCESS</p><h1></h1><p class="project-access-copy"></p><div class="project-access-pills"><span>✦ Premium Access</span><span>◈ Protected Workspace</span></div><div class="project-access-actions"><a class="project-access-primary" href="../auth/account.html">Open My Account</a><a href="../#projects">Back to Projects</a></div><p class="project-access-status">Workspace remains locked until access is verified.</p></div>';
+ const card=screen.querySelector(".project-access-card");
+ card.querySelector("h1").textContent=title;
+ card.querySelector(".project-access-copy").textContent=message;
  shell.setAttribute("aria-busy","false");
 }
 
