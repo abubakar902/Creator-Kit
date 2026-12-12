@@ -310,38 +310,12 @@ button:disabled{cursor:not-allowed;filter:saturate(.7)}
 }
 </style>
 <script type="module" src="./app.js"></script>
+<link rel="stylesheet" href="../shared/project-access.css?v=20261212">
 </head>
 <body>
 
-<div id="studioStartupLoading" class="studio-startup-loading" role="status" aria-live="polite" aria-label="Loading TrivexaAI Video Studio">
- <div class="studio-startup-card">
-  <div class="studio-startup-top">
-   <div class="studio-startup-brand">
-    <span class="studio-startup-logo" aria-hidden="true">▶</span>
-    <span>TrivexaAI<small>VIDEO STUDIO</small></span>
-   </div>
-   <span class="studio-startup-badge"><i></i> CREATIVE SPACE</span>
-  </div>
-  <div class="studio-startup-orbit" aria-hidden="true">
-   <span class="studio-startup-ring ring-one"></span>
-   <span class="studio-startup-ring ring-two"></span>
-   <span class="studio-startup-ring ring-three"></span>
-   <span class="studio-startup-orbit-dot dot-one"></span>
-   <span class="studio-startup-orbit-dot dot-two"></span>
-   <span class="studio-startup-core">✦</span>
-  </div>
-  <div class="studio-startup-copy">
-   <span class="studio-startup-kicker">YOUR NEXT CREATION STARTS HERE</span>
-   <h2>Opening Video Studio</h2>
-   <p id="studioStartupMessage">Checking your account and preparing your creative workspace…</p>
-  </div>
-  <div class="studio-startup-progress"><span></span></div>
-  <div class="studio-startup-footer"><span>SECURE WORKSPACE</span><span>TRIVEXAAI · VIDEO STUDIO</span></div>
-  <div id="studioStartupRecovery" hidden class="studio-startup-recovery">
-   <button id="studioStartupRetry" type="button">Try Again</button>
-   <a href="../">Back to Website</a>
-  </div>
- </div>
+<div id="studioStartupLoading" class="project-access-gate" role="status" aria-live="polite" aria-label="Verifying Video Studio access">
+ <div class="project-access-card"><span class="project-access-mark" aria-hidden="true">✦</span><p class="project-access-kicker">TRIVEXAAI · SECURE PROJECT ACCESS</p><h1>Verifying access</h1><p class="project-access-copy" id="studioStartupMessage">Please wait while TrivexaAI confirms your permissions for Video Studio.</p><div class="project-access-pills"><span>✦ Premium Access</span><span>◈ Protected Workspace</span><span>✓ Secure Verification</span></div><div id="studioStartupRecovery" hidden class="project-access-actions"><button id="studioStartupRetry" class="project-access-primary" type="button">Retry verification</button><a href="../#projects">Back to Projects</a></div><p class="project-access-status">Secure access check in progress</p></div>
 </div>
 <script>
 (function(){
@@ -536,7 +510,7 @@ button:disabled{cursor:not-allowed;filter:saturate(.7)}
   </div>
  </section>
 </div>
-<section class="panel locked" id="locked" hidden><div style="font-size:42px">🔒</div><h2>Video Studio access required</h2><p>Your account needs Video Studio approval to open this workspace. You can check your access status or redeem an invite from your account page.</p><a class="primary" style="display:inline-flex;align-items:center" href="../auth/account.html">Go to My Account →</a></section>
+<section class="project-access-gate error" id="locked" hidden role="alert"><div class="project-access-card"><span class="project-access-mark">✦</span><p class="project-access-kicker">TRIVEXAAI · SECURE PROJECT ACCESS</p><h1>Premium access required</h1><p class="project-access-copy">Your account does not currently have Premium Projects approval for Video Studio.</p><div class="project-access-pills"><span>✦ Premium Access</span><span>◈ Protected Workspace</span></div><div class="project-access-actions"><a class="project-access-primary" href="../auth/account.html">Open My Account</a><a href="../#projects">Back to Projects</a></div><p class="project-access-status">Workspace remains locked until access is verified.</p></div></section>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 </body>
