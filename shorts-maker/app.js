@@ -492,7 +492,6 @@ $('transcribe').onclick=async()=>{
  }
 }
 async function renderRecent(){try{const list=await dbAll();const root=$('recent');if(!list.length){root.innerHTML='<div class="empty">No saved projects yet. Choose a video, then save your first project.</div>';return;}root.replaceChildren();list.forEach(p=>{const row=document.createElement('div');row.className='project';const info=document.createElement('div');const title=document.createElement('strong');title.textContent=p.name;const meta=document.createElement('small');meta.textContent=p.count+' Shorts requested • '+fmt(p.duration)+' • '+(p.highlights?.length?p.highlights.length+' AI highlights':(p.transcript?.length?p.transcript.length+' transcript segments':'No transcript yet'))+' • Saved '+new Date(p.updated).toLocaleString();info.append(title,meta);const actions=document.createElement('div');actions.style.cssText='display:flex;gap:7px;flex-wrap:wrap;justify-content:flex-end';const load=document.createElement('button');load.className='clip-create';load.textContent=currentProject?.id===p.id?'Current project':'Resume';load.disabled=currentProject?.id===p.id;load.onclick=async()=>{try{await restoreProject(p);}catch(e){showStatus(e.message||'Could not restore this project.',true);}};const del=document.createElement('button');del.className='delete';del.textContent='Delete';del.onclick=async()=>{if(confirm('Delete this saved project and its local video?')){await dbDelete(p.id);if(currentProject?.id===p.id){currentProject=null;selected=null;}await renderRecent();}};actions.append(load,del);row.append(info,actions);root.append(row);});}catch(e){$('recent').innerHTML='<div class="empty">Local project storage is not available in this browser.</div>';}}
-(async()=>{try{await authReady;$('authState').textContent=auth?.currentUser?"Secure account connected":"Sign-in required — open the main TrivexaAI site to sign in";}catch(e){$('authState').textContent="Account connection unavailable — local upload and saving are still available";}})();
 async function restoreCloudProject(projectData){
  const existing=await dbAll(),names=new Set(existing.map(item=>String(item.name||"").toLowerCase()));
  const base=String(projectData.name||"Untitled Shorts Project").replace(/[<>]/g,"").slice(0,100)||"Untitled Shorts Project";
@@ -501,20 +500,52 @@ async function restoreCloudProject(projectData){
  restored.id=newId;restored.name=name;restored.created=restored.created||now;restored.updated=now;delete restored.video;restored.mediaMissing=true;restored.mediaNote="The original source video is not included in the cloud backup. Select the same video again on this device to preview and continue editing.";
  await dbAdd(restored);await renderRecent();await restoreProject(restored);return{id:newId,name};
 }
+let shortsAccessChecking=false;
+function setShortsGate(title,message,mode){
+ const titleNode=$('shortsAccessTitle'),messageNode=$('shortsAccessStatus'),spinner=$('shortsAccessSpinner');
+ const retry=$('shortsAccessRetry'),signIn=$('shortsAccessSignIn'),account=$('shortsAccessAccount');
+ if(titleNode)titleNode.textContent=title;
+ if(messageNode)messageNode.textContent=message;
+ if(spinner)spinner.hidden=mode!=='checking';
+ if(retry)retry.hidden=mode==='checking'||mode==='signin';
+ if(signIn)signIn.hidden=mode!=='signin';
+ if(account)account.hidden=mode!=='premium';
+}
 async function initializeShortsWorkspace(){
- window.__shortsAccessGranted=true;
- document.body.classList.add('access-granted');
- $('authState').textContent='Workspace ready';
+ if(shortsAccessChecking||window.__shortsAccessGranted===true)return;
+ shortsAccessChecking=true;
+ window.__shortsAccessGranted=false;
+ document.body.classList.remove('access-granted');
+ setShortsGate('Verifying Premium Access','Please wait while we securely verify your TrivexaAI account and workspace permissions.','checking');
+ const retry=$('shortsAccessRetry');
+ if(retry)retry.disabled=true;
  try{
   await authReady;
-  if(auth?.currentUser){
-   if(!cloudSyncMountPromise)cloudSyncMountPromise=import('../shared/cloud-project-sync.js').then(({mountCloudProjectSync})=>mountCloudProjectSync({tool:'shorts-maker',workerRequest,getCurrent:async()=>{const p=currentProject||(selected&&selectionReady?makeProject():null);return p?({id:p.id,name:p.name,projectData:{...p,video:undefined,mediaNote:'The original source video is stored only on this device. Select the same video again on another device.'}}):null;},restoreProject:restoreCloudProject})).catch(error=>{console.warn('Shorts cloud sync is unavailable:',error);});
+  if(!auth?.currentUser){
+   setShortsGate('Sign In Required','Please sign in to your TrivexaAI account. Premium access will be checked after sign-in.','signin');
+   return;
   }
- }catch(error){console.warn('Shorts account connection is unavailable:',error);}
- try{await renderRecent();}catch(error){console.warn('Could not load recent Shorts projects:',error);}
+  const access=await workerRequest({action:'shorts_workspace_access'});
+  if(access?.allowed!==true)throw Object.assign(new Error('Premium access could not be confirmed for this account.'),{code:'ACCESS_NOT_CONFIRMED',status:403});
+  window.__shortsAccessGranted=true;
+  document.body.classList.add('access-granted');
+  $('authState').textContent='Premium access verified';
+  if(!cloudSyncMountPromise)cloudSyncMountPromise=import('../shared/cloud-project-sync.js').then(({mountCloudProjectSync})=>mountCloudProjectSync({tool:'shorts-maker',workerRequest,getCurrent:async()=>{const p=currentProject||(selected&&selectionReady?makeProject():null);return p?({id:p.id,name:p.name,projectData:{...p,video:undefined,mediaNote:'The original source video is stored only on this device. Select the same video again on another device.'}}):null;},restoreProject:restoreCloudProject})).catch(error=>{console.warn('Shorts cloud sync is unavailable:',error);});
+  try{await renderRecent();}catch(error){console.warn('Could not load recent Shorts projects:',error);}
+ }catch(error){
+  console.warn('Shorts Premium access verification failed:',error);
+  if(error?.status===403||error?.code==='ADVANCED_ACCESS_REQUIRED'||error?.code==='ACCESS_NOT_CONFIRMED'){
+   setShortsGate('Premium Access Required','AI Shorts Maker is available to active accounts with approved Premium/Advanced Access. Request access from your Account page, then try again.','premium');
+  }else{
+   setShortsGate('Could Not Verify Access',error?.message||'The secure access check could not be completed. Check your connection and try again.','retry');
+  }
+ }finally{
+  shortsAccessChecking=false;
+  if(retry)retry.disabled=false;
+ }
 }
-window.__shortsAccessGranted=true;
 window.verifyShortsAccess=initializeShortsWorkspace;
+$('shortsAccessRetry')?.addEventListener('click',initializeShortsWorkspace);
 initializeShortsWorkspace();
 window.addEventListener('pagehide',()=>{downloadUrls.forEach(url=>URL.revokeObjectURL(url));downloadUrls.clear();if(previewUrl)URL.revokeObjectURL(previewUrl);});
 })();
