@@ -368,3 +368,13 @@ test("video, text and audio split clips remain in their respective shared lanes"
  assert.match(js,/audioSegments\.forEach\(c=>addClip\(c,"audio",audioTrack\)\)/);
  assert.match(js,/function splitSelectedClip\(\)/);
 });
+
+
+test("VerseMotion Studio branding and premium Typography Studio layout are present",()=>{
+ assert.match(html,/<title>VerseMotion Studio/);
+ assert.match(html,/STEP 2 · TYPOGRAPHY STUDIO/);
+ assert.match(html,/type-main-column/);
+ assert.match(html,/type-inspector-column/);
+ assert.match(html,/Writing canvas/);
+ assert.match(html,/Finishing effects/);
+});
