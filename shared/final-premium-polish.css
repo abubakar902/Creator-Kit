@@ -1,0 +1,142 @@
+/* TrivexaAI — final cross-page premium refinement layer.
+   Visual-only: preserves markup, routing, scripts, access checks and data behavior. */
+:root {
+  color-scheme: dark;
+  --tx-final-bg: #100b20;
+  --tx-final-panel: #1a1230;
+  --tx-final-panel-2: #21183a;
+  --tx-final-border: #392951;
+  --tx-final-text: #f7f2ff;
+  --tx-final-muted: #b8accd;
+  --tx-final-purple: #9b6cff;
+  --tx-final-pink: #e879f9;
+  --tx-final-green: #8cf0bd;
+}
+:where(body) {
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+}
+:where(button, input, select, textarea) { font: inherit; }
+:where(button, a, input, select, textarea, summary, [role="button"]) {
+  -webkit-tap-highlight-color: transparent;
+}
+:where(button, a, input, select, textarea, summary, [role="button"]):focus-visible {
+  outline: 2px solid var(--tx-final-pink) !important;
+  outline-offset: 3px !important;
+}
+:where(button, .btn, .button, .primary, .secondary, .action, .nav-btn, .top-link, .toplink) {
+  transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease, background-color .18s ease, color .18s ease;
+}
+@media (hover:hover) and (pointer:fine) {
+  :where(button, .btn, .button, .primary, .secondary, .action, .nav-btn):not(:disabled):hover {
+    transform: translateY(-1px);
+  }
+}
+:where(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea) {
+  border-color: color-mix(in srgb, var(--tx-final-border) 88%, white 12%);
+}
+:where(input, select, textarea):disabled,
+:where(button):disabled { cursor: not-allowed; opacity: .62; }
+:where(.panel, .card, .quick, .guide, .faq-item, .toc, .policy-content, .support-band, .support-resource, .start-card, .recent-card, .mode-card, .workspace-card, .kit, .panel-pad) {
+  border-color: var(--tx-final-border);
+}
+:where(.panel, .card, .quick, .guide, .faq-item, .toc, .policy-content, .support-band, .start-card, .recent-card, .mode-card, .workspace-card, .kit) {
+  box-shadow: 0 12px 34px rgb(0 0 0 / 14%);
+}
+:where(.hero, .intro, .section-heading, .section-head, .panel-head, .topbar, .top, .toolbar, .list-toolbar) {
+  min-width: 0;
+}
+:where(.muted, .hint, .hero p, .intro p, .guide-body, .answer, .policy-content p, .policy-content li) {
+  color: var(--tx-final-muted);
+}
+:where(img, video, canvas, svg) { max-width: 100%; }
+:where(.empty, .empty-state, .empty-note, .live-empty, .feedback-empty) {
+  text-wrap: pretty;
+}
+:where(.status, .save-state, .channel-details-status, .project-access-status, .rating-label) {
+  overflow-wrap: anywhere;
+}
+
+/* Help Center, FAQ and Privacy: stronger reading hierarchy and scanability. */
+.help-center main, .policy-layout, .faq-list, .guide-list { min-width: 0; }
+.help-center .guide, .guide-list .guide, .faq-list .faq-item {
+  border-radius: 18px;
+}
+.guide-title, .faq-head h2, .policy-content h2, .policy-content h3 {
+  text-wrap: balance;
+}
+.guide-body, .answer, .policy-content {
+  line-height: 1.75;
+}
+.search-wrap, .search {
+  box-shadow: 0 10px 28px rgb(0 0 0 / 16%);
+}
+.toc a, .nav a { text-underline-offset: 4px; }
+.policy-layout { align-items: start; }
+.policy-content :where(h2, h3) { scroll-margin-top: 24px; }
+.policy-content :where(ul, ol) { padding-inline-start: 1.35rem; }
+.support-band, .cta { border-radius: 20px; }
+
+/* Account, Admin and Helpdesk: data-heavy surfaces stay readable. */
+.shell, #adminApp, #adminGate, .support-layout, .layout { min-width: 0; }
+#adminApp :where(.table, .usage-table) { max-width: 100%; }
+#adminApp :where(th, td) { overflow-wrap: anywhere; }
+#adminApp :where(input, select, textarea), .invite-input-row :where(input) { min-width: 0; }
+#adminApp :where(.panel, .live-stat, .usage-card, .support-thread, .feedback-card) { border-radius: 16px; }
+.support-thread, .task-item, .access-item, .project-row, .activity-row { min-width: 0; }
+.support-resource, .account-nav { border-radius: 12px; }
+
+/* Project start screens and workspaces. */
+#startScreen, .start-wrap, .studio-welcome, .editor-boot-shell, .project-access-gate { min-width: 0; }
+.start-grid, .create-grid, .mode-grid, .quick-preset-grid { align-items: stretch; }
+.start-card, .recent-card, .mode-card, .quick-preset { min-width: 0; }
+.start-card-copy, .mode-features, .project-list, .saved-list { overflow-wrap: anywhere; }
+.workspace, .editor, .studio-layout, .workspace-grid, .month-workspace { min-width: 0; }
+.tool-rail, .left-panel, .right-panel, .bottom-panel, .stage, .media-panel, .inspector { min-width: 0; }
+:where(.tool-tile, .rail-btn, .preset, .quick-preset, .workflow-step, .tab, .date-btn) { touch-action: manipulation; }
+.preview-area, .stage, .canvas-shell, .preview { isolation: isolate; }
+
+/* Feedback and form flows. */
+.card .field, .field, .form-grid, .fields { min-width: 0; }
+.field :where(input, select, textarea), .fields :where(input, select, textarea) { max-width: 100%; }
+.stars { touch-action: manipulation; }
+.status, .notice, .error, .success, .tip { overflow-wrap: anywhere; }
+
+/* Responsive final pass: avoid clipped toolbars and cramped cards. */
+@media (max-width: 760px) {
+  :where(.layout, .policy-layout, .support-layout, .dashboard-grid, .content-grid, .lower-grid, .workspace-grid, .create-grid, .month-workspace) {
+    min-width: 0;
+  }
+  :where(.topbar, .top, .toolbar, .list-toolbar, .panel-head, .section-head, .support-actions, .actions) {
+    flex-wrap: wrap;
+  }
+  :where(.top-actions, .nav-actions, .filter-actions, .filter-controls, .support-actions, .actions) {
+    max-width: 100%;
+  }
+  :where(.table, .usage-table, .live-table) { overflow-x: auto; }
+  :where(.hero, .intro) { gap: 18px; }
+  :where(.start-grid, .quick-grid, .mode-grid, .create-grid, .quick-preset-grid) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  :where(.policy-layout, .support-layout, .dashboard-grid, .content-grid) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 520px) {
+  :where(.start-grid, .quick-grid, .mode-grid, .create-grid, .quick-preset-grid, .stats, .live-stats, .usage-stats) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  :where(.topbar, .top, .toolbar, .list-toolbar) { align-items: stretch; }
+  :where(.top-actions, .nav-actions, .filter-actions) { width: 100%; }
+  :where(.top-actions > *, .nav-actions > *, .filter-actions > *) { max-width: 100%; }
+  :where(.hero h1, .intro h1) { overflow-wrap: anywhere; }
+  :where(.panel, .card, .policy-content, .toc, .support-band) { border-radius: 15px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+}
