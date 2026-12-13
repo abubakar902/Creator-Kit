@@ -16,7 +16,9 @@ class Element {
   }
   addEventListener(type, fn) { (this.listeners[type] ||= []).push(fn); }
   async fire(type, event = {}) {
-    for (const fn of this.listeners[type] || []) await fn({ preventDefault() {}, target: this, ...event });
+    const payload = { preventDefault() {}, target: this, ...event };
+    if (typeof this[`on${type}`] === "function") await this[`on${type}`](payload);
+    for (const fn of this.listeners[type] || []) await fn(payload);
   }
   append(...items) { this.children.push(...items); }
   replaceChildren(...items) { this.children = [...items]; }
@@ -27,6 +29,9 @@ class Element {
 function makeBrowser({ accessError = null, auditResult = null } = {}) {
   const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map(x => x[1]);
   const elements = Object.fromEntries([...new Set(ids)].map(id => [id, new Element(id)]));
+  for (const match of html.matchAll(/<[^>]*\\bid="([^"]+)"[^>]*>/g)) {
+    if (/\\shidden(?:\\s|>)/.test(match[0])) elements[match[1]].hidden = true;
+  }
   elements.auditForm.values = {
     channelName: "Sample Channel", niche: "Technology",
     channelUrl: "", description: "A channel for beginners",
