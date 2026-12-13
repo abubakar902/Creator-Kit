@@ -9,7 +9,7 @@ test("workspace uses shared Firebase auth client", () => {
   assert.match(app, /import\s*\{\s*auth\s*,\s*authReady\s*,\s*workerRequest\s*\}\s*from\s*["']\.\.\/auth\/auth-client\.js["']/);
   assert.match(app, /await\s+authReady/);
   assert.match(auth, /getIdToken\(\)/);
-  assert.match(auth, /headers\.set\(["']Authorization["'],\s*["']Bearer\s*\+\s*token/);
+  assert.match(auth, /headers\.set\(["']Authorization["'],\s*["']Bearer "\s*\+\s*token\)/);
 });
 test("workspace access and audit use dedicated Worker actions", () => {
   assert.match(app, /action:\s*["']channel_doctor_workspace_access["']/);
