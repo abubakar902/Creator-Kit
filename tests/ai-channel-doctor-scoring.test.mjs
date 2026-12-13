@@ -42,7 +42,7 @@ test("unknown rubric fails closed", () => {
 test("rubric output disclaims YouTube algorithm prediction", () => {
   const result = scoreRubric([5, 4, 3, 2, 1], "title");
   assert.match(result.limitations, /not a YouTube algorithm score/i);
-  assert.match(result.limitations, /not a prediction/i);
+  assert.match(result.limitations, /prediction of views/i);
 });
 test("local checks report metadata only", () => {
   const result = localChecks({ title: "How to edit 5 videos?", description: "Start here #editing https://example.com" });
