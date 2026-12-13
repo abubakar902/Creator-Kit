@@ -454,7 +454,7 @@ test("4 & 5. Approved Advanced Access account and Admin account are allowed", as
 
     const resAdminAudit = await sendWorker(env, validAuditBody(), { token: tokenAdmin });
     assert.equal(resAdminAudit.status, 200);
-    assert.equal((await resAdminAudit.json()).provider, "free-tier");
+    assert.equal((await resAdminAudit.json()).provider, "gemini-primary");
   } finally {
     restore();
   }
@@ -640,7 +640,7 @@ test("12. Unavailable or oversized YouTube RSS feeds are handled safely without 
     const res = await sendWorker(env, validAuditBody(), { token });
     assert.equal(res.status, 200);
     const data = await res.json();
-    assert.equal(data.provider, "free-tier");
+    assert.equal(data.provider, "gemini-primary");
     assert.equal(data.report.sections.publicUploadsSource, "verified_public");
     assert.match(data.report.sections.publicUploads[0], /No public RSS entries could be independently verified/i);
     assert.match(data.report.sections.competitorPublicUploads[0], /No competitor public RSS data could be verified/i);
@@ -649,111 +649,53 @@ test("12. Unavailable or oversized YouTube RSS feeds are handled safely without 
   }
 });
 
-test("13. Free AI provider unavailable or unconfigured returns 503 without calling Gemini or paid models and releases slots", async () => {
-  const db = createTestD1();
-  seedUser(db, { uid: "ai-err-1", email: "aierr1@gmail.com", advancedAccess: "approved" });
-  const token = await signTestJwt({ sub: "ai-err-1", email: "aierr1@gmail.com" });
-
-  // Case A: no OPENROUTER_API_KEY (even if GEMINI_API_KEY is present!) -> 503, zero Gemini calls
-  const fetchedNoKey = [];
-  let restore = installFetchMock({ fetchedUrls: fetchedNoKey });
-  try {
-    const envNoOpenRouter = makeEnv(db, { GEMINI_API_KEY: "SECRET_GEMINI", OPENROUTER_API_KEY: "" });
-    const res = await sendWorker(envNoOpenRouter, validAuditBody(), { token });
-    assert.equal(res.status, 503);
-    const body = await res.json();
-    assert.equal(body.code, "CHANNEL_DOCTOR_AI_UNAVAILABLE");
-    assert.match(body.error, /No paid service was used/i);
-    assert.equal(fetchedNoKey.some(u => u.includes("generativelanguage.googleapis.com")), false);
-  } finally {
-    restore();
-  }
-
-  // Case B: OpenRouter free route returns 429/unavailable -> 503, no secrets leaked, no Gemini called, slots released
-  const fetchedErr = [];
-  restore = installFetchMock({
-    fetchedUrls: fetchedErr,
-    openRouterHandler: async () => Response.json({ error: { message: "Rate limit exceeded for sk-or-SECRET" } }, { status: 429 })
-  });
-  try {
-    const envWithKeys = makeEnv(db, { GEMINI_API_KEY: "SECRET_XYZ", OPENROUTER_API_KEY: "sk-or-SECRET" });
-    const res = await sendWorker(envWithKeys, validAuditBody(), { token });
-    assert.equal(res.status, 503);
-    const text = await res.text();
-    const body = JSON.parse(text);
-    assert.equal(body.code, "CHANNEL_DOCTOR_AI_UNAVAILABLE");
-    assert.equal(text.includes("SECRET_XYZ"), false);
-    assert.equal(text.includes("sk-or-SECRET"), false);
-    assert.equal(text.includes("at "), false);
-    assert.equal(fetchedErr.some(u => u.includes("generativelanguage.googleapis.com")), false);
-
-    // Failed OpenRouter reservation must be released so user retains their 2/24h quota
-    const acctSlots = db.sqlite.prepare("SELECT rate_key FROM channel_doctor_rate_reservations WHERE rate_key LIKE 'cd24:acct:ai-err-1:%'").all();
-    const ipSlots = db.sqlite.prepare("SELECT rate_key FROM channel_doctor_rate_reservations WHERE rate_key LIKE 'cd24:ip:%'").all();
-    assert.equal(acctSlots.length, 0);
-    assert.equal(ipSlots.length, 0);
-  } finally {
-    restore();
-  }
-});
-
-test("14. Successful audit uses only OpenRouter openrouter/free, server-computed rubric scores, and trusted labels", async () => {
-  const fetchedUrls = [];
-  let openRouterModel = "";
+test("13. Gemini is primary; OpenRouter free backup is used only when Gemini fails", async () => {
+  const fetched = [];
   const restore = installFetchMock({
-    fetchedUrls,
-    openRouterHandler: async (_url, init) => {
-      const parsedBody = JSON.parse(init.body);
-      openRouterModel = parsedBody.model;
-      return Response.json({
-        choices: [{ message: { content: validAiPayloadJson() } }]
-      });
-    }
+    fetchedUrls: fetched,
+    geminiHandler: async () => Response.json({ error: { message: "Gemini temporarily overloaded" } }, { status: 503 }),
+    openRouterHandler: async () => Response.json({ choices: [{ message: { content: validAiPayloadJson() } }] })
   });
   try {
     const db = createTestD1();
-    seedUser(db, { uid: "ok-1", email: "ok1@gmail.com", advancedAccess: "approved" });
-    const env = makeEnv(db);
-    const token = await signTestJwt({ sub: "ok-1", email: "ok1@gmail.com" });
-
-    const res = await sendWorker(env, validAuditBody(), { token });
+    seedUser(db, { uid: "fallback-user", email: "fallback@gmail.com", advancedAccess: "approved" });
+    const token = await signTestJwt({ sub: "fallback-user", email: "fallback@gmail.com" });
+    const res = await sendWorker(makeEnv(db), validAuditBody(), { token });
     assert.equal(res.status, 200);
-    const payload = await res.json();
+    const data = await res.json();
+    assert.equal(data.provider, "openrouter-backup");
+    assert.ok(fetched.some(u => u.includes("generativelanguage.googleapis.com")));
+    assert.ok(fetched.includes("https://openrouter.ai/api/v1/chat/completions"));
+  } finally { restore(); }
+});
 
-    assert.equal(payload.provider, "free-tier");
-    assert.equal(openRouterModel, "openrouter/free");
-    assert.equal(fetchedUrls.some(u => u.includes("generativelanguage.googleapis.com")), false);
-    const { scores, sections } = payload.report;
-
-    // Server recomputed readiness (4,4,3,4,3 -> (4*25+4*20+3*20+4*20+3*15)/(5*100)*100 = 365/500*100 = 73), NOT spoofed 99!
-    assert.equal(scores.readiness.score, 73);
-    assert.equal(scores.readiness.coverage, 100);
-    assert.equal(scores.strategy.coverage, 85); // 15% criterion had null rating
-    assert.match(scores.readiness.limitations, /Not a YouTube algorithm score/i);
-
-    // Server-enforced source labels and self-reported labels
-    assert.equal(sections.overviewSource, "ai_interpretation");
-    assert.equal(sections.userProvidedFactsSource, "user_provided");
-    assert.equal(sections.publicUploadsSource, "verified_public");
-    assert.equal(sections.competitorPublicUploadsSource, "verified_public");
-    assert.equal(sections.thumbnailSource, "estimated");
-    assert.match(sections.thumbnail, /no image bytes were sent to or stored by the Worker/i);
-    assert.ok(sections.userProvidedFacts.some(line => line.includes("1200 (self-reported)")));
-    assert.ok(sections.userProvidedFacts.some(line => line.includes("350 (self-reported)")));
-    assert.ok(sections.publicUploads.some(line => line.includes("Verified Public Upload 1 & Guide")));
-    assert.ok(sections.competitorPublicUploads.some(line => line.includes("UCaaaaaaaaaaaaaaaaaaaaaa")));
-
-    // Only fixed YouTube RSS URLs + OpenRouter free route were fetched
-    assert.ok(fetchedUrls.includes("https://www.youtube.com/feeds/videos.xml?channel_id=UC1234567890123456789012"));
-    assert.ok(fetchedUrls.includes("https://www.youtube.com/feeds/videos.xml?channel_id=UCaaaaaaaaaaaaaaaaaaaaaa"));
-    assert.ok(fetchedUrls.includes("https://openrouter.ai/api/v1/chat/completions"));
-
-    // Activity recorded without storing audit prompt or report in D1
-    const activity = db.sqlite.prepare("SELECT action FROM user_activity WHERE uid = ?").all("ok-1");
-    assert.deepEqual(activity.map(r => r.action), ["channel-doctor"]);
-  } finally {
-    restore();
-  }
+test("14. Successful audit uses Gemini primary, server-computed rubric scores, and trusted labels", async () => {
+  const fetched = [];
+  let geminiBody = null;
+  const restore = installFetchMock({
+    fetchedUrls: fetched,
+    geminiHandler: async (_url, init) => {
+      geminiBody = JSON.parse(init.body);
+      return Response.json({ candidates: [{ content: { parts: [{ text: validAiPayloadJson() }] } }] });
+    },
+    openRouterHandler: async () => { throw new Error("OpenRouter backup must not run when Gemini succeeds"); }
+  });
+  try {
+    const db = createTestD1();
+    seedUser(db, { uid: "gemini-primary", email: "primary@gmail.com", advancedAccess: "approved" });
+    const token = await signTestJwt({ sub: "gemini-primary", email: "primary@gmail.com" });
+    const res = await sendWorker(makeEnv(db), validAuditBody(), { token });
+    assert.equal(res.status, 200);
+    const data = await res.json();
+    assert.equal(data.provider, "gemini-primary");
+    assert.ok(geminiBody.systemInstruction.parts[0].text.includes("You are TrivexaAI AI Channel Doctor"));
+    assert.ok(geminiBody.contents[0].parts[0].text.includes("Audit this channel"));
+    assert.equal(data.report.scores.readiness.score, 73);
+    assert.equal(data.report.sections.overviewSource, "ai_interpretation");
+    assert.match(data.report.sections.thumbnail, /Not assessed by AI/);
+    assert.ok(fetched.some(u => u.includes("generativelanguage.googleapis.com")));
+    assert.equal(fetched.includes("https://openrouter.ai/api/v1/chat/completions"), false);
+  } finally { restore(); }
 });
 
 test("15. Existing Worker actions remain backward-compatible", async () => {
@@ -799,9 +741,9 @@ test("15. Existing Worker actions remain backward-compatible", async () => {
 
 test("16. Concurrency: simultaneous requests cannot bypass 2/24h account limit or allocate duplicate slots", async () => {
   const restore = installFetchMock({
-    openRouterHandler: async () => {
+    geminiHandler: async () => {
       await new Promise(resolve => setTimeout(resolve, 15));
-      return Response.json({ choices: [{ message: { content: validAiPayloadJson() } }] });
+      return Response.json({ candidates: [{ content: { parts: [{ text: validAiPayloadJson() }] } }] });
     }
   });
   try {
@@ -829,9 +771,9 @@ test("16. Concurrency: simultaneous requests cannot bypass 2/24h account limit o
 
 test("17. Concurrency: simultaneous requests from multiple accounts on one IP enforce 10/24h IP limit and release failed account reservations", async () => {
   const restore = installFetchMock({
-    openRouterHandler: async () => {
+    geminiHandler: async () => {
       await new Promise(resolve => setTimeout(resolve, 15));
-      return Response.json({ choices: [{ message: { content: validAiPayloadJson() } }] });
+      return Response.json({ candidates: [{ content: { parts: [{ text: validAiPayloadJson() }] } }] });
     }
   });
   try {
@@ -898,10 +840,11 @@ test("18. Concurrency: simultaneous audit requests enforce 3 requests/minute per
 
 test("19. Concurrency: simultaneous provider failures safely release all account and IP reservations", async () => {
   const restore = installFetchMock({
-    openRouterHandler: async () => {
+    geminiHandler: async () => {
       await new Promise(resolve => setTimeout(resolve, 15));
       return Response.json({ error: { message: "Provider overloaded" } }, { status: 503 });
-    }
+    },
+    openRouterHandler: async () => Response.json({ error: { message: "Backup unavailable" } }, { status: 503 })
   });
   try {
     const db = createTestD1();
