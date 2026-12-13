@@ -1,0 +1,37 @@
+# AI Channel Doctor — Safe Integration
+
+Status: frontend foundation copied into a fresh branch based on the current `main`.
+This branch is not deployed and is not merged.
+
+## Integration strategy
+- This branch starts from current `main`; it does not merge the stale `feature/ai-channel-doctor` history.
+- Existing AI Channel Doctor frontend files are brought forward as isolated files.
+- Existing authentication is reused through `auth/auth-client.js`; no auth implementation is replaced here.
+- Cloudflare Worker integration is intentionally pending. The old branch Worker must not be copied wholesale because it predates current main.
+- Creator Hub navigation and activity tracking are pending separate, narrowly scoped changes.
+- No Firebase, D1 schema, Cloudflare deployment, paid API, paid storage, or production configuration changes are included.
+
+## Product and evidence limits
+- Public YouTube RSS is the only intended public channel evidence source.
+- Subscriber/view metrics are self-reported and must remain labelled as such.
+- Thumbnail files stay in the browser. Current checks are local technical measurements only; no AI visual review is claimed.
+- Scores are weighted editorial rubrics, not YouTube algorithm scores.
+- Never promise views, CTR, subscribers, rankings, revenue, or growth.
+- Competitor facts may only come from user-submitted valid channel IDs and their public RSS feeds.
+
+## Access and safety requirements for the pending Worker integration
+- Enforce active account and Advanced Access server-side; admins may be allowed.
+- Validate tool identifiers and all input lengths/types server-side.
+- Fetch only fixed YouTube RSS URLs constructed from validated channel IDs; never fetch arbitrary client URLs.
+- Preserve rate limits: 2 audits/account/24h and 10/IP/24h, plus existing general request protections.
+- Do not trust client-provided evidence labels or scores.
+- Keep the free-only provider path; no paid fallback.
+- Do not add D1 tables or store media bytes.
+
+## Required verification before merge
+1. Static syntax and focused unit checks.
+2. Authenticated Worker tests for access denial/approval, validation, rate limits, feed handling, and AI-provider failure.
+3. Browser E2E for audit, local save/reload, copy, export, delete, and error states.
+4. Desktop/mobile layout and accessibility checks.
+5. Regression checks for existing auth, Creator Hub, notifications, calendar, and other tools.
+6. Separate owner approval before merge; deployment requires separate approval.
