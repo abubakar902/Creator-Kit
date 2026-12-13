@@ -678,7 +678,7 @@ test("14. Successful audit uses Gemini primary, server-computed rubric scores, a
       geminiBody = JSON.parse(init.body);
       return Response.json({ candidates: [{ content: { parts: [{ text: validAiPayloadJson() }] } }] });
     },
-    geminiHandler: async () => { throw new Error("OpenRouter backup must not run when Gemini succeeds"); }
+    openRouterHandler: async () => { throw new Error("OpenRouter backup must not run when Gemini succeeds"); }
   });
   try {
     const db = createTestD1();
