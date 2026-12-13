@@ -29,8 +29,8 @@ class Element {
 function makeBrowser({ accessError = null, auditResult = null } = {}) {
   const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map(x => x[1]);
   const elements = Object.fromEntries([...new Set(ids)].map(id => [id, new Element(id)]));
-  for (const match of html.matchAll(/<[^>]*\\bid="([^"]+)"[^>]*>/g)) {
-    if (/\\shidden(?:\\s|>)/.test(match[0])) elements[match[1]].hidden = true;
+  for (const match of html.matchAll(/<[^>]*\bid="([^"]+)"[^>]*>/g)) {
+    if (/\shidden(?:\s|>)/.test(match[0])) elements[match[1]].hidden = true;
   }
   elements.auditForm.values = {
     channelName: "Sample Channel", niche: "Technology",
@@ -41,8 +41,12 @@ function makeBrowser({ accessError = null, auditResult = null } = {}) {
   };
   const store = new Map();
   const calls = [];
+  const createdElements = [];
   const sandbox = {
-    document: { getElementById: id => elements[id] ||= new Element(id), createElement: tag => new Element(tag) },
+    document: {
+      getElementById: id => elements[id] ||= new Element(id),
+      createElement: tag => { const el = new Element(tag); createdElements.push(el); return el; }
+    },
     localStorage: {
       getItem: key => store.has(key) ? store.get(key) : null,
       setItem: (key, value) => store.set(key, value)
@@ -69,6 +73,7 @@ function makeBrowser({ accessError = null, auditResult = null } = {}) {
   };
   sandbox.window = sandbox;
   vm.runInNewContext(source, sandbox, { filename: "channel-doctor/app.js" });
+  sandbox.createdElements = createdElements;
   return { elements, store, calls, sandbox };
 }
 const settle = async () => { for (let i = 0; i < 8; i++) await Promise.resolve(); };
@@ -126,7 +131,7 @@ test("copy, export, single-delete and clear-all controls are interactive", async
   assert.match(sandbox.copied, /AI CHANNEL DOCTOR REPORT/);
 
   await elements.downloadReport.fire("click");
-  assert.equal(elements.downloadReport.clicked, true);
+  assert.equal(sandbox.createdElements.some(el => el.clicked && el.download === "TrivexaAI-Channel-Doctor-Report.txt"), true);
 
   await elements.deleteReport.fire("click");
   assert.equal(JSON.parse(store.get("trivexaai-channel-doctor-v1:test-user")).length, 0);
