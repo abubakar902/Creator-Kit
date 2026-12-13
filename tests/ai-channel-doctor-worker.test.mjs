@@ -87,6 +87,11 @@ function createTestD1() {
       window_start INTEGER NOT NULL,
       request_count INTEGER NOT NULL DEFAULT 0
     );
+    CREATE TABLE channel_doctor_rate_reservations (
+      rate_key TEXT PRIMARY KEY NOT NULL,
+      window_start INTEGER NOT NULL,
+      reservation_id TEXT NOT NULL
+    );
     CREATE TABLE tool_usage_rejections (
       id TEXT PRIMARY KEY NOT NULL,
       uid TEXT NOT NULL,
@@ -555,7 +560,7 @@ test("10. Account rate limits enforce 2 audits per rolling 24 hours and 3 reques
     assert.equal((await r3.json()).code, "CHANNEL_DOCTOR_ACCOUNT_RATE_LIMITED");
 
     // Simulate 24h + 1s passing for the oldest slot only (rolling window check)
-    db.sqlite.prepare("UPDATE api_rate_limits_v2 SET window_start = window_start - 86401 WHERE rate_key = ?")
+    db.sqlite.prepare("UPDATE channel_doctor_rate_reservations SET window_start = window_start - 86401 WHERE rate_key = ?")
       .run("cd24:acct:rate-u1:0");
     // Reset per-minute counter for clean rolling-24h test
     db.sqlite.prepare("DELETE FROM api_rate_limits_v2 WHERE rate_key LIKE 'account:rate-u1:%'").run();
@@ -605,8 +610,8 @@ test("11. IP rate limit enforces 10 audits per rolling 24 hours and never stores
     const retryOtherIp = await sendWorker(env, validAuditBody(), { token: token6, ip: "203.0.113.88" });
     assert.equal(retryOtherIp.status, 200);
 
-    // Verify raw IP is NEVER stored in D1 api_rate_limits_v2
-    const rows = db.sqlite.prepare("SELECT rate_key FROM api_rate_limits_v2").all();
+    // Verify raw IP is NEVER stored in D1 channel_doctor_rate_reservations
+    const rows = db.sqlite.prepare("SELECT rate_key FROM channel_doctor_rate_reservations").all();
     assert.ok(rows.length > 0);
     for (const row of rows) {
       assert.equal(row.rate_key.includes(rawIp), false, "Raw IP must never be stored in D1");
@@ -683,8 +688,8 @@ test("13. Free AI provider unavailable or unconfigured returns 503 without calli
     assert.equal(fetchedErr.some(u => u.includes("generativelanguage.googleapis.com")), false);
 
     // Failed OpenRouter reservation must be released so user retains their 2/24h quota
-    const acctSlots = db.sqlite.prepare("SELECT rate_key FROM api_rate_limits_v2 WHERE rate_key LIKE 'cd24:acct:ai-err-1:%'").all();
-    const ipSlots = db.sqlite.prepare("SELECT rate_key FROM api_rate_limits_v2 WHERE rate_key LIKE 'cd24:ip:%'").all();
+    const acctSlots = db.sqlite.prepare("SELECT rate_key FROM channel_doctor_rate_reservations WHERE rate_key LIKE 'cd24:acct:ai-err-1:%'").all();
+    const ipSlots = db.sqlite.prepare("SELECT rate_key FROM channel_doctor_rate_reservations WHERE rate_key LIKE 'cd24:ip:%'").all();
     assert.equal(acctSlots.length, 0);
     assert.equal(ipSlots.length, 0);
   } finally {
@@ -815,7 +820,7 @@ test("16. Concurrency: simultaneous requests cannot bypass 2/24h account limit o
     assert.equal(statuses.filter(s => s === 200).length, 2, "Exactly 2 concurrent audits should succeed");
     assert.equal(statuses.filter(s => s === 429).length, 4, "Remaining 4 concurrent audits must be rate-limited");
 
-    const acctRows = db.sqlite.prepare("SELECT rate_key FROM api_rate_limits_v2 WHERE rate_key LIKE 'cd24:acct:conc-acct:%' ORDER BY rate_key").all();
+    const acctRows = db.sqlite.prepare("SELECT rate_key FROM channel_doctor_rate_reservations WHERE rate_key LIKE 'cd24:acct:conc-acct:%' ORDER BY rate_key").all();
     assert.deepEqual(acctRows.map(r => r.rate_key), ["cd24:acct:conc-acct:0", "cd24:acct:conc-acct:1"]);
   } finally {
     restore();
@@ -851,13 +856,13 @@ test("17. Concurrency: simultaneous requests from multiple accounts on one IP en
     assert.equal(ipRejected.length, 5, "Remaining 5 concurrent audits must be blocked by IP limit");
 
     // Verify exactly 10 unique IP slots allocated and no raw IP stored
-    const ipRows = db.sqlite.prepare("SELECT rate_key FROM api_rate_limits_v2 WHERE rate_key LIKE 'cd24:ip:%' ORDER BY rate_key").all();
+    const ipRows = db.sqlite.prepare("SELECT rate_key FROM channel_doctor_rate_reservations WHERE rate_key LIKE 'cd24:ip:%' ORDER BY rate_key").all();
     assert.equal(ipRows.length, 10);
     assert.equal(ipRows.some(r => r.rate_key.includes(sharedIp)), false);
 
     // Verify all 5 IP-rejected accounts had their account reservations safely released!
     for (const rejected of ipRejected) {
-      const leftover = db.sqlite.prepare("SELECT rate_key FROM api_rate_limits_v2 WHERE rate_key LIKE ?").all(`cd24:acct:${rejected.uid}:%`);
+      const leftover = db.sqlite.prepare("SELECT rate_key FROM channel_doctor_rate_reservations WHERE rate_key LIKE ?").all(`cd24:acct:${rejected.uid}:%`);
       assert.equal(leftover.length, 0, `Account reservation for ${rejected.uid} should be released after IP rejection`);
 
       // Confirm each rejected account can still run 2 audits from a non-limited IP
@@ -910,8 +915,8 @@ test("19. Concurrency: simultaneous provider failures safely release all account
     ]);
     assert.deepEqual(responses.map(r => r.status), [503, 503]);
 
-    const remainingAcct = db.sqlite.prepare("SELECT rate_key FROM api_rate_limits_v2 WHERE rate_key LIKE 'cd24:acct:conc-fail:%'").all();
-    const remainingIp = db.sqlite.prepare("SELECT rate_key FROM api_rate_limits_v2 WHERE rate_key LIKE 'cd24:ip:%'").all();
+    const remainingAcct = db.sqlite.prepare("SELECT rate_key FROM channel_doctor_rate_reservations WHERE rate_key LIKE 'cd24:acct:conc-fail:%'").all();
+    const remainingIp = db.sqlite.prepare("SELECT rate_key FROM channel_doctor_rate_reservations WHERE rate_key LIKE 'cd24:ip:%'").all();
     assert.equal(remainingAcct.length, 0);
     assert.equal(remainingIp.length, 0);
   } finally {

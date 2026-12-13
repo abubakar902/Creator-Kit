@@ -356,6 +356,7 @@ async function ensureRateLimitSchema(db) {
       window_start INTEGER NOT NULL,
       request_count INTEGER NOT NULL DEFAULT 0
     )`).run();
+    await db.prepare("CREATE TABLE IF NOT EXISTS channel_doctor_rate_reservations (rate_key TEXT PRIMARY KEY NOT NULL, window_start INTEGER NOT NULL, reservation_id TEXT NOT NULL)").run();
     rateLimitSchemaReady = true;
   }
 }
@@ -390,7 +391,7 @@ async function hasRollingD1RateCapacity(env, keyPrefix, maxRequests, periodSecon
   const keys = Array.from({ length: maxRequests }, (_, i) => `${keyPrefix}:${i}`);
   const placeholders = keys.map(() => "?").join(",");
   const row = await db.prepare(
-    `SELECT COUNT(*) AS active_count FROM api_rate_limits_v2 WHERE rate_key IN (${placeholders}) AND window_start > ?`
+    `SELECT COUNT(*) AS active_count FROM channel_doctor_rate_reservations WHERE rate_key IN (${placeholders}) AND window_start > ?`
   ).bind(...keys, cutoff).first();
   return Number(row?.active_count || 0) < maxRequests;
 }
@@ -402,29 +403,30 @@ async function consumeRollingD1RateLimit(env, keyPrefix, maxRequests, periodSeco
   const keys = Array.from({ length: maxRequests }, (_, i) => `${keyPrefix}:${i}`);
   const placeholders = keys.map(() => "?").join(",");
   const existing = await db.prepare(
-    `SELECT rate_key, window_start FROM api_rate_limits_v2 WHERE rate_key IN (${placeholders})`
+    `SELECT rate_key, window_start FROM channel_doctor_rate_reservations WHERE rate_key IN (${placeholders})`
   ).bind(...keys).all();
   const byKey = new Map((existing.results || []).map(row => [row.rate_key, Number(row.window_start || 0)]));
   const candidates = keys.filter(k => !byKey.has(k) || byKey.get(k) <= cutoff);
   for (const slotKey of candidates) {
+    const reservationId = crypto.randomUUID();
     const claimed = await db.prepare(`
-      INSERT INTO api_rate_limits_v2 (rate_key, window_start, request_count)
-      VALUES (?, ?, 1)
+      INSERT INTO channel_doctor_rate_reservations (rate_key, window_start, reservation_id)
+      VALUES (?, ?, ?)
       ON CONFLICT(rate_key) DO UPDATE SET
         window_start = excluded.window_start,
-        request_count = 1
-      WHERE api_rate_limits_v2.window_start <= ?
-      RETURNING rate_key, window_start
-    `).bind(slotKey, now, cutoff).first();
-    if (claimed) return { slotKey: claimed.rate_key, windowStart: Number(claimed.window_start || now) };
+        reservation_id = excluded.reservation_id
+      WHERE channel_doctor_rate_reservations.window_start <= ?
+      RETURNING rate_key, window_start, reservation_id
+    `).bind(slotKey, now, reservationId, cutoff).first();
+    if (claimed) return { slotKey: claimed.rate_key, windowStart: Number(claimed.window_start || now), reservationId: claimed.reservation_id };
   }
   return null;
 }
 async function releaseRollingD1RateSlot(env, slot) {
-  if (!slot?.slotKey || !env.TRIVEXA_DB) return;
+  if (!slot?.slotKey || !slot?.reservationId || !env.TRIVEXA_DB) return;
   try {
-    await env.TRIVEXA_DB.prepare("DELETE FROM api_rate_limits_v2 WHERE rate_key = ? AND window_start = ?")
-      .bind(slot.slotKey, slot.windowStart).run();
+    await env.TRIVEXA_DB.prepare("DELETE FROM channel_doctor_rate_reservations WHERE rate_key = ? AND reservation_id = ?")
+      .bind(slot.slotKey, slot.reservationId).run();
   } catch (error) {
     console.warn("Rolling rate slot release skipped:", error?.message || error);
   }
