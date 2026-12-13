@@ -19,7 +19,7 @@ test("workspace access and audit use dedicated Worker actions", () => {
 test("client does not directly fetch user-submitted channel URLs", () => {
   assert.doesNotMatch(app, /\bfetch\s*\(\s*(?:input\.channel|channelUrl|competitor)/i);
   assert.match(app, /Only YouTube channel URLs are supported/);
-  assert.match(app, /youtube\.com\/channel\/\+id\[1\]/);
+  assert.match(app, /url:"https:\/\/www\.youtube\.com\/channel\/"\+id\[1\]/);
 });
 test("thumbnail processing is local and no upload route is present", () => {
   assert.match(app, /createImageBitmap\(file\)/);
