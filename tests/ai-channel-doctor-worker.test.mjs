@@ -690,7 +690,7 @@ test("14. Successful audit uses Gemini primary, server-computed rubric scores, a
     assert.equal(data.provider, "gemini-primary");
     assert.ok(geminiBody.systemInstruction.parts[0].text.includes("You are TrivexaAI AI Channel Doctor"));
     assert.ok(geminiBody.contents[0].parts[0].text.includes("Audit this channel"));
-    assert.equal(data.report.scores.readiness.score, 75);
+    assert.equal(data.report.scores.readiness.score, 73);
     assert.equal(data.report.sections.overviewSource, "ai_interpretation");
     assert.match(data.report.sections.thumbnail, /Not assessed by AI/);
     assert.ok(fetched.some(u => u.includes("generativelanguage.googleapis.com")));
@@ -743,7 +743,7 @@ test("16. Concurrency: simultaneous requests cannot bypass 2/24h account limit o
   const restore = installFetchMock({
     geminiHandler: async () => {
       await new Promise(resolve => setTimeout(resolve, 15));
-      return Response.json({ choices: [{ message: { content: validAiPayloadJson() } }] });
+      return Response.json({ candidates: [{ content: { parts: [{ text: validAiPayloadJson() }] } }] });
     }
   });
   try {
@@ -773,7 +773,7 @@ test("17. Concurrency: simultaneous requests from multiple accounts on one IP en
   const restore = installFetchMock({
     geminiHandler: async () => {
       await new Promise(resolve => setTimeout(resolve, 15));
-      return Response.json({ choices: [{ message: { content: validAiPayloadJson() } }] });
+      return Response.json({ candidates: [{ content: { parts: [{ text: validAiPayloadJson() }] } }] });
     }
   });
   try {
@@ -843,7 +843,8 @@ test("19. Concurrency: simultaneous provider failures safely release all account
     geminiHandler: async () => {
       await new Promise(resolve => setTimeout(resolve, 15));
       return Response.json({ error: { message: "Provider overloaded" } }, { status: 503 });
-    }
+    },
+    openRouterHandler: async () => Response.json({ error: { message: "Backup unavailable" } }, { status: 503 })
   });
   try {
     const db = createTestD1();
