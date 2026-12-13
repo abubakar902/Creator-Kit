@@ -3347,14 +3347,13 @@ Use the uploaded reference photo as the exact same person, not a lookalike. Pres
         if (!validation.ok) {
           return reply({ error: validation.error, code: validation.code }, validation.status || 400);
         }
-        if (!String(env.OPENROUTER_API_KEY || "").trim()) {
+        if (!String(env.GEMINI_API_KEY || "").trim() && !String(env.OPENROUTER_API_KEY || "").trim()) {
           return reply({
-            error: "The free-tier AI provider is not configured for AI Channel Doctor. No paid service was used.",
+            error: "AI Channel Doctor is not configured. Add the existing Gemini key or free OpenRouter key.",
             code: "CHANNEL_DOCTOR_AI_UNAVAILABLE"
           }, 503);
         }
 
-        const { safeInput, channel, competitorChannelIds, thumbnailCount, includePlan } = validation;
         let accountSlot = null, ipSlot = null;
         const releaseAuditSlots = async () => {
           await Promise.all([
@@ -3445,16 +3444,76 @@ Use the uploaded reference photo as the exact same person, not a lookalike. Pres
         const userPrompt = "Audit this channel using only the supplied data. Return the exact JSON schema requested.\nDATA:\n" + JSON.stringify(payload).slice(0, 14000);
 
         let generatedText = "";
-        try {
-          generatedText = await fetchOpenRouterText(systemPrompt, userPrompt, 3600, 0.2, 40000);
-        } catch (error) {
-          console.warn("Channel Doctor OpenRouter free-tier unavailable:", error?.message || error);
+        let activeProvider = "";
+        let geminiFailure = null;
+        if (String(env.GEMINI_API_KEY || "").trim()) {
+          try {
+            const geminiResponse = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent", {
+              method: "POST",
+              headers: { "Content-Type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY },
+              body: JSON.stringify({
+                systemInstruction: { parts: [{ text: systemPrompt }] },
+                contents: [{ role: "user", parts: [{ text: userPrompt }] }],
+                generationConfig: { temperature: 0.2, maxOutputTokens: 3600, responseMimeType: "application/json" },
+                safetySettings: [
+                  { category: "HARM_CATEGORY_HARASSMENT", threshold: "BLOCK_MEDIUM_AND_ABOVE" },
+                  { category: "HARM_CATEGORY_HATE_SPEECH", threshold: "BLOCK_MEDIUM_AND_ABOVE" },
+                  { category: "HARM_CATEGORY_SEXUALLY_EXPLICIT", threshold: "BLOCK_MEDIUM_AND_ABOVE" },
+                  { category: "HARM_CATEGORY_DANGEROUS_CONTENT", threshold: "BLOCK_MEDIUM_AND_ABOVE" }
+                ]
+              }),
+              signal: AbortSignal.timeout(22000)
+            });
+            let geminiData = {};
+            try { geminiData = await geminiResponse.json(); } catch (parseError) {}
+            if (!geminiResponse.ok) {
+              throw Object.assign(new Error(String(geminiData.error?.message || "Gemini request failed.").slice(0, 450)), { status: geminiResponse.status });
+            }
+            generatedText = geminiData.candidates?.[0]?.content?.parts
+              ?.map(part => typeof part.text === "string" ? part.text : "")
+              .join("") || "";
+            if (!generatedText.trim()) {
+              const reason = String(geminiData.candidates?.[0]?.finishReason || "");
+              throw Object.assign(new Error(reason === "MAX_TOKENS" ? "Gemini reached its output limit." : "Gemini returned an empty response."), { status: 502 });
+            }
+            activeProvider = "gemini-primary";
+          } catch (error) {
+            geminiFailure = error;
+            console.warn("Channel Doctor Gemini primary failed; trying free OpenRouter backup:", error?.message || error);
+          }
+        }
+
+        if (!generatedText.trim() && String(env.OPENROUTER_API_KEY || "").trim()) {
+          try {
+            generatedText = await fetchOpenRouterText(systemPrompt, userPrompt, 3600, 0.2, 20000);
+            activeProvider = "openrouter-backup";
+          } catch (openRouterError) {
+            console.error("Channel Doctor OpenRouter backup failed:", openRouterError?.message || openRouterError);
+            await releaseAuditSlots();
+            const status = openRouterError?.status === 429 || geminiFailure?.status === 429 ? 429 : 503;
+            const details = [
+              geminiFailure ? "Gemini: " + String(geminiFailure?.message || "failed").slice(0, 220) : "",
+              "OpenRouter: " + String(openRouterError?.message || "failed").slice(0, 220)
+            ].filter(Boolean).join(" | ");
+            return reply({
+              error: status === 429
+                ? "Both AI providers are rate-limited. Please wait before trying again."
+                : "Gemini and the free OpenRouter backup could not complete this audit. Please try again shortly.",
+              details,
+              code: status === 429 ? "CHANNEL_DOCTOR_PROVIDERS_RATE_LIMITED" : "CHANNEL_DOCTOR_PROVIDERS_FAILED"
+            }, status);
+          }
+        }
+
+        if (!generatedText.trim()) {
           await releaseAuditSlots();
           return reply({
-            error: "The free-tier AI provider is temporarily unavailable. Please try again later — no paid service will be used.",
+            error: "No AI provider returned an audit report.",
+            details: String(geminiFailure?.message || "Check the Gemini and OpenRouter configuration.").slice(0, 350),
             code: "CHANNEL_DOCTOR_AI_UNAVAILABLE"
           }, 503);
         }
+
         if (!generatedText.trim()) {
           await releaseAuditSlots();
           return reply({
@@ -3535,7 +3594,7 @@ Use the uploaded reference photo as the exact same person, not a lookalike. Pres
           plan30: includePlan ? normalizeList(rawSec.plan30, 4, 350) : ["30-day action plan was not requested."]
         };
 
-        return reply({ report: { scores, sections }, provider: "free-tier" });
+        return reply({ report: { scores, sections }, provider: activeProvider || "ai-provider" });
       }
 
       // CREATOR INTELLIGENCE — longer, structured creator plans need a larger output budget.
