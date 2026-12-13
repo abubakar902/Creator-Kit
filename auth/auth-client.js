@@ -82,6 +82,7 @@ function getActivitySessionId(){
 }
 function getActivityToolId(){
  const path=String(location.pathname||"").toLowerCase();
+ if(path.includes("/channel-doctor/"))return "channel-doctor";
  if(path.includes("/photo-editor/"))return "photo-editor";
  if(path.includes("/video-studio/")&&/editor\.html$/.test(path))return "video-studio-editor";
  if(path.includes("/video-studio/"))return "video-studio";
