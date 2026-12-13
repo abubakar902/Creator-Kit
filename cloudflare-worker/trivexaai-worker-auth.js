@@ -1367,7 +1367,7 @@ const legacyWorker = {
       // selects an available free model; this helper deliberately accepts text only.
       // OpenRouter is a free-only text fallback. Retry once only for transient
       // network/upstream failures; do not loop on daily quota, invalid keys, or credits.
-      const fetchOpenRouterText = async (systemPrompt, userPrompt, maxTokens = 1200, temperature = 0.2) => {
+      const fetchOpenRouterText = async (systemPrompt, userPrompt, maxTokens = 1200, temperature = 0.2, timeoutMs = 45000) => {
         if (!env.OPENROUTER_API_KEY) throw new Error("OpenRouter is not configured.");
         const messages = [];
         if (typeof systemPrompt === "string" && systemPrompt.trim()) {
@@ -1393,10 +1393,17 @@ const legacyWorker = {
                 "HTTP-Referer": "https://abubakar902.github.io/Creator-Kit/",
                 "X-Title": "TrivexaAI"
               },
-              body: requestBody
+              body: requestBody,
+              signal: AbortSignal.timeout(Math.max(5000, Math.min(60000, Number(timeoutMs) || 45000)))
             });
           } catch (networkError) {
             lastError = networkError;
+            if (networkError?.name === "TimeoutError" || networkError?.name === "AbortError") {
+              throw Object.assign(new Error("The free AI provider did not respond before the 45-second limit. Please try again later."), {
+                status: 504,
+                code: "OPENROUTER_TIMEOUT"
+              });
+            }
             if (attempt === 0) {
               await new Promise(resolve => setTimeout(resolve, 500));
               continue;
@@ -3401,20 +3408,19 @@ Use the uploaded reference photo as the exact same person, not a lookalike. Pres
           }, 503);
         }
 
-        const primaryFeed = channel.kind === "channel_id" && channel.channelId
-          ? await fetchYouTubeChannelRss(channel.channelId, 15, 8000)
-          : { available: false, channelId: "", channelTitle: "", videos: [] };
-        const competitorPublicFacts = [];
-        for (const compId of competitorChannelIds.slice(0, 3)) {
-          const compFeed = await fetchYouTubeChannelRss(compId, 10, 7000);
-          if (compFeed.available) {
-            competitorPublicFacts.push({
-              channelId: compId,
-              channelTitle: compFeed.channelTitle || compId,
-              videos: compFeed.videos
-            });
-          }
-        }
+        const [primaryFeed, competitorFeeds] = await Promise.all([
+          channel.kind === "channel_id" && channel.channelId
+            ? fetchYouTubeChannelRss(channel.channelId, 15, 8000)
+            : Promise.resolve({ available: false, channelId: "", channelTitle: "", videos: [] }),
+          Promise.all(competitorChannelIds.slice(0, 3).map(compId => fetchYouTubeChannelRss(compId, 10, 7000)))
+        ]);
+        const competitorPublicFacts = competitorFeeds
+          .filter(feed => feed.available)
+          .map(feed => ({
+            channelId: feed.channelId,
+            channelTitle: feed.channelTitle || feed.channelId,
+            videos: feed.videos
+          }));
 
         const payload = {
           channel: safeInput,
@@ -3440,7 +3446,7 @@ Use the uploaded reference photo as the exact same person, not a lookalike. Pres
 
         let generatedText = "";
         try {
-          generatedText = await fetchOpenRouterText(systemPrompt, userPrompt, 3600, 0.2);
+          generatedText = await fetchOpenRouterText(systemPrompt, userPrompt, 3600, 0.2, 40000);
         } catch (error) {
           console.warn("Channel Doctor OpenRouter free-tier unavailable:", error?.message || error);
           await releaseAuditSlots();
