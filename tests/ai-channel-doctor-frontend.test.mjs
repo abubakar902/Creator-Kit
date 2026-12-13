@@ -24,7 +24,10 @@ test("copy, export, and delete actions are wired", () => {
   assert.match(app, /new Blob\(\[reportText\(active\)\]/);
   assert.match(app, /save\(load\(\)\.filter\(x=>x\.id!==active\.id\)\)/);
 });
-test("audit errors restore submit state", () => {
+test("audit requests have a hard client timeout and restore submit state", () => {
+  assert.match(app, /new AbortController\(\)/);
+  assert.match(app, /setTimeout\(\(\)=>controller\.abort\(\),55000\)/);
+  assert.match(app, /signal:controller\.signal/);
   assert.match(app, /finally\{busy=false;\$\("runAudit"\)\.disabled=false/);
 });
 test("thumbnail file count, types, and size are bounded", () => {
