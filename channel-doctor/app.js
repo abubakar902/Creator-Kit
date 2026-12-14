@@ -42,7 +42,7 @@ async function runProviderDiagnostic(){
    "Channel Doctor audit quota used: "+(result.auditQuotaUsed?"Yes":"No"),
    result.message||""
   ];
-  output.textContent=lines.filter(Boolean).join("\\n");
+  output.textContent=lines.filter(Boolean).join("\n");
  }catch(error){output.textContent="Diagnostic request failed: "+String(error?.message||"Please check the Worker connection.").slice(0,220)}
  finally{button.disabled=false;button.textContent="Test Gemini 3.8 Flash"}
 }
