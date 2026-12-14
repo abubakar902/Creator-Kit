@@ -3343,7 +3343,7 @@ Use the uploaded reference photo as the exact same person, not a lookalike. Pres
 
       }
 
-      // OWNER-ONLY GEMINI 3.6 FLASH FULL-AUDIT DIAGNOSTIC — synthetic data only; no audit quota.
+      // OWNER-ONLY GEMINI 3.1 FLASH-LITE FULL-AUDIT DIAGNOSTIC — synthetic data only; no audit quota.
       if (body.action === "channel_doctor_provider_diagnostic") {
         if (!verifiedAccountId) return reply({error:"Please sign in.",code:"AUTH_REQUIRED"},401);
         const ownerEmail = String(env.ADMIN_EMAIL || "").trim().toLowerCase();
@@ -3384,13 +3384,13 @@ Use the uploaded reference photo as the exact same person, not a lookalike. Pres
         };
         const userPrompt = "Audit this channel using only the supplied data. Return the exact JSON schema requested.\nDATA:\n" + JSON.stringify(diagnosticPayload);
         const result = {ok:false,configured:Boolean(String(env.GEMINI_API_KEY || "").trim()),
-          model:"gemini-3.6-flash",auditQuotaUsed:false,diagnosticMode:"representative_full_audit_prompt"};
+          model:"gemini-3.1-flash-lite",auditQuotaUsed:false,diagnosticMode:"representative_full_audit_prompt"};
         if (!result.configured) {
           result.message = "GEMINI_API_KEY is not configured.";
           result.httpStatus = 0;
         } else {
           try {
-            const response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.6-flash:generateContent", {
+            const response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-lite:generateContent", {
               method:"POST",
               headers:{"Content-Type":"application/json","x-goog-api-key":env.GEMINI_API_KEY},
               body:JSON.stringify({
@@ -3424,7 +3424,7 @@ Use the uploaded reference photo as the exact same person, not a lookalike. Pres
             result.ok=true;result.httpStatus=response.status;result.finishReason=finishReason||"not supplied";
             result.promptChars=systemPrompt.length+userPrompt.length;result.outputChars=generated.length;
             result.jsonValid=true;result.auditStructureValid=true;
-            result.message="Gemini 3.6 Flash completed the representative full-audit request and returned valid audit JSON.";
+            result.message="Gemini 3.1 Flash-Lite completed the representative full-audit request and returned valid audit JSON.";
           } catch(error) {
             Object.assign(result,safeDiagnosticError(error));
             result.promptChars=systemPrompt.length+userPrompt.length;
@@ -3432,7 +3432,7 @@ Use the uploaded reference photo as the exact same person, not a lookalike. Pres
         }
         return reply({ok:result.ok,providers:{gemini:result},auditQuotaUsed:false,
           providerQuotaRequests:result.configured?1:0,diagnosticMode:"representative_full_audit_prompt",
-          message:result.ok?result.message:"Gemini 3.6 Flash full-audit diagnostic failed. No normal audit quota was used."});
+          message:result.ok?result.message:"Gemini 3.1 Flash-Lite full-audit diagnostic failed. No normal audit quota was used."});
       }
 
       // AI CHANNEL DOCTOR — Gemini primary with free OpenRouter backup and fixed YouTube RSS feeds.
