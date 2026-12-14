@@ -541,12 +541,11 @@ test("6, 7, 8, 9. Server-side validation blocks invalid toolId, channelId, arbit
   }
 });
 
-test("9a. Owner-only provider diagnostics test both free providers without using audit quota", async () => {
+test("9a. Owner-only Gemini 3.8 full-audit diagnostic validates JSON without consuming audit quota", async () => {
   const fetched = [];
   const restore = installFetchMock({
     fetchedUrls: fetched,
-    geminiHandler: async () => Response.json({ candidates: [{ content: { parts: [{ text: "OK" }] } }] }),
-    openRouterHandler: async () => Response.json({ choices: [{ message: { content: "OK" } }] })
+    geminiHandler: async () => Response.json({ candidates: [{ content: { parts: [{ text: validAiPayloadJson() }] } }] })
   });
   try {
     const db = createTestD1();
@@ -558,9 +557,12 @@ test("9a. Owner-only provider diagnostics test both free providers without using
     assert.equal(data.ok, true);
     assert.equal(data.auditQuotaUsed, false);
     assert.equal(data.providers.gemini.ok, true);
-    assert.equal(data.providers.openrouter.ok, true);
-    assert.ok(fetched.some(url => url.includes("generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent")));
-    assert.ok(fetched.includes("https://openrouter.ai/api/v1/chat/completions"));
+    assert.equal(data.providers.gemini.model, "gemini-3.8-flash");
+    assert.equal(data.providers.gemini.jsonValid, true);
+    assert.equal(data.providers.gemini.auditStructureValid, true);
+    assert.equal(data.providerQuotaRequests, 1);
+    assert.ok(fetched.some(url => url.includes("generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent")));
+    assert.equal(fetched.some(url => url.includes("openrouter.ai")), false);
     const reservations = db.sqlite.prepare("SELECT COUNT(*) AS total FROM channel_doctor_rate_reservations").get();
     assert.equal(reservations.total, 0, "Provider diagnostics must not consume audit quota");
   } finally { restore(); }
@@ -587,7 +589,7 @@ test("9b. Provider diagnostics reject non-owner admins and regular users", async
   } finally { restore(); }
 });
 
-test("9c. Provider diagnostic reports failures without exposing API keys", async () => {
+test("9c. Gemini 3.8 diagnostic reports failures without exposing API keys", async () => {
   const restore = installFetchMock({
     geminiHandler: async () => Response.json({ error: { message: "Gemini temporarily overloaded" } }, { status: 503 }),
     openRouterHandler: async () => Response.json({ error: { message: "OpenRouter temporarily overloaded" } }, { status: 503 })
@@ -601,7 +603,6 @@ test("9c. Provider diagnostic reports failures without exposing API keys", async
     const data = await res.json();
     assert.equal(data.ok, false);
     assert.equal(data.providers.gemini.httpStatus, 503);
-    assert.equal(data.providers.openrouter.httpStatus, 503);
     assert.equal(data.auditQuotaUsed, false);
     const serialized = JSON.stringify(data);
     assert.equal(serialized.includes("test-gemini-key"), false);

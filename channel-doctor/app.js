@@ -25,16 +25,26 @@ async function run(e){e.preventDefault();if(busy)return;if(!$("consent").checked
 async function init(){try{await authReady;const access=await workerRequest({action:"channel_doctor_workspace_access"});if(access?.providerDiagnosticsAvailable) $("providerDiagnostics").hidden=false;$("loading").hidden=true;$("app").hidden=false;savedList()}catch(e){$("loading").hidden=true;$("blocked").hidden=false;$("blockedTitle").textContent=e.code==="ADVANCED_ACCESS_REQUIRED"?"Advanced Access Required":"Could Not Open AI Channel Doctor";$("blockedText").textContent=e.code==="ADVANCED_ACCESS_REQUIRED"?"Your account is signed in, but AI Channel Doctor requires Advanced Access approval. Open My Account to review your access status.":e.message||"Please sign in again."}}
 async function runProviderDiagnostic(){
  const button=$("runProviderDiagnostic"),output=$("providerDiagnosticResult");
- button.disabled=true;button.textContent="Testing providers…";
- output.textContent="Checking Gemini and free OpenRouter. This does not use a Channel Doctor audit.";
+ button.disabled=true;button.textContent="Testing Gemini 3.8…";
+ output.textContent="Testing Gemini 3.8 Flash with a representative full-audit prompt. This uses one Gemini API request but no Channel Doctor audit slot.";
  try{
   const result=await workerRequest({action:"channel_doctor_provider_diagnostic"});
-  const describe=(label,p)=>label+": "+(p?.ok?"CONNECTED":p?.configured===false?"NOT CONFIGURED":"FAILED")+(p?.httpStatus?" (HTTP "+p.httpStatus+")":"")+(p?.message?" — "+p.message:"");
-  const extra=p=>[p?.finishReason?"Finish reason: "+p.finishReason:"",Number.isFinite(p?.promptChars)?"Prompt size: "+p.promptChars+" characters":"",Number.isFinite(p?.outputChars)?"Output size: "+p.outputChars+" characters":""].filter(Boolean).join(" · ");
-  const lines=[describe("Gemini primary",result.providers?.gemini),extra(result.providers?.gemini),describe("OpenRouter free backup",result.providers?.openrouter),extra(result.providers?.openrouter),"Diagnostic mode: "+(result.diagnosticMode||"provider connectivity"),"Audit quota used: "+(result.auditQuotaUsed?"Yes":"No"),result.message||""];
+  const p=result.providers?.gemini;
+  const lines=[
+   "Gemini 3.8 Flash: "+(p?.ok?"PASSED":p?.configured===false?"NOT CONFIGURED":"FAILED")+(p?.httpStatus?" (HTTP "+p.httpStatus+")":"")+(p?.message?" — "+p.message:""),
+   p?.model?"Model: "+p.model:"",
+   p?.finishReason?"Finish reason: "+p.finishReason:"",
+   Number.isFinite(p?.promptChars)?"Prompt size: "+p.promptChars+" characters":"",
+   Number.isFinite(p?.outputChars)?"Output size: "+p.outputChars+" characters":"",
+   p?.jsonValid?"Valid JSON: Yes":"",
+   p?.auditStructureValid?"Full audit structure: Valid":"",
+   "Gemini API requests used: "+(result.providerQuotaRequests??"unknown"),
+   "Channel Doctor audit quota used: "+(result.auditQuotaUsed?"Yes":"No"),
+   result.message||""
+  ];
   output.textContent=lines.filter(Boolean).join("\n");
  }catch(error){output.textContent="Diagnostic request failed: "+String(error?.message||"Please check the Worker connection.").slice(0,220)}
- finally{button.disabled=false;button.textContent="Test AI providers"}
+ finally{button.disabled=false;button.textContent="Test Gemini 3.8 Flash"}
 }
 $("auditForm").addEventListener("submit",run);
 $("runProviderDiagnostic").addEventListener("click",runProviderDiagnostic);
