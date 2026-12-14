@@ -25,13 +25,13 @@ async function run(e){e.preventDefault();if(busy)return;if(!$("consent").checked
 async function init(){try{await authReady;const access=await workerRequest({action:"channel_doctor_workspace_access"});if(access?.providerDiagnosticsAvailable) $("providerDiagnostics").hidden=false;$("loading").hidden=true;$("app").hidden=false;savedList()}catch(e){$("loading").hidden=true;$("blocked").hidden=false;$("blockedTitle").textContent=e.code==="ADVANCED_ACCESS_REQUIRED"?"Advanced Access Required":"Could Not Open AI Channel Doctor";$("blockedText").textContent=e.code==="ADVANCED_ACCESS_REQUIRED"?"Your account is signed in, but AI Channel Doctor requires Advanced Access approval. Open My Account to review your access status.":e.message||"Please sign in again."}}
 async function runProviderDiagnostic(){
  const button=$("runProviderDiagnostic"),output=$("providerDiagnosticResult");
- button.disabled=true;button.textContent="Testing Gemini 3.8…";
- output.textContent="Testing Gemini 3.8 Flash with a representative full-audit prompt. This uses one Gemini API request but no Channel Doctor audit slot.";
+ button.disabled=true;button.textContent="Testing Gemini 3.5 Flash-Lite…";
+ output.textContent="Testing Gemini 3.5 Flash-Lite with a representative full-audit prompt. This uses one Gemini API request but no Channel Doctor audit slot.";
  try{
   const result=await workerRequest({action:"channel_doctor_provider_diagnostic"});
   const p=result.providers?.gemini;
   const lines=[
-   "Gemini 3.8 Flash: "+(p?.ok?"PASSED":p?.configured===false?"NOT CONFIGURED":"FAILED")+(p?.httpStatus?" (HTTP "+p.httpStatus+")":"")+(p?.message?" — "+p.message:""),
+   "Gemini 3.5 Flash-Lite: "+(p?.ok?"PASSED":p?.configured===false?"NOT CONFIGURED":"FAILED")+(p?.httpStatus?" (HTTP "+p.httpStatus+")":"")+(p?.message?" — "+p.message:""),
    p?.model?"Model: "+p.model:"",
    p?.finishReason?"Finish reason: "+p.finishReason:"",
    Number.isFinite(p?.promptChars)?"Prompt size: "+p.promptChars+" characters":"",
@@ -44,7 +44,7 @@ async function runProviderDiagnostic(){
   ];
   output.textContent=lines.filter(Boolean).join("\n");
  }catch(error){output.textContent="Diagnostic request failed: "+String(error?.message||"Please check the Worker connection.").slice(0,220)}
- finally{button.disabled=false;button.textContent="Test Gemini 3.8 Flash"}
+ finally{button.disabled=false;button.textContent="Test Gemini 3.5 Flash-Lite"}
 }
 $("auditForm").addEventListener("submit",run);
 $("runProviderDiagnostic").addEventListener("click",runProviderDiagnostic);

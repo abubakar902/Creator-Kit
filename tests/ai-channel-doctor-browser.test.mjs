@@ -147,13 +147,13 @@ test("copy, export, single-delete and clear-all controls are interactive", async
   assert.equal(JSON.parse(store.get("trivexaai-channel-doctor-v1:test-user")).length, 0);
 });
 
-test("owner-only Gemini 3.8 diagnostic button is shown only when the Worker grants it", async () => {
+test("owner-only Gemini 3.5 Flash-Lite diagnostic button is shown only when the Worker grants it", async () => {
   const owner = makeBrowser({ providerDiagnosticsAvailable: true });
   await settle();
   assert.equal(owner.elements.providerDiagnostics.hidden, false);
   await owner.elements.runProviderDiagnostic.fire("click");
   assert.equal(owner.calls.filter(x => x.action === "channel_doctor_provider_diagnostic").length, 1);
-  assert.match(owner.elements.providerDiagnosticResult.textContent, /Gemini 3.8 Flash: PASSED/);
+  assert.match(owner.elements.providerDiagnosticResult.textContent, /Gemini 3.5 Flash-Lite: PASSED/);
   assert.match(owner.elements.providerDiagnosticResult.textContent, /Channel Doctor audit quota used: No/);
   assert.equal(owner.calls.filter(x => x.action === "channel_doctor_audit").length, 0);
 
