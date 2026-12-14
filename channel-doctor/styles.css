@@ -34,3 +34,7 @@
 .overall-diagnosis{margin:18px 0 22px;padding:22px;border:1px solid rgba(155,108,255,.45);border-radius:18px;background:linear-gradient(135deg,rgba(155,108,255,.14),rgba(232,121,249,.07))}
 .overall-score{font-size:clamp(2rem,5vw,3.2rem);font-weight:800;letter-spacing:-.04em;margin:8px 0;color:var(--text,#f7f2ff)}
 .overall-diagnosis p{color:var(--muted,#b8accd);line-height:1.55}
+
+.treatment-controls{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.treatment-controls select{min-width:0;flex:1;padding:9px;border-radius:9px;background:var(--panel,#1a1230);color:var(--text,#f7f2ff);border:1px solid var(--border,#392951)}
+@media(max-width:520px){.treatment-controls{flex-direction:column}.treatment-controls .button{width:100%}}
