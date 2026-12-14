@@ -17,6 +17,8 @@ test("workspace access, provider diagnostics and audit use dedicated Worker acti
   assert.match(app, /toolId:\s*["']channel-doctor["']/);
   assert.ok(app.includes("channel_doctor_provider_diagnostic"));
   assert.ok(app.includes("providerDiagnosticsAvailable"));
+  assert.ok(app.includes("channel_doctor_provider_diagnostic"));
+  assert.ok(app.includes("providerDiagnosticsAvailable"));
 });
 test("client does not directly fetch user-submitted channel URLs", () => {
   assert.doesNotMatch(app, /\bfetch\s*\(\s*(?:input\.channel|channelUrl|competitor)/i);
