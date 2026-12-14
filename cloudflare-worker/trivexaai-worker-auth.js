@@ -946,6 +946,10 @@ async function ensureChannelDoctorMedicalSchema(env) {
 
 async function accountAction(body, env, user, reply) {
   const now = Math.floor(Date.now()/1000), a = String(body.action||"");
+  if (a.startsWith("channel_doctor_") && a !== "channel_doctor_workspace_access") {
+    const allowed = user.status === "active" && (user.role === "admin" || user.advanced_access === "approved");
+    if (!allowed) return reply({error:"AI Channel Doctor requires Advanced Access approval.",code:"ADVANCED_ACCESS_REQUIRED"},403);
+  }
   if(a==="calendar_reminder_sync")return handleCalendarReminderSync(body,env,user,reply,now);
   if(a.startsWith("notification_")){
     try{
