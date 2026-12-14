@@ -1092,6 +1092,11 @@ async function accountAction(body, env, user, reply) {
     if (!allowed) return reply({error:"Creator Intelligence Studio requires Advanced Access approval. Please request admin approval.",code:"ADVANCED_ACCESS_REQUIRED",allowed:false},403);
     return reply({allowed:true,workspace:"creator-intelligence",access:"approved"});
   }
+  if (a === "channel_doctor_audit") {
+    const allowed=user.status==="active"&&(user.role==="admin"||user.advanced_access==="approved");
+    if(!allowed)return reply({error:"AI Channel Doctor requires Advanced Access approval.",code:"ADVANCED_ACCESS_REQUIRED"},403);
+    try{await ensureChannelDoctorMedicalSchema(env)}catch(error){console.error("Channel Doctor schema unavailable before audit:",error?.message||error);return reply({error:"Channel Doctor medical records are temporarily unavailable.",code:"CHANNEL_DOCTOR_STORAGE_UNAVAILABLE"},503)}
+  }
   if (a === "channel_doctor_case_reopen") {
     try {
       await ensureChannelDoctorMedicalSchema(env);
