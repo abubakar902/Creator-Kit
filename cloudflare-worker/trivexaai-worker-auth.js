@@ -3353,8 +3353,8 @@ Use the uploaded reference photo as the exact same person, not a lookalike. Pres
         const safeDiagnosticError = error => {
           const message = String(error?.message || "Provider request failed.")
             .replace(/AIza[0-9A-Za-z_-]{20,}/g, "[redacted]")
-            .replace(/Bearer\\s+[^\\s,;]+/gi, "Bearer [redacted]")
-            .replace(/((?:api[_ -]?key|authorization|access[_ -]?token)\\s*[:=]\\s*)[^\\s,;}]+/gi, "$1[redacted]")
+            .replace(/Bearer\s+[^\s,;]+/gi, "Bearer [redacted]")
+            .replace(/((?:api[_ -]?key|authorization|access[_ -]?token)\s*[:=]\s*)[^\s,;}]+/gi, "$1[redacted]")
             .slice(0, 220);
           return {ok:false,httpStatus:Number.isInteger(error?.status) ? error.status : 0,message};
         };
