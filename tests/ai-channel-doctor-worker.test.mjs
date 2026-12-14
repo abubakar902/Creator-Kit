@@ -1094,6 +1094,10 @@ test("22. Full checkup persists Doctor treatments and a supported in-product fol
     const result = await audit.json();
     assert.equal(result.report.sections.treatments.length, 1);
     assert.equal(result.checkup.caseClosed, false);
+    const history = await sendWorker(env, { action: "channel_doctor_medical_history", channelId }, { token });
+    assert.equal(history.status, 200);
+    const medical = await history.json();
+    assert.equal(medical.checkups[0].sections.treatments.length, 1);
     assert.equal(db.sqlite.prepare("SELECT COUNT(*) AS total FROM channel_doctor_treatments WHERE uid=?").get("medical-save").total, 1);
     assert.equal(db.sqlite.prepare("SELECT COUNT(*) AS total FROM channel_doctor_followups WHERE uid=?").get("medical-save").total, 1);
     const notification = db.sqlite.prepare("SELECT category,href FROM user_notifications WHERE uid=?").get("medical-save");
