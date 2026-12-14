@@ -26,7 +26,7 @@ class Element {
   focus() { this.focused = true; }
   click() { this.clicked = true; }
 }
-function makeBrowser({ accessError = null, auditResult = null } = {}) {
+function makeBrowser({ accessError = null, auditResult = null, providerDiagnosticsAvailable = false, diagnosticResult = null } = {}) {
   const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map(x => x[1]);
   const elements = Object.fromEntries([...new Set(ids)].map(id => [id, new Element(id)]));
   for (const match of html.matchAll(/<[^>]*\bid="([^"]+)"[^>]*>/g)) {
@@ -58,7 +58,10 @@ function makeBrowser({ accessError = null, auditResult = null } = {}) {
       calls.push(payload);
       if (payload.action === "channel_doctor_workspace_access") {
         if (accessError) throw accessError;
-        return { ok: true };
+        return { ok: true, providerDiagnosticsAvailable };
+      }
+      if (payload.action === "channel_doctor_provider_diagnostic") {
+        return diagnosticResult || { ok: true, auditQuotaUsed: false, providers: { gemini: { ok: true, configured: true, message: "Connected" }, openrouter: { ok: true, configured: true, message: "Connected" } }, message: "Provider check completed." };
       }
       return auditResult || { provider: "free-tier", report: { scores: {}, sections: { overview: "Test overview" } } };
     },
@@ -141,6 +144,22 @@ test("copy, export, single-delete and clear-all controls are interactive", async
   await elements.auditForm.fire("submit");
   await elements.clearReports.fire("click");
   assert.equal(JSON.parse(store.get("trivexaai-channel-doctor-v1:test-user")).length, 0);
+});
+
+test("owner-only provider diagnostics button is shown only when the Worker grants it", async () => {
+  const owner = makeBrowser({ providerDiagnosticsAvailable: true });
+  await settle();
+  assert.equal(owner.elements.providerDiagnostics.hidden, false);
+  await owner.elements.runProviderDiagnostic.fire("click");
+  assert.equal(owner.calls.filter(x => x.action === "channel_doctor_provider_diagnostic").length, 1);
+  assert.match(owner.elements.providerDiagnosticResult.textContent, /Gemini primary: CONNECTED/);
+  assert.match(owner.elements.providerDiagnosticResult.textContent, /OpenRouter free backup: CONNECTED/);
+  assert.match(owner.elements.providerDiagnosticResult.textContent, /Audit quota used: No/);
+  assert.equal(owner.calls.filter(x => x.action === "channel_doctor_audit").length, 0);
+
+  const regular = makeBrowser();
+  await settle();
+  assert.equal(regular.elements.providerDiagnostics.hidden, true);
 });
 
 test("HTML retains native required fields and bounded thumbnail input", () => {
