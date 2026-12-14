@@ -45,6 +45,9 @@
 <div class="panel form-panel">
 <div class="panel-heading"><div><span class="step-label">AUDIT SETUP</span><h2>Tell us about your channel</h2><p>Use a public channel URL, manual details, or both.</p></div><span class="panel-icon">01</span></div>
 <form id="auditForm">
+<label for="registeredChannelSelect">Saved channel profile <span class="optional">Required for permanent medical records</span></label>
+<select id="registeredChannelSelect" name="savedChannelId"><option value="">Choose a registered channel…</option></select>
+<small class="help">Register a channel above first. Selecting it will reuse your saved channel identity for this checkup.</small>
 <label for="channelUrl">YouTube channel URL <span class="optional">Optional</span></label>
 <input id="channelUrl" name="channelUrl" type="url" maxlength="300" placeholder="https://www.youtube.com/@YourChannel">
 <small class="help">Supported: youtube.com/channel/UC… and youtube.com/@handle. A public feed may not be available for every URL.</small>
