@@ -53,3 +53,6 @@ The current main-branch Worker now lazily initializes the D1 medical-record sche
 
 The schema is additive: it does not alter existing account, access, quota, Gemini failover, or unrelated tool tables. The existing 2/account/24h and 10/IP/24h audit limits remain reserved for actual AI checkups; profile/history reads and treatment changes will be separate actions in later steps.
 
+
+## Channel registration (Step 2)
+The workspace now includes a cloud-backed My YouTube Channels library. Approved, active users can register up to 20 channel profiles, list them across signed-in devices, update profile details, or archive a profile. Every query and mutation is scoped to the Firebase-verified UID in the Worker. Supported channel URLs are YouTube `/channel/UC…` and `/@handle` forms; a channel URL is optional when a description is supplied. Archiving preserves associated medical history because it only marks the profile archived. Registration and profile management do not invoke Gemini or consume Channel Doctor audit quota. Automated source-contract coverage is in `tests/ai-channel-doctor-channel-registration.test.mjs`.
