@@ -445,12 +445,14 @@ test("4 & 5. Approved Advanced Access account and Admin account are allowed", as
     const tokenAdv = await signTestJwt({ sub: "adv-1", email: "adv1@gmail.com" });
     const resAdv = await sendWorker(env, { action: "channel_doctor_workspace_access" }, { token: tokenAdv });
     assert.equal(resAdv.status, 200);
-    assert.deepEqual(await resAdv.json(), { allowed: true, workspace: "channel-doctor", access: "approved" });
+    assert.deepEqual(await resAdv.json(), { allowed: true, workspace: "channel-doctor", access: "approved", providerDiagnosticsAvailable: false });
 
     const tokenAdmin = await signTestJwt({ sub: "admin-1", email: "admin@gmail.com" });
     const resAdmin = await sendWorker(env, { action: "channel_doctor_workspace_access" }, { token: tokenAdmin });
     assert.equal(resAdmin.status, 200);
-    assert.equal((await resAdmin.json()).allowed, true);
+    const adminAccess = await resAdmin.json();
+    assert.equal(adminAccess.allowed, true);
+    assert.equal(adminAccess.providerDiagnosticsAvailable, true);
 
     const resAdminAudit = await sendWorker(env, validAuditBody(), { token: tokenAdmin });
     assert.equal(resAdminAudit.status, 200);
