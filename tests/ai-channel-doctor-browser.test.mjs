@@ -110,7 +110,7 @@ test("audit submission requires consent and valid channel details before calling
 });
 
 test("successful audit saves a UID-scoped report and renders it", async () => {
-  const { elements, store, calls } = makeBrowser();
+  const { elements, store, calls, sandbox } = makeBrowser();
   await settle();
   elements.consent.checked = true;
   await elements.auditForm.fire("submit");
@@ -129,6 +129,7 @@ test("copy, export, single-delete and clear-all controls are interactive", async
   await settle();
   elements.consent.checked = true;
   await elements.auditForm.fire("submit");
+  assert.equal(calls.filter(x => x.action === "channel_doctor_audit").length, 1, "Copy test audit request was not sent. Alert: " + String(sandbox.lastAlert || "none"));
 
   await elements.copyReport.fire("click");
   assert.match(sandbox.copied, /AI CHANNEL DOCTOR REPORT/);
