@@ -48,7 +48,7 @@ async function openMedicalHistory(channelId){
   $("medicalHistoryTitle").textContent=(data.channel?.channelName||"Channel")+" · Medical History";
   const sections=[
    ["Cases",data.cases||[],x=>"Case "+x.case_number+" · "+x.status+" · Opened "+new Date(Number(x.opened_at)*1000).toLocaleDateString()],
-   ["Checkups",data.checkups||[],x=>(x.overall_score==null?"Score pending":x.overall_score+"/100")+" · "+(x.severity||"Not rated")+" · "+new Date(Number(x.created_at)*1000).toLocaleString()],
+   ["Checkups",data.checkups||[],x=>(x.overall_score==null?"Score pending":x.overall_score+"/100")+" · "+(x.severity||"Not rated")+" · "+new Date(Number(x.createdAt)*1000).toLocaleString()],
    ["Treatments",data.treatments||[],x=>x.title+" · "+x.status+" · Priority "+x.priority],
    ["Follow-ups",data.followups||[],x=>new Date(Number(x.due_at)*1000).toLocaleDateString()+" · "+x.status+" · "+(x.recommendation||"Follow-up review")],
    ["Doctor conversation",data.conversations||[],x=>x.role.toUpperCase()+": "+x.message]
@@ -60,6 +60,25 @@ async function openMedicalHistory(channelId){
    reopen.onclick=async()=>{reopen.disabled=true;try{const result=await workerRequest({action:"channel_doctor_case_reopen",channelId,caseId:latestCase.id});const selector=$("registeredChannelSelect");if(selector)selector.value=channelId;alert("A new case has been opened. Start a new checkup when ready.");$("auditForm").scrollIntoView({behavior:"smooth"})}catch(error){alert(error.message||"Could not reopen the case.");reopen.disabled=false}};
    host.append(reopen);
   }
+  const checkups=data.checkups||[];
+  if(checkups.length>=2){
+   const current=checkups[0],previous=checkups[1],compare=document.createElement("section"),heading=document.createElement("h3"),note=document.createElement("p"),list=document.createElement("div");
+   compare.className="history-section comparison-section";heading.textContent="Previous vs Current Checkup";note.textContent="Compare only categories with assessed scores. Evidence coverage and rubric versions can change, so score differences are not guarantees of channel performance.";
+   list.className="history-record-list";
+   const summary=document.createElement("article");summary.className="history-record";const delta=current.overallScore==null||previous.overallScore==null?"Overall score comparison unavailable":("Overall health: "+previous.overallScore+" → "+current.overallScore+" ("+(current.overallScore-previous.overallScore>=0?"+":"")+(current.overallScore-previous.overallScore)+") · Coverage "+previous.scoreCoverage+"% → "+current.scoreCoverage+"%");summary.textContent=delta;list.append(summary);
+   for(const key of ["readiness","title","description","strategy"]){const a=previous.scores?.[key],b=current.scores?.[key];const row=document.createElement("article");row.className="history-record";const av=a?.score==null?"Not assessed":a.score+"/100",bv=b?.score==null?"Not assessed":b.score+"/100";const change=a?.score==null||b?.score==null?" · Change unavailable":" · Change "+(b.score-a.score>=0?"+":"")+(b.score-a.score);row.textContent=key.charAt(0).toUpperCase()+key.slice(1)+": "+av+" → "+bv+change;list.append(row)}
+   compare.append(heading,note,list);host.append(compare);
+  }
+  const timelineEvents=[];
+  for(const item of data.checkups||[])timelineEvents.push({at:Number(item.createdAt||0),label:"Checkup · "+(item.overallScore==null?"Score pending":item.overallScore+"/100")+" · "+(item.severity||"unknown")});
+  for(const item of data.cases||[])timelineEvents.push({at:Number(item.updated_at||item.opened_at||0),label:"Case "+item.case_number+" · "+item.status});
+  for(const item of data.treatments||[])timelineEvents.push({at:Number(item.updated_at||item.created_at||0),label:"Treatment · "+item.title+" · "+item.status});
+  for(const item of data.followups||[])timelineEvents.push({at:Number(item.created_at||0),label:"Follow-up scheduled · "+new Date(Number(item.due_at)*1000).toLocaleDateString()+" · "+item.status});
+  timelineEvents.sort((a,b)=>b.at-a.at);
+  const timeline=document.createElement("section"),timelineTitle=document.createElement("h3"),timelineList=document.createElement("div");timeline.className="history-section";timelineTitle.textContent="Health Timeline";timelineList.className="history-record-list";
+  if(!timelineEvents.length){const empty=document.createElement("p");empty.className="empty";empty.textContent="Your channel timeline will appear here.";timeline.append(timelineTitle,empty)}
+  else{for(const event of timelineEvents.slice(0,40)){const row=document.createElement("article");row.className="history-record";row.textContent=new Date(event.at*1000).toLocaleString()+" · "+event.label;timelineList.append(row)}timeline.append(timelineTitle,timelineList)}
+  host.append(timeline);
   for(const [title,items,format] of sections){
    const section=document.createElement("section"),heading=document.createElement("h3"),list=document.createElement("div");section.className="history-section";heading.textContent=title;section.append(heading);
    if(!items.length){const empty=document.createElement("p");empty.className="empty";empty.textContent="No "+title.toLowerCase()+" saved yet.";section.append(empty)}
