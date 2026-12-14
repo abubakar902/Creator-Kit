@@ -3913,6 +3913,29 @@ Use the uploaded reference photo as the exact same person, not a lookalike. Pres
             ? value.slice(0, maxItems).map(item => typeof item === "string" ? item.trim().slice(0, maxItemLen) : isPlainObjectValue(item) && typeof item.text === "string" ? item.text.trim().slice(0, maxItemLen) : "").filter(Boolean)
             : [];
 
+        const categoryWeights = { readiness: 25, title: 25, description: 20, strategy: 30 };
+        let weightedScore = 0, weightedCoverage = 0, assessedCategories = 0;
+        for (const [key, weight] of Object.entries(categoryWeights)) {
+          const item = scores[key];
+          if (item && Number.isFinite(Number(item.score)) && Number(item.coverage) > 0) {
+            const effectiveWeight = weight * Math.max(0, Math.min(100, Number(item.coverage))) / 100;
+            weightedScore += Number(item.score) * effectiveWeight;
+            weightedCoverage += effectiveWeight;
+            assessedCategories++;
+          }
+        }
+        const scoreCoverage = Math.round(weightedCoverage);
+        const overallScore = weightedCoverage >= 50 ? Math.round(weightedScore / weightedCoverage) : null;
+        const weakest = Object.entries(scores).filter(([,value]) => value && value.score != null && Number(value.coverage)>0).sort((a,b)=>Number(a[1].score)-Number(b[1].score));
+        const diagnosisSeverity = overallScore === null ? "unknown" : overallScore < 40 ? "critical" : overallScore < 60 ? "high" : overallScore < 75 ? "medium" : overallScore < 90 ? "low" : "healthy";
+        const diagnosis = {
+          severity: diagnosisSeverity,
+          summary: overallScore === null ? "There is not enough scored evidence for a reliable overall channel health rating. Add more channel details and public content evidence." : "Evidence-weighted editorial health assessment based on " + assessedCategories + " scored categories. This is not a YouTube algorithm score.",
+          findings: weakest.slice(0,3).map(([key,value])=>({category:key,score:value.score,coverage:value.coverage,priority:Number(value.score)<50?"high":Number(value.score)<70?"medium":"low"})),
+          coverage: scoreCoverage,
+          confidence: scoreCoverage >= 80 ? "high" : scoreCoverage >= 60 ? "moderate" : "limited",
+          algorithmScore:false
+        };
         const sections = {
           overview: normalizeText(rawSec.overview, "Not enough information to build a full overview.", 2000),
           overviewSource: "ai_interpretation",
@@ -3951,7 +3974,37 @@ Use the uploaded reference photo as the exact same person, not a lookalike. Pres
           plan30: includePlan ? normalizeList(rawSec.plan30, 4, 350) : ["30-day action plan was not requested."]
         };
 
-        return reply({ report: { scores, sections }, provider: activeProvider || "ai-provider" });
+        const report = { scores, overallScore, scoreCoverage, diagnosis, sections };
+        let savedCheckup = null;
+        const requestedChannelId = String(body.channelId || "");
+        if (requestedChannelId) {
+          if (!/^[a-f0-9-]{36}$/i.test(requestedChannelId)) {
+            await releaseAuditSlots();
+            return reply({ error: "Choose a valid registered channel before starting a checkup.", code: "INVALID_SAVED_CHANNEL" }, 400);
+          }
+          try {
+            const savedChannel = await env.TRIVEXA_DB.prepare("SELECT id FROM channel_doctor_channels WHERE id=? AND uid=? AND archived_at IS NULL").bind(requestedChannelId, verifiedAccountId).first();
+            if (!savedChannel) {
+              await releaseAuditSlots();
+              return reply({ error: "This saved channel was not found in your account.", code: "SAVED_CHANNEL_NOT_FOUND" }, 404);
+            }
+            let activeCase = await env.TRIVEXA_DB.prepare("SELECT id FROM channel_doctor_cases WHERE uid=? AND channel_id=? AND status='active' ORDER BY opened_at DESC LIMIT 1").bind(verifiedAccountId, requestedChannelId).first();
+            if (!activeCase) {
+              const lastCase = await env.TRIVEXA_DB.prepare("SELECT COALESCE(MAX(case_number),0) AS last_number FROM channel_doctor_cases WHERE uid=? AND channel_id=?").bind(verifiedAccountId, requestedChannelId).first();
+              const caseId = crypto.randomUUID();
+              await env.TRIVEXA_DB.prepare("INSERT INTO channel_doctor_cases(id,uid,channel_id,status,case_number,opened_at,created_at,updated_at) VALUES(?,?,?,'active',?,?,?,?)").bind(caseId,verifiedAccountId,requestedChannelId,Number(lastCase?.last_number||0)+1,now,now,now).run();
+              activeCase = { id: caseId };
+            }
+            const checkupId = crypto.randomUUID();
+            await env.TRIVEXA_DB.prepare("INSERT INTO channel_doctor_checkups(id,uid,channel_id,case_id,report_json,overall_score,score_coverage,diagnosis,severity,evidence_version,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?)").bind(checkupId,verifiedAccountId,requestedChannelId,activeCase.id,JSON.stringify(report).slice(0,700000),overallScore,scoreCoverage,diagnosis.summary,diagnosis.severity,"editorial-v1",now).run();
+            savedCheckup = { id: checkupId, caseId: activeCase.id };
+          } catch (saveError) {
+            await releaseAuditSlots();
+            console.error("Channel Doctor checkup persistence failed:",saveError?.message||saveError);
+            return reply({ error: "The audit finished, but its medical record could not be saved. No audit quota was charged; please retry.", code: "CHECKUP_SAVE_FAILED" }, 503);
+          }
+        }
+        return reply({ report, provider: activeProvider || "ai-provider", checkup: savedCheckup });
       }
 
       // CREATOR INTELLIGENCE — longer, structured creator plans need a larger output budget.
