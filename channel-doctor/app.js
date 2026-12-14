@@ -37,7 +37,7 @@ async function refreshChannels(){
   if(ch.channelUrl){url.href=ch.channelUrl;url.target="_blank";url.rel="noopener noreferrer";url.textContent="Open YouTube channel";info.append(url)}
   actions.className="saved-channel-actions";edit.className="button secondary";edit.type="button";edit.textContent="Edit profile";edit.onclick=()=>editChannel(ch);
   archive.className="button secondary";archive.type="button";archive.textContent="Archive";archive.onclick=async()=>{if(!confirm("Archive "+ch.channelName+"? Its medical history will be preserved."))return;archive.disabled=true;try{await workerRequest({action:"channel_doctor_channel_archive",channelId:ch.id});await refreshChannels()}catch(e){alert(e.message||"Could not archive channel.");archive.disabled=false}};
-  const history=document.createElement("button");history.className="button primary";history.type="button";history.textContent="Medical history";history.onclick=()=>openMedicalHistory(ch.id);actions.append(history,edit,archive);card.append(info,actions);host.append(card);
+  const start=document.createElement("button");start.className="button primary";start.type="button";start.textContent="Start checkup";start.onclick=()=>{const selector=$("registeredChannelSelect");if(selector){selector.value=ch.id;selector.dispatchEvent(new Event("change"))}$("auditForm").scrollIntoView({behavior:"smooth"})};const history=document.createElement("button");history.className="button secondary";history.type="button";history.textContent="Medical history";history.onclick=()=>openMedicalHistory(ch.id);actions.append(start,history,edit,archive);card.append(info,actions);host.append(card);
  }
 }
 async function openMedicalHistory(channelId){
@@ -54,6 +54,12 @@ async function openMedicalHistory(channelId){
    ["Doctor conversation",data.conversations||[],x=>x.role.toUpperCase()+": "+x.message]
   ];
   host.replaceChildren();
+  const latestCase=(data.cases||[]).slice().sort((a,b)=>Number(b.case_number)-Number(a.case_number))[0];
+  if(latestCase?.status==="closed"&&!(data.cases||[]).some(x=>x.status==="active")){
+   const reopen=document.createElement("button");reopen.type="button";reopen.className="button primary";reopen.textContent="Reopen a case and start a new checkup";
+   reopen.onclick=async()=>{reopen.disabled=true;try{const result=await workerRequest({action:"channel_doctor_case_reopen",channelId,caseId:latestCase.id});const selector=$("registeredChannelSelect");if(selector)selector.value=channelId;alert("A new case has been opened. Start a new checkup when ready.");$("auditForm").scrollIntoView({behavior:"smooth"})}catch(error){alert(error.message||"Could not reopen the case.");reopen.disabled=false}};
+   host.append(reopen);
+  }
   for(const [title,items,format] of sections){
    const section=document.createElement("section"),heading=document.createElement("h3"),list=document.createElement("div");section.className="history-section";heading.textContent=title;section.append(heading);
    if(!items.length){const empty=document.createElement("p");empty.className="empty";empty.textContent="No "+title.toLowerCase()+" saved yet.";section.append(empty)}
