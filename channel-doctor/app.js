@@ -26,7 +26,7 @@ async function refreshChannels(){
  const host=$("channelList");host.innerHTML='<p class="empty">Loading saved channels…</p>';
  const result=await workerRequest({action:"channel_doctor_channel_list"});
  const channels=Array.isArray(result.channels)?result.channels:[];
- const selector=$("registeredChannelSelect");if(selector){selector.replaceChildren();const blank=document.createElement("option");blank.value="";blank.textContent="Choose a registered channel…";selector.append(blank);for(const ch of channels){const option=document.createElement("option");option.value=ch.id;option.textContent=ch.channelName+" — "+ch.niche;selector.append(option)}}
+ const selector=$("registeredChannelSelect");if(selector){selector.replaceChildren();const blank=document.createElement("option");blank.value="";blank.textContent="Choose a registered channel…";selector.append(blank);for(const ch of channels){const option=document.createElement("option");option.value=ch.id;option.textContent=ch.channelName+" — "+ch.niche;selector.append(option)}if(!selector.value&&channels.length)selector.value=channels[0].id}
  host.replaceChildren();
  if(!channels.length){const p=document.createElement("p");p.className="empty";p.textContent="No channels registered yet. Register your first channel to start building its medical record.";host.append(p);return}
  for(const ch of channels){
