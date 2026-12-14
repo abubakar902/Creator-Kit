@@ -105,7 +105,7 @@ async function ensureNotificationSchema(env){
 async function addUserNotification(env,input){
  if(!input?.uid)return;await ensureNotificationSchema(env);
  const categories=new Set(["account","support","cloud","tools","calendar","channel-doctor"]),allowedHrefs=new Set(["auth/account.html","auth/support.html","photo-editor/","video-studio/","shorts-maker/","content-calendar/","channel-doctor/"]);
- const category=categories.has(input.category)?input.category:"tools",title=String(input.title||"TrivexaAI update").trim().slice(0,100),body=String(input.body||"").trim().slice(0,220),href=allowedHrefs.has(input.href)?input.href:"",dedupeKey=String(input.dedupeKey||"").slice(0,180),now=Number(input.now)||Math.floor(Date.now()/1000);
+ const category=input.category==="channel-doctor"?"tools":(categories.has(input.category)?input.category:"tools"),title=String(input.title||"TrivexaAI update").trim().slice(0,100),body=String(input.body||"").trim().slice(0,220),href=allowedHrefs.has(input.href)?input.href:"",dedupeKey=String(input.dedupeKey||"").slice(0,180),now=Number(input.now)||Math.floor(Date.now()/1000);
  if(!title||!dedupeKey)return;
  await env.TRIVEXA_DB.prepare("INSERT OR IGNORE INTO user_notifications(id,uid,category,title,body,href,dedupe_key,created_at) VALUES(?,?,?,?,?,?,?,?)").bind(crypto.randomUUID(),input.uid,category,title,body,href,dedupeKey,now).run();
 }
@@ -666,11 +666,6 @@ function validateChannelDoctorAuditPayload(body) {
   const goalCheck = checkOptionalString(input.goal, "Main channel goal", 120);
   if (!goalCheck.ok) return fail(goalCheck.error);
 
-  if (input.includePlan !== undefined && typeof input.includePlan !== "boolean") {
-    return fail("Action plan flag must be true or false.");
-  }
-  const includePlan = input.includePlan !== false;
-
   const checkCountMetric = (value, label) => {
     if (value === undefined || value === null) return { ok: true, value: null };
     if (typeof value !== "number" || !Number.isSafeInteger(value) || value < 0 || value > 1000000000) {
@@ -790,7 +785,6 @@ function validateChannelDoctorAuditPayload(body) {
     channel: validatedChannel,
     competitorChannelIds: competitorCheck.competitorChannelIds,
     thumbnailCount,
-    includePlan,
     safeInput: {
       channelName: input.channelName.trim(),
       niche: input.niche.trim(),
@@ -1211,6 +1205,7 @@ async function accountAction(body, env, user, reply) {
         let channelId="";
         if(channelUrl){
           let parsed;try{parsed=new URL(channelUrl)}catch{return reply({error:"Enter a valid YouTube channel URL."},400)}
+          if(parsed.protocol!=="https:"||parsed.username||parsed.password||parsed.port||parsed.search||parsed.hash)return reply({error:"Use a secure https:// YouTube channel URL without extra parameters."},400);
           if(!["youtube.com","www.youtube.com","m.youtube.com"].includes(parsed.hostname.toLowerCase()))return reply({error:"Only YouTube channel URLs are supported."},400);
           const path=parsed.pathname.replace(/\/+$/,"");
           const id=path.match(/^\/channel\/(UC[a-zA-Z0-9_-]{22})$/);
@@ -1233,7 +1228,10 @@ async function accountAction(body, env, user, reply) {
         if(!validId(id))return reply({error:"A valid saved channel is required."},400);
         const channelName=clean(body.channelName,100), niche=clean(body.niche,120);
         if(!channelName||!niche)return reply({error:"Channel name and niche are required."},400);
-        const result=await env.TRIVEXA_DB.prepare("UPDATE channel_doctor_channels SET channel_name=?,niche=?,language=?,content_format=?,description=?,audience=?,goal=?,subscribers=?,average_views=?,updated_at=? WHERE id=? AND uid=? AND archived_at IS NULL").bind(channelName,niche,clean(body.language,60),clean(body.format,60),clean(body.description,5000),clean(body.audience,200),clean(body.goal,160),body.subscribers==null||body.subscribers===""?null:Number(body.subscribers),body.averageViews==null||body.averageViews===""?null:Number(body.averageViews),now,id,user.uid).run();
+        const subscribers=body.subscribers==null||body.subscribers===""?null:Number(body.subscribers);
+        const averageViews=body.averageViews==null||body.averageViews===""?null:Number(body.averageViews);
+        if(subscribers!==null&&(!Number.isSafeInteger(subscribers)||subscribers<0||subscribers>1000000000)||averageViews!==null&&(!Number.isSafeInteger(averageViews)||averageViews<0||averageViews>1000000000))return reply({error:"Subscriber and view counts must be non-negative whole numbers up to 1,000,000,000."},400);
+        const result=await env.TRIVEXA_DB.prepare("UPDATE channel_doctor_channels SET channel_name=?,niche=?,language=?,content_format=?,description=?,audience=?,goal=?,subscribers=?,average_views=?,updated_at=? WHERE id=? AND uid=? AND archived_at IS NULL").bind(channelName,niche,clean(body.language,60),clean(body.format,60),clean(body.description,5000),clean(body.audience,200),clean(body.goal,160),subscribers,averageViews,now,id,user.uid).run();
         if(!result.meta?.changes)return reply({error:"Saved channel not found."},404);
         return reply({success:true,updatedAt:now});
       }
@@ -3712,7 +3710,7 @@ Use the uploaded reference photo as the exact same person, not a lookalike. Pres
         if (!validation.ok) {
           return reply({ error: validation.error, code: validation.code }, validation.status || 400);
         }
-        const { channel, competitorChannelIds, thumbnailCount, includePlan, safeInput } = validation;
+        const { channel, competitorChannelIds, thumbnailCount, safeInput } = validation;
         if (!String(env.GEMINI_API_KEY || "").trim()) {
           return reply({
             error: "AI Channel Doctor requires the existing Gemini API key to be configured.",
@@ -3797,8 +3795,7 @@ Use the uploaded reference photo as the exact same person, not a lookalike. Pres
             videos: primaryFeed.videos
           },
           competitorPublicFacts,
-          thumbnailCount,
-          includePlan
+          thumbnailCount
         };
         const systemPrompt = [
           "You are TrivexaAI AI Channel Doctor. Produce a careful, practical YouTube channel audit.",
@@ -3807,7 +3804,7 @@ Use the uploaded reference photo as the exact same person, not a lookalike. Pres
           "Thumbnail image bytes are NOT supplied. Do not claim to have visually inspected thumbnails; state that visual analysis is not assessed.",
           "Competitors are only the names/URLs the user supplied. Do not discover or invent competitor facts. Compare only verified RSS upload titles returned for validated competitor UC channel IDs and explicitly supplied user details. If no public competitor feed data exists, say comparison is limited.",
           "Do not promise or predict views, CTR, subscribers, rankings, revenue or growth. SEO review is editorial quality only.",
-          "Return one valid JSON object, no markdown, with keys scores and sections. For each score return criteria:[{name,rating,reason}], where rating is 0-5 or null. Use these exact weighted criteria: readiness = Channel positioning clarity 25, Audience definition 20, Description and metadata 20, Content pillar consistency 20, Publishing plan clarity 15; title = Topic relevance 30, Clarity 25, Specificity 20, Accuracy 15, Readability 10; description = Opening clarity 25, Topic relevance 25, Useful information 20, Natural keyword usage 15, Readability and structure 15; strategy = Niche consistency 25, Audience relevance 25, Content pillars 20, Originality and differentiation 15, Sustainable planning 15. The Worker computes the weighted score; do not supply your own score. Use null ratings when evidence is missing. sections: overview (string), seo (string), thumbnail (string), strategy (array of 3-5 strings), ideas (array of 5 strings), competitors (string), plan7 (array of 7 strings), plan30 (array of 4 strings). Do not provide source labels; the Worker assigns those from trusted sources. If data is insufficient say so."
+          "Return one valid JSON object, no markdown, with keys scores and sections. For each score return criteria:[{name,rating,reason}], where rating is 0-5 or null. Use these exact weighted criteria: readiness = Channel positioning clarity 25, Audience definition 20, Description and metadata 20, Content pillar consistency 20, Publishing plan clarity 15; title = Topic relevance 30, Clarity 25, Specificity 20, Accuracy 15, Readability 10; description = Opening clarity 25, Topic relevance 25, Useful information 20, Natural keyword usage 15, Readability and structure 15; strategy = Niche consistency 25, Audience relevance 25, Content pillars 20, Originality and differentiation 15, Sustainable planning 15. The Worker computes the weighted score; do not supply your own score. Use null ratings when evidence is missing. sections: overview (string), seo (string), thumbnail (string), strategy (array of 3-5 strings), ideas (array of 5 strings), competitors (string), treatments (array of 1-5 objects with title, problem, evidence, severity critical/high/medium/low, instructions, priority 1-5, followupDays 7-60). Each treatment must address a specific evidence-backed problem; do not invent issues. If there is no clear issue, return an empty treatments array. Do not create 7-day or 30-day action plans. Do not provide source labels; the Worker assigns those from trusted sources. If data is insufficient say so."
         ].join("\n");
         const userPrompt = "Audit this channel using only the supplied data. Return the exact JSON schema requested.\nDATA:\n" + JSON.stringify(payload).slice(0, 14000);
 
@@ -3835,7 +3832,7 @@ Use the uploaded reference photo as the exact same person, not a lookalike. Pres
                   body: JSON.stringify({
                     systemInstruction: { parts: [{ text: systemPrompt }] },
                     contents: [{ role: "user", parts: [{ text: userPrompt }] }],
-                    generationConfig: { temperature: 0.2, maxOutputTokens: 3600, responseMimeType: "application/json" },
+                    generationConfig: { temperature: 0.2, maxOutputTokens: 4600, responseMimeType: "application/json" },
                     safetySettings: [
                       { category: "HARM_CATEGORY_HARASSMENT", threshold: "BLOCK_MEDIUM_AND_ABOVE" },
                       { category: "HARM_CATEGORY_HATE_SPEECH", threshold: "BLOCK_MEDIUM_AND_ABOVE" },
@@ -4015,8 +4012,6 @@ Use the uploaded reference photo as the exact same person, not a lookalike. Pres
             ? competitorPublicFacts.map(v => v.channelTitle + " (validated channel ID " + v.channelId + "): " + (v.videos.length ? v.videos.map(x => x.title).join(" | ") : "No recent feed entries"))
             : ["No competitor public RSS data could be verified. Only validated YouTube channel IDs are fetched."],
           competitorPublicUploadsSource: "verified_public",
-          plan7: includePlan ? normalizeList(rawSec.plan7, 7, 300) : ["7-day action plan was not requested."],
-          plan30: [],
           treatments: (Array.isArray(rawSec.treatments) ? rawSec.treatments : []).slice(0,8).map((item,index)=>{
             const severity=["critical","high","medium","low"].includes(String(item?.severity||"").toLowerCase())?String(item.severity).toLowerCase():"medium";
             const priority=Number.isFinite(Number(item?.priority))?Math.max(1,Math.min(5,Math.round(Number(item.priority)))):3;
@@ -4064,7 +4059,7 @@ Use the uploaded reference photo as the exact same person, not a lookalike. Pres
               const followupId=crypto.randomUUID();
               const recommendation="Reassess treatment progress and repeat the channel health checkup in approximately "+followupDays+" days.";
               await env.TRIVEXA_DB.prepare("INSERT INTO channel_doctor_followups(id,uid,channel_id,case_id,checkup_id,due_at,status,recommendation,created_at,updated_at) VALUES(?,?,?,?,?,?,'upcoming',?,?,?)").bind(followupId,verifiedAccountId,requestedChannelId,activeCase.id,checkupId,dueAt,recommendation,checkupNow,checkupNow).run();
-              try{await addUserNotification(env,{uid:verifiedAccountId,category:"channel-doctor",title:"Channel Doctor follow-up scheduled",body:"Your next checkup is recommended in about "+followupDays+" days.",href:"channel-doctor/",dedupeKey:"channel-doctor-followup:"+followupId,now:checkupNow})}catch(notificationError){console.warn("Channel Doctor follow-up notification skipped:",notificationError?.message||notificationError)}
+              try{await addUserNotification(env,{uid:verifiedAccountId,category:"tools",title:"Channel Doctor follow-up scheduled",body:"Your next checkup is recommended in about "+followupDays+" days.",href:"channel-doctor/",dedupeKey:"channel-doctor-followup:"+followupId,now:checkupNow})}catch(notificationError){console.warn("Channel Doctor follow-up notification skipped:",notificationError?.message||notificationError)}
             }
             savedCheckup = { id: checkupId, caseId: activeCase.id, treatmentIds:savedTreatmentIds, caseClosed:shouldCloseCase };
           } catch (saveError) {
