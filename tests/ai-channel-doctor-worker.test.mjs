@@ -936,3 +936,41 @@ test("19. Concurrency: simultaneous provider failures safely release all account
     restore();
   }
 });
+
+test("20. Verified admin role bypasses account, tool, per-IP, and Channel Doctor daily rate limits", async () => {
+  const restore = installFetchMock({
+    geminiHandler: async () => Response.json({
+      candidates: [{ content: { parts: [{ text: validAiPayloadJson() }] } }]
+    })
+  });
+  try {
+    const db = createTestD1();
+    seedUser(db, { uid: "verified-admin", email: "verified-admin@gmail.com", role: "admin", advancedAccess: "approved" });
+    const env = makeEnv(db);
+    const token = await signTestJwt({ sub: "verified-admin", email: "verified-admin@gmail.com" });
+
+    // Exceed the ordinary user's 2/day, 3/minute Channel Doctor limits.
+    for (let i = 0; i < 4; i++) {
+      const res = await sendWorker(env, validAuditBody(), { token, ip: "203.0.113.199" });
+      assert.equal(res.status, 200, "Verified admin audits must not be blocked by account, IP, or per-minute limits");
+    }
+
+    // Exceed the account-action limiter's ordinary 10/minute threshold.
+    for (let i = 0; i < 12; i++) {
+      const res = await sendWorker(env, { action: "dashboard_data" }, { token, ip: "203.0.113.199" });
+      assert.equal(res.status, 200, "Verified admin account actions must bypass account rate limits");
+    }
+
+    const adminCounters = db.sqlite.prepare(
+      "SELECT rate_key FROM api_rate_limits_v2 WHERE rate_key LIKE 'account:verified-admin:%' OR rate_key LIKE 'ip:%:account:%'"
+    ).all();
+    assert.equal(adminCounters.length, 0, "Admin requests must not consume account-action rate counters");
+
+    const adminAuditSlots = db.sqlite.prepare(
+      "SELECT rate_key FROM channel_doctor_rate_reservations WHERE rate_key LIKE 'cd24:acct:verified-admin:%' OR rate_key LIKE 'cd24:ip:%'"
+    ).all();
+    assert.equal(adminAuditSlots.length, 0, "Admin audits must not consume daily account/IP reservation slots");
+  } finally {
+    restore();
+  }
+});
