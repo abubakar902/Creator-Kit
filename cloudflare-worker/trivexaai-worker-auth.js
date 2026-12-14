@@ -1092,6 +1092,22 @@ async function accountAction(body, env, user, reply) {
     if (!allowed) return reply({error:"Creator Intelligence Studio requires Advanced Access approval. Please request admin approval.",code:"ADVANCED_ACCESS_REQUIRED",allowed:false},403);
     return reply({allowed:true,workspace:"creator-intelligence",access:"approved"});
   }
+  if (a === "channel_doctor_case_reopen") {
+    try {
+      await ensureChannelDoctorMedicalSchema(env);
+      const channelId=String(body.channelId||""),caseId=String(body.caseId||"");
+      if(!/^[a-f0-9-]{36}$/i.test(channelId)||!/^[a-f0-9-]{36}$/i.test(caseId))return reply({error:"Choose a valid closed case."},400);
+      const oldCase=await env.TRIVEXA_DB.prepare("SELECT id,status FROM channel_doctor_cases WHERE id=? AND channel_id=? AND uid=?").bind(caseId,channelId,user.uid).first();
+      if(!oldCase)return reply({error:"Case not found."},404);
+      if(oldCase.status!=="closed")return reply({error:"Only a closed case can be reopened."},409);
+      const active=await env.TRIVEXA_DB.prepare("SELECT id FROM channel_doctor_cases WHERE uid=? AND channel_id=? AND status='active' LIMIT 1").bind(user.uid,channelId).first();
+      if(active)return reply({error:"This channel already has an active case. Continue that case instead."},409);
+      const last=await env.TRIVEXA_DB.prepare("SELECT COALESCE(MAX(case_number),0) AS last_number FROM channel_doctor_cases WHERE uid=? AND channel_id=?").bind(user.uid,channelId).first();
+      const newCaseId=crypto.randomUUID();
+      await env.TRIVEXA_DB.prepare("INSERT INTO channel_doctor_cases(id,uid,channel_id,status,case_number,opened_at,created_at,updated_at) VALUES(?,?,?,'active',?,?,?,?)").bind(newCaseId,user.uid,channelId,Number(last?.last_number||0)+1,now,now,now).run();
+      return reply({success:true,caseId:newCaseId,previousCaseId:caseId});
+    }catch(error){console.error("Channel Doctor case reopen failed:",error?.message||error);return reply({error:"The case could not be reopened.",code:"CASE_REOPEN_FAILED"},503);}
+  }
   if (a === "channel_doctor_treatment_update") {
     try {
       await ensureChannelDoctorMedicalSchema(env);
@@ -1150,6 +1166,8 @@ async function accountAction(body, env, user, reply) {
       if(!/^[a-f0-9-]{36}$/i.test(channelId))return reply({error:"Choose a valid saved channel."},400);
       const channel=await env.TRIVEXA_DB.prepare("SELECT id,channel_name,channel_url,niche,language,content_format,description,audience,goal,subscribers,average_views,created_at,updated_at FROM channel_doctor_channels WHERE id=? AND uid=?").bind(channelId,user.uid).first();
       if(!channel)return reply({error:"Saved channel not found."},404);
+      const todayStart=Math.floor(now/86400)*86400,tomorrowStart=todayStart+86400;
+      await env.TRIVEXA_DB.prepare("UPDATE channel_doctor_followups SET status=CASE WHEN due_at<? THEN 'overdue' WHEN due_at<? THEN 'due_today' ELSE 'upcoming' END,updated_at=? WHERE uid=? AND channel_id=? AND status IN ('upcoming','due_today','overdue')").bind(todayStart,tomorrowStart,now,user.uid,channelId).run();
       const [cases,checkups,treatments,followups,conversations]=await Promise.all([
         env.TRIVEXA_DB.prepare("SELECT id,status,case_number,opened_at,closed_at,close_reason,updated_at FROM channel_doctor_cases WHERE uid=? AND channel_id=? ORDER BY case_number DESC LIMIT 50").bind(user.uid,channelId).all(),
         env.TRIVEXA_DB.prepare("SELECT id,case_id,overall_score,score_coverage,diagnosis,severity,created_at FROM channel_doctor_checkups WHERE uid=? AND channel_id=? ORDER BY created_at DESC LIMIT 50").bind(user.uid,channelId).all(),
