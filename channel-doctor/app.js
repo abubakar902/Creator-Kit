@@ -36,8 +36,29 @@ async function refreshChannels(){
   if(ch.channelUrl){url.href=ch.channelUrl;url.target="_blank";url.rel="noopener noreferrer";url.textContent="Open YouTube channel";info.append(url)}
   actions.className="saved-channel-actions";edit.className="button secondary";edit.type="button";edit.textContent="Edit profile";edit.onclick=()=>editChannel(ch);
   archive.className="button secondary";archive.type="button";archive.textContent="Archive";archive.onclick=async()=>{if(!confirm("Archive "+ch.channelName+"? Its medical history will be preserved."))return;archive.disabled=true;try{await workerRequest({action:"channel_doctor_channel_archive",channelId:ch.id});await refreshChannels()}catch(e){alert(e.message||"Could not archive channel.");archive.disabled=false}};
-  actions.append(edit,archive);card.append(info,actions);host.append(card);
+  const history=document.createElement("button");history.className="button primary";history.type="button";history.textContent="Medical history";history.onclick=()=>openMedicalHistory(ch.id);actions.append(history,edit,archive);card.append(info,actions);host.append(card);
  }
+}
+async function openMedicalHistory(channelId){
+ const panel=$("medicalHistoryPanel"),host=$("medicalHistoryContent");panel.hidden=false;host.textContent="Loading your channel records…";panel.scrollIntoView({behavior:"smooth"});
+ try{
+  const data=await workerRequest({action:"channel_doctor_medical_history",channelId});
+  $("medicalHistoryTitle").textContent=(data.channel?.channelName||"Channel")+" · Medical History";
+  const sections=[
+   ["Cases",data.cases||[],x=>"Case "+x.case_number+" · "+x.status+" · Opened "+new Date(Number(x.opened_at)*1000).toLocaleDateString()],
+   ["Checkups",data.checkups||[],x=>(x.overall_score==null?"Score pending":x.overall_score+"/100")+" · "+(x.severity||"Not rated")+" · "+new Date(Number(x.created_at)*1000).toLocaleString()],
+   ["Treatments",data.treatments||[],x=>x.title+" · "+x.status+" · Priority "+x.priority],
+   ["Follow-ups",data.followups||[],x=>new Date(Number(x.due_at)*1000).toLocaleDateString()+" · "+x.status+" · "+(x.recommendation||"Follow-up review")],
+   ["Doctor conversation",data.conversations||[],x=>x.role.toUpperCase()+": "+x.message]
+  ];
+  host.replaceChildren();
+  for(const [title,items,format] of sections){
+   const section=document.createElement("section"),heading=document.createElement("h3"),list=document.createElement("div");section.className="history-section";heading.textContent=title;section.append(heading);
+   if(!items.length){const empty=document.createElement("p");empty.className="empty";empty.textContent="No "+title.toLowerCase()+" saved yet.";section.append(empty)}
+   else{list.className="history-record-list";for(const item of items){const row=document.createElement("article");row.className="history-record";row.textContent=format(item);list.append(row)}section.append(list)}
+   host.append(section);
+  }
+ }catch(error){host.textContent=error.message||"Could not load medical history."}
 }
 async function editChannel(ch){
  const name=prompt("Channel name",ch.channelName);if(name===null)return;
@@ -79,6 +100,7 @@ async function runProviderDiagnostic(){
  finally{button.disabled=false;button.textContent="Test Gemini 3.1 Flash-Lite"}
 }
 $("channelRegisterForm").addEventListener("submit",registerChannel);
+$("closeMedicalHistory").addEventListener("click",()=>{$("medicalHistoryPanel").hidden=true});
 $("auditForm").addEventListener("submit",run);
 $("runProviderDiagnostic").addEventListener("click",runProviderDiagnostic);
 $("thumbnailFiles").addEventListener("change",()=>{files=Array.from($("thumbnailFiles").files||[]);const host=$("thumbnailPreview");host.replaceChildren();if(files.length>5){files=[];$("thumbnailFiles").value="";host.textContent="Choose up to five images.";return}for(const f of files){if(!["image/jpeg","image/png","image/webp"].includes(f.type)||f.size>5*1024*1024){files=[];$("thumbnailFiles").value="";host.textContent="Use JPEG, PNG or WebP images under 5 MB.";return}const x=document.createElement("span");x.className="thumb-chip";x.textContent=f.name+" · "+Math.ceil(f.size/1024)+" KB";host.append(x)}});
