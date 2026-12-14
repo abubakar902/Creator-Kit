@@ -1092,6 +1092,62 @@ async function accountAction(body, env, user, reply) {
     if (!allowed) return reply({error:"Creator Intelligence Studio requires Advanced Access approval. Please request admin approval.",code:"ADVANCED_ACCESS_REQUIRED",allowed:false},403);
     return reply({allowed:true,workspace:"creator-intelligence",access:"approved"});
   }
+  if (a.startsWith("channel_doctor_channel_")) {
+    try {
+      await ensureChannelDoctorMedicalSchema(env);
+      const validId = value => /^[a-f0-9-]{36}$/i.test(String(value||""));
+      const clean = (value,max) => String(value||"").trim().replace(/[<>]/g,"").slice(0,max);
+      if (a === "channel_doctor_channel_list") {
+        const rows=await env.TRIVEXA_DB.prepare("SELECT id,channel_name,channel_url,channel_id,niche,language,content_format,description,audience,goal,subscribers,average_views,created_at,updated_at FROM channel_doctor_channels WHERE uid=? AND archived_at IS NULL ORDER BY updated_at DESC LIMIT 50").bind(user.uid).all();
+        return reply({channels:(rows.results||[]).map(r=>({id:r.id,channelName:r.channel_name,channelUrl:r.channel_url,channelId:r.channel_id,niche:r.niche,language:r.language,format:r.content_format,description:r.description,audience:r.audience,goal:r.goal,subscribers:r.subscribers===null?null:Number(r.subscribers),averageViews:r.average_views===null?null:Number(r.average_views),createdAt:Number(r.created_at),updatedAt:Number(r.updated_at)}))});
+      }
+      if (a === "channel_doctor_channel_create") {
+        const channelName=clean(body.channelName,100), niche=clean(body.niche,120), channelUrl=clean(body.channelUrl,300);
+        const description=clean(body.description,5000), audience=clean(body.audience,200), language=clean(body.language,60), format=clean(body.format,60), goal=clean(body.goal,160);
+        if(!channelName||!niche)return reply({error:"Channel name and niche are required."},400);
+        if(!channelUrl&&!description)return reply({error:"Add a YouTube channel URL or channel description."},400);
+        let channelId="";
+        if(channelUrl){
+          let parsed;try{parsed=new URL(channelUrl)}catch{return reply({error:"Enter a valid YouTube channel URL."},400)}
+          if(!["youtube.com","www.youtube.com","m.youtube.com"].includes(parsed.hostname.toLowerCase()))return reply({error:"Only YouTube channel URLs are supported."},400);
+          const path=parsed.pathname.replace(/\/+$/,"");
+          const id=path.match(/^\/channel\/(UC[a-zA-Z0-9_-]{22})$/);
+          const handle=path.match(/^\/@([\w.-]{3,50})$/);
+          if(!id&&!handle)return reply({error:"Use a /channel/UC… or /@handle URL."},400);
+          if(id)channelId=id[1];
+          parsed.search="";parsed.hash="";
+        }
+        const subscribers=body.subscribers==null||body.subscribers===""?null:Number(body.subscribers);
+        const averageViews=body.averageViews==null||body.averageViews===""?null:Number(body.averageViews);
+        if(subscribers!==null&&(!Number.isSafeInteger(subscribers)||subscribers<0)||averageViews!==null&&(!Number.isSafeInteger(averageViews)||averageViews<0))return reply({error:"Subscriber and view counts must be non-negative whole numbers."},400);
+        const count=await env.TRIVEXA_DB.prepare("SELECT COUNT(*) AS total FROM channel_doctor_channels WHERE uid=? AND archived_at IS NULL").bind(user.uid).first();
+        if(Number(count?.total||0)>=20)return reply({error:"You can save up to 20 channels."},429);
+        const id=crypto.randomUUID();
+        await env.TRIVEXA_DB.prepare("INSERT INTO channel_doctor_channels(id,uid,channel_name,channel_url,channel_id,niche,language,content_format,description,audience,goal,subscribers,average_views,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)").bind(id,user.uid,channelName,channelUrl,niche,language,format,description,audience,goal,subscribers,averageViews,now,now).run();
+        return reply({success:true,channelId:id});
+      }
+      if (a === "channel_doctor_channel_update") {
+        const id=String(body.channelId||"");
+        if(!validId(id))return reply({error:"A valid saved channel is required."},400);
+        const channelName=clean(body.channelName,100), niche=clean(body.niche,120);
+        if(!channelName||!niche)return reply({error:"Channel name and niche are required."},400);
+        const result=await env.TRIVEXA_DB.prepare("UPDATE channel_doctor_channels SET channel_name=?,niche=?,language=?,content_format=?,description=?,audience=?,goal=?,subscribers=?,average_views=?,updated_at=? WHERE id=? AND uid=? AND archived_at IS NULL").bind(channelName,niche,clean(body.language,60),clean(body.format,60),clean(body.description,5000),clean(body.audience,200),clean(body.goal,160),body.subscribers==null||body.subscribers===""?null:Number(body.subscribers),body.averageViews==null||body.averageViews===""?null:Number(body.averageViews),now,id,user.uid).run();
+        if(!result.meta?.changes)return reply({error:"Saved channel not found."},404);
+        return reply({success:true,updatedAt:now});
+      }
+      if (a === "channel_doctor_channel_archive") {
+        const id=String(body.channelId||"");
+        if(!validId(id))return reply({error:"A valid saved channel is required."},400);
+        await env.TRIVEXA_DB.prepare("UPDATE channel_doctor_channels SET archived_at=?,updated_at=? WHERE id=? AND uid=? AND archived_at IS NULL").bind(now,now,id,user.uid).run();
+        return reply({success:true});
+      }
+      return reply({error:"Unknown Channel Doctor channel action."},400);
+    } catch(error) {
+      console.error("Channel Doctor channel request failed:",error?.message||error);
+      if(String(error?.message||"").includes("UNIQUE"))return reply({error:"This YouTube channel is already registered in your account.",code:"CHANNEL_ALREADY_REGISTERED"},409);
+      return reply({error:"Saved channels are temporarily unavailable. Please try again.",code:"CHANNEL_STORAGE_UNAVAILABLE"},503);
+    }
+  }
   if (a === "channel_doctor_workspace_access") {
     const allowed = user.status === "active" && (user.role === "admin" || user.advanced_access === "approved");
     if (!allowed) return reply({error:"AI Channel Doctor requires Advanced Access approval. Please request admin approval.",code:"ADVANCED_ACCESS_REQUIRED",allowed:false},403);
@@ -4102,7 +4158,7 @@ export default {
   // are handled before legacyWorker, so they need their own limiter check.
   const cloudProjectRequest=accountActionName.startsWith("cloud_project_");
   const calendarReminderRequest=accountActionName==="calendar_reminder_sync";
-  const channelDoctorWorkspaceRequest=accountActionName==="channel_doctor_workspace_access";
+  const channelDoctorWorkspaceRequest=accountActionName.startsWith("channel_doctor_");
   const needsAccountRateLimit=accountActionName==="auth_redeem_invite"||accountActionName==="dashboard_data"||accountActionName==="activity_heartbeat"||accountActionName.startsWith("admin_")||accountActionName.startsWith("support_")||cloudProjectRequest||calendarReminderRequest||channelDoctorWorkspaceRequest;
   if(needsAccountRateLimit && user.role!=="admin"){
    try{
