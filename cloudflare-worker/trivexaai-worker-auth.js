@@ -3988,6 +3988,7 @@ Use the uploaded reference photo as the exact same person, not a lookalike. Pres
               await releaseAuditSlots();
               return reply({ error: "This saved channel was not found in your account.", code: "SAVED_CHANNEL_NOT_FOUND" }, 404);
             }
+            const checkupNow = Math.floor(Date.now()/1000);
             let activeCase = await env.TRIVEXA_DB.prepare("SELECT id FROM channel_doctor_cases WHERE uid=? AND channel_id=? AND status='active' ORDER BY opened_at DESC LIMIT 1").bind(verifiedAccountId, requestedChannelId).first();
             if (!activeCase) {
               const lastCase = await env.TRIVEXA_DB.prepare("SELECT COALESCE(MAX(case_number),0) AS last_number FROM channel_doctor_cases WHERE uid=? AND channel_id=?").bind(verifiedAccountId, requestedChannelId).first();
@@ -3995,7 +3996,6 @@ Use the uploaded reference photo as the exact same person, not a lookalike. Pres
               await env.TRIVEXA_DB.prepare("INSERT INTO channel_doctor_cases(id,uid,channel_id,status,case_number,opened_at,created_at,updated_at) VALUES(?,?,?,'active',?,?,?,?)").bind(caseId,verifiedAccountId,requestedChannelId,Number(lastCase?.last_number||0)+1,checkupNow,checkupNow,checkupNow).run();
               activeCase = { id: caseId };
             }
-            const checkupNow = Math.floor(Date.now()/1000);
             const checkupId = crypto.randomUUID();
             await env.TRIVEXA_DB.prepare("INSERT INTO channel_doctor_checkups(id,uid,channel_id,case_id,report_json,overall_score,score_coverage,diagnosis,severity,evidence_version,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?)").bind(checkupId,verifiedAccountId,requestedChannelId,activeCase.id,JSON.stringify(report).slice(0,700000),overallScore,scoreCoverage,diagnosis.summary,diagnosis.severity,"editorial-v1",checkupNow).run();
             savedCheckup = { id: checkupId, caseId: activeCase.id };
