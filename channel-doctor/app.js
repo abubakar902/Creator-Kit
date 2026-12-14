@@ -146,6 +146,14 @@ $("doctorConversationForm").addEventListener("submit",async e=>{
 $("auditForm").addEventListener("submit",run);
 $("runProviderDiagnostic").addEventListener("click",runProviderDiagnostic);
 $("thumbnailFiles").addEventListener("change",()=>{files=Array.from($("thumbnailFiles").files||[]);const host=$("thumbnailPreview");host.replaceChildren();if(files.length>5){files=[];$("thumbnailFiles").value="";host.textContent="Choose up to five images.";return}for(const f of files){if(!["image/jpeg","image/png","image/webp"].includes(f.type)||f.size>5*1024*1024){files=[];$("thumbnailFiles").value="";host.textContent="Use JPEG, PNG or WebP images under 5 MB.";return}const x=document.createElement("span");x.className="thumb-chip";x.textContent=f.name+" · "+Math.ceil(f.size/1024)+" KB";host.append(x)}});
+function exportAsPdf(target){
+ if(!target||target.hidden)return;
+ document.body.classList.add("printing");target.classList.add("print-target");
+ const cleanup=()=>{document.body.classList.remove("printing");target.classList.remove("print-target");window.removeEventListener("afterprint",cleanup)};
+ window.addEventListener("afterprint",cleanup,{once:true});window.print();setTimeout(cleanup,1500);
+}
+$("exportPdf").addEventListener("click",()=>exportAsPdf($("report")));
+$("exportMedicalPdf").addEventListener("click",()=>exportAsPdf($("medicalHistoryPanel")));
 $("copyReport").onclick=async()=>{if(active)try{await navigator.clipboard.writeText(reportText(active));$("copyReport").textContent="Copied"}catch{$("copyReport").textContent="Unavailable"}};
 $("downloadReport").onclick=()=>{if(!active)return;const u=URL.createObjectURL(new Blob([reportText(active)],{type:"text/plain"})),a=document.createElement("a");a.href=u;a.download="TrivexaAI-Channel-Doctor-Report.txt";a.click();URL.revokeObjectURL(u)};
 $("deleteReport").onclick=()=>{if(!active)return;save(load().filter(x=>x.id!==active.id));active=null;$("report").hidden=true;savedList()};
