@@ -32,7 +32,7 @@
 </form></details>
 </section>
 <section class="panel medical-history-panel" id="medicalHistoryPanel" hidden>
-<div class="panel-heading"><div><span class="step-label">CLOUD MEDICAL RECORD</span><h2 id="medicalHistoryTitle">Channel medical history</h2><p id="medicalHistorySubtitle">Saved checkups, diagnoses and treatments for this channel.</p></div><button type="button" class="button secondary" id="closeMedicalHistory">Close</button></div>
+<div class="panel-heading"><div><span class="step-label">CLOUD MEDICAL RECORD</span><h2 id="medicalHistoryTitle">Channel medical history</h2><p id="medicalHistorySubtitle">Saved checkups, diagnoses and treatments for this channel.</p></div><div class="report-actions"><button type="button" class="button primary" id="exportMedicalPdf">Export Medical PDF</button><button type="button" class="button secondary" id="closeMedicalHistory">Close</button></div></div>
 <div id="medicalHistoryContent" class="medical-history-content"></div>
 <form id="doctorConversationForm" class="doctor-conversation-form">
 <label for="doctorMessage">Ask the Doctor or answer a follow-up question</label>
@@ -83,7 +83,7 @@
 </div>
 </section>
 <section id="progress" class="panel progress-panel" hidden><div class="progress-top"><div><span class="step-label">AUDIT IN PROGRESS</span><h2 id="progressTitle">Reviewing your channel</h2><p id="progressText">Preparing the evidence and audit sections…</p></div><div class="spinner"></div></div><div class="progress-track"><span id="progressBar"></span></div></section>
-<section id="report" class="report" hidden><div class="report-header"><div><span class="step-label">YOUR CHANNEL REPORT</span><h2 id="reportTitle">Channel audit</h2><p id="reportSubtitle"></p></div><div class="report-actions"><button id="copyReport" class="button secondary">Copy report</button><button id="downloadReport" class="button secondary">Export .txt</button><button id="deleteReport" class="button quiet">Delete</button></div></div><div id="reportContent"></div></section>
+<section id="report" class="report" hidden><div class="report-header"><div><span class="step-label">YOUR CHANNEL REPORT</span><h2 id="reportTitle">Channel audit</h2><p id="reportSubtitle"></p></div><div class="report-actions"><button id="copyReport" class="button secondary">Copy report</button><button id="exportPdf" class="button primary" type="button">Export PDF</button><button id="downloadReport" class="button secondary">Export .txt</button><button id="deleteReport" class="button quiet">Delete</button></div></div><div id="reportContent"></div></section>
 <section class="saved-section"><div class="saved-heading"><div><span class="step-label">YOUR WORKSPACE</span><h2>Saved reports</h2></div><button id="clearReports" class="button quiet">Clear all</button></div><div id="savedReports" class="saved-list"><p class="empty">Your saved reports will appear here.</p></div></section>
 </div>
 </main>
