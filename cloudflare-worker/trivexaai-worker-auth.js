@@ -3429,6 +3429,7 @@ Use the uploaded reference photo as the exact same person, not a lookalike. Pres
         if (!validation.ok) {
           return reply({ error: validation.error, code: validation.code }, validation.status || 400);
         }
+        const { channel, competitorChannelIds, thumbnailCount, includePlan, safeInput } = validation;
         if (!String(env.GEMINI_API_KEY || "").trim() && !String(env.OPENROUTER_API_KEY || "").trim()) {
           return reply({
             error: "AI Channel Doctor is not configured. Add the existing Gemini key or free OpenRouter key.",
