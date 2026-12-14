@@ -845,9 +845,9 @@ function scoreChannelDoctorRubric(key, source, forceUnassessed = false) {
   };
 }
 
-let channelDoctorMedicalSchemaReady = false;
+const channelDoctorMedicalSchemaReady = new WeakSet();
 async function ensureChannelDoctorMedicalSchema(env) {
-  if (channelDoctorMedicalSchemaReady) return;
+  if (channelDoctorMedicalSchemaReady.has(env.TRIVEXA_DB)) return;
   const statements = [
     `CREATE TABLE IF NOT EXISTS channel_doctor_channels (
       id TEXT PRIMARY KEY NOT NULL,
@@ -946,7 +946,7 @@ async function ensureChannelDoctorMedicalSchema(env) {
     `CREATE INDEX IF NOT EXISTS idx_cd_followups_uid_due ON channel_doctor_followups(uid,status,due_at)`
   ];
   for (const statement of statements) await env.TRIVEXA_DB.prepare(statement).run();
-  channelDoctorMedicalSchemaReady = true;
+  channelDoctorMedicalSchemaReady.add(env.TRIVEXA_DB);
 }
 
 async function accountAction(body, env, user, reply) {
