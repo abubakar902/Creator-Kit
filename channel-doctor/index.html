@@ -18,6 +18,19 @@
 <div class="hero-art"><div class="orbit orbit-one"></div><div class="orbit orbit-two"></div><div class="doctor-icon">✚</div><div class="hero-art-label"><strong>Channel health check</strong><small>Facts · Analysis · Action</small></div></div>
 </section>
 <section class="notice"><strong>Before you begin</strong><span>Public facts, information you provide and AI recommendations are labelled separately. Scores assess content quality — they do not predict views, CTR, rankings or subscriber growth.</span></section>
+<section class="panel channels-panel" id="channelsPanel">
+<div class="panel-heading"><div><span class="step-label">YOUR CHANNEL LIBRARY</span><h2>My YouTube Channels</h2><p>Register each channel once. Your saved profile will be available on your other devices.</p></div><span class="panel-icon">02</span></div>
+<div id="channelList" class="saved-channels"><p class="empty">Loading your saved channels…</p></div>
+<details class="channel-register"><summary class="button secondary">＋ Register a channel</summary>
+<form id="channelRegisterForm" class="register-form">
+<div class="field-grid"><div><label for="registerName">Channel name *</label><input id="registerName" name="channelName" maxlength="100" required></div><div><label for="registerNiche">Main niche *</label><input id="registerNiche" name="niche" maxlength="120" required></div></div>
+<label for="registerUrl">YouTube channel URL</label><input id="registerUrl" name="channelUrl" type="url" maxlength="300" placeholder="https://www.youtube.com/@YourChannel">
+<div class="field-grid"><div><label for="registerLanguage">Main language</label><input id="registerLanguage" name="language" maxlength="60" placeholder="English, Urdu…"></div><div><label for="registerFormat">Content format</label><input id="registerFormat" name="format" maxlength="60" placeholder="Shorts, long-form, mixed…"></div></div>
+<label for="registerDescription">Channel description</label><textarea id="registerDescription" name="description" rows="3" maxlength="5000"></textarea>
+<div class="field-grid"><div><label for="registerAudience">Target audience</label><input id="registerAudience" name="audience" maxlength="200"></div><div><label for="registerGoal">Main goal</label><input id="registerGoal" name="goal" maxlength="160"></div><div><label for="registerSubscribers">Subscribers (optional)</label><input id="registerSubscribers" name="subscribers" type="number" min="0"></div><div><label for="registerViews">Typical views (optional)</label><input id="registerViews" name="averageViews" type="number" min="0"></div></div>
+<button class="button primary" id="saveChannel" type="submit">Save channel profile</button><p id="registerMessage" class="help" role="status"></p>
+</form></details>
+</section>
 <section class="workspace-grid">
 <div class="panel form-panel">
 <div class="panel-heading"><div><span class="step-label">AUDIT SETUP</span><h2>Tell us about your channel</h2><p>Use a public channel URL, manual details, or both.</p></div><span class="panel-icon">01</span></div>
