@@ -30,7 +30,9 @@ async function runProviderDiagnostic(){
  try{
   const result=await workerRequest({action:"channel_doctor_provider_diagnostic"});
   const describe=(label,p)=>label+": "+(p?.ok?"CONNECTED":p?.configured===false?"NOT CONFIGURED":"FAILED")+(p?.httpStatus?" (HTTP "+p.httpStatus+")":"")+(p?.message?" — "+p.message:"");
-  output.textContent=[describe("Gemini primary",result.providers?.gemini),describe("OpenRouter free backup",result.providers?.openrouter),"Audit quota used: "+(result.auditQuotaUsed?"Yes":"No"),result.message||""].filter(Boolean).join("\n");
+  const extra=p=>[p?.finishReason?"Finish reason: "+p.finishReason:"",Number.isFinite(p?.promptChars)?"Prompt size: "+p.promptChars+" characters":"",Number.isFinite(p?.outputChars)?"Output size: "+p.outputChars+" characters":""].filter(Boolean).join(" · ");
+  const lines=[describe("Gemini primary",result.providers?.gemini),extra(result.providers?.gemini),describe("OpenRouter free backup",result.providers?.openrouter),extra(result.providers?.openrouter),"Diagnostic mode: "+(result.diagnosticMode||"provider connectivity"),"Audit quota used: "+(result.auditQuotaUsed?"Yes":"No"),result.message||""];
+  output.textContent=lines.filter(Boolean).join("\n");
  }catch(error){output.textContent="Diagnostic request failed: "+String(error?.message||"Please check the Worker connection.").slice(0,220)}
  finally{button.disabled=false;button.textContent="Test AI providers"}
 }
