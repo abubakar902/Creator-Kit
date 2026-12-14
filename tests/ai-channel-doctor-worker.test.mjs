@@ -720,12 +720,20 @@ test("12. Unavailable or oversized YouTube RSS feeds are handled safely without 
   }
 });
 
-test("13. Gemini is primary; OpenRouter free backup is used only when Gemini fails", async () => {
+test("13. Gemini 3.5 retries temporary overload, then Gemini 3.1 completes the audit", async () => {
   const fetched = [];
+  const modelCalls = [];
   const restore = installFetchMock({
     fetchedUrls: fetched,
-    geminiHandler: async () => Response.json({ error: { message: "Gemini temporarily overloaded" } }, { status: 503 }),
-    openRouterHandler: async () => Response.json({ choices: [{ message: { content: validAiPayloadJson() } }] })
+    geminiHandler: async (url) => {
+      const model = url.match(/models\/([^:]+):generateContent/)?.[1] || "unknown";
+      modelCalls.push(model);
+      if (model === "gemini-3.5-flash-lite") {
+        return Response.json({ error: { message: "Gemini temporarily overloaded" } }, { status: 503 });
+      }
+      return Response.json({ candidates: [{ content: { parts: [{ text: validAiPayloadJson() }] } }] });
+    },
+    openRouterHandler: async () => { throw new Error("Channel Doctor must never call OpenRouter"); }
   });
   try {
     const db = createTestD1();
@@ -734,9 +742,56 @@ test("13. Gemini is primary; OpenRouter free backup is used only when Gemini fai
     const res = await sendWorker(makeEnv(db), validAuditBody(), { token });
     assert.equal(res.status, 200);
     const data = await res.json();
-    assert.equal(data.provider, "openrouter-backup");
-    assert.ok(fetched.some(u => u.includes("generativelanguage.googleapis.com")));
-    assert.ok(fetched.includes("https://openrouter.ai/api/v1/chat/completions"));
+    assert.equal(data.provider, "gemini-backup");
+    assert.equal(modelCalls.filter(model => model === "gemini-3.5-flash-lite").length, 2, "Primary should receive one transient retry");
+    assert.equal(modelCalls.filter(model => model === "gemini-3.1-flash-lite").length, 1, "Backup should run after primary retries");
+    assert.equal(fetched.some(url => url.includes("openrouter.ai")), false);
+  } finally { restore(); }
+});
+
+test("13a. Invalid JSON from Gemini 3.5 triggers Gemini 3.1 backup", async () => {
+  const fetched = [];
+  const restore = installFetchMock({
+    fetchedUrls: fetched,
+    geminiHandler: async (url) => {
+      if (url.includes("gemini-3.5-flash-lite")) {
+        return Response.json({ candidates: [{ content: { parts: [{ text: "{not valid json" }] } }] });
+      }
+      return Response.json({ candidates: [{ content: { parts: [{ text: validAiPayloadJson() }] } }] });
+    },
+    openRouterHandler: async () => { throw new Error("Channel Doctor must never call OpenRouter"); }
+  });
+  try {
+    const db = createTestD1();
+    seedUser(db, { uid: "invalid-json-user", email: "invalidjson@gmail.com", advancedAccess: "approved" });
+    const token = await signTestJwt({ sub: "invalid-json-user", email: "invalidjson@gmail.com" });
+    const res = await sendWorker(makeEnv(db), validAuditBody(), { token });
+    assert.equal(res.status, 200);
+    assert.equal((await res.json()).provider, "gemini-backup");
+    assert.ok(fetched.some(url => url.includes("gemini-3.1-flash-lite:generateContent")));
+    assert.equal(fetched.some(url => url.includes("openrouter.ai")), false);
+  } finally { restore(); }
+});
+
+test("13b. If both Gemini models fail, audit quota is released and OpenRouter is never called", async () => {
+  const fetched = [];
+  const restore = installFetchMock({
+    fetchedUrls: fetched,
+    geminiHandler: async () => Response.json({ error: { message: "Gemini temporarily overloaded" } }, { status: 503 }),
+    openRouterHandler: async () => { throw new Error("Channel Doctor must never call OpenRouter"); }
+  });
+  try {
+    const db = createTestD1();
+    seedUser(db, { uid: "both-fail-user", email: "bothfail@gmail.com", advancedAccess: "approved" });
+    const token = await signTestJwt({ sub: "both-fail-user", email: "bothfail@gmail.com" });
+    const res = await sendWorker(makeEnv(db), validAuditBody(), { token });
+    assert.equal(res.status, 503);
+    assert.equal((await res.json()).code, "CHANNEL_DOCTOR_PROVIDERS_FAILED");
+    assert.equal(fetched.filter(url => url.includes("gemini-3.5-flash-lite")).length, 2);
+    assert.equal(fetched.filter(url => url.includes("gemini-3.1-flash-lite")).length, 2);
+    assert.equal(fetched.some(url => url.includes("openrouter.ai")), false);
+    const reservations = db.sqlite.prepare("SELECT COUNT(*) AS total FROM channel_doctor_rate_reservations").get();
+    assert.equal(reservations.total, 0, "Failed Gemini-only audits must release all quota reservations");
   } finally { restore(); }
 });
 

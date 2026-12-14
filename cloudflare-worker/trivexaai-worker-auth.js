@@ -3545,76 +3545,118 @@ Use the uploaded reference photo as the exact same person, not a lookalike. Pres
 
         let generatedText = "";
         let activeProvider = "";
-        let geminiFailure = null;
-        if (String(env.GEMINI_API_KEY || "").trim()) {
-          try {
-            const geminiResponse = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent", {
-              method: "POST",
-              headers: { "Content-Type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY },
-              body: JSON.stringify({
-                systemInstruction: { parts: [{ text: systemPrompt }] },
-                contents: [{ role: "user", parts: [{ text: userPrompt }] }],
-                generationConfig: { temperature: 0.2, maxOutputTokens: 3600, responseMimeType: "application/json" },
-                safetySettings: [
-                  { category: "HARM_CATEGORY_HARASSMENT", threshold: "BLOCK_MEDIUM_AND_ABOVE" },
-                  { category: "HARM_CATEGORY_HATE_SPEECH", threshold: "BLOCK_MEDIUM_AND_ABOVE" },
-                  { category: "HARM_CATEGORY_SEXUALLY_EXPLICIT", threshold: "BLOCK_MEDIUM_AND_ABOVE" },
-                  { category: "HARM_CATEGORY_DANGEROUS_CONTENT", threshold: "BLOCK_MEDIUM_AND_ABOVE" }
-                ]
-              }),
-              signal: AbortSignal.timeout(22000)
-            });
-            let geminiData = {};
-            try { geminiData = await geminiResponse.json(); } catch (parseError) {}
-            if (!geminiResponse.ok) {
-              throw Object.assign(new Error(String(geminiData.error?.message || "Gemini request failed.").slice(0, 450)), { status: geminiResponse.status });
-            }
-            generatedText = geminiData.candidates?.[0]?.content?.parts
-              ?.map(part => typeof part.text === "string" ? part.text : "")
-              .join("") || "";
-            if (!generatedText.trim()) {
-              const reason = String(geminiData.candidates?.[0]?.finishReason || "");
-              throw Object.assign(new Error(reason === "MAX_TOKENS" ? "Gemini reached its output limit." : "Gemini returned an empty response."), { status: 502 });
-            }
-            activeProvider = "gemini-primary";
-          } catch (error) {
-            geminiFailure = error;
-            console.warn("Channel Doctor Gemini primary failed; trying free OpenRouter backup:", error?.message || error);
-          }
-        }
+        let aiReport = null;
+        const geminiFailures = [];
+        const geminiModels = [
+          { model: "gemini-3.5-flash-lite", provider: "gemini-primary" },
+          { model: "gemini-3.1-flash-lite", provider: "gemini-backup" }
+        ];
 
-        if (!generatedText.trim() && String(env.OPENROUTER_API_KEY || "").trim()) {
-          try {
-            generatedText = await fetchOpenRouterText(systemPrompt, userPrompt, 3600, 0.2, 20000);
-            activeProvider = "openrouter-backup";
-          } catch (openRouterError) {
-            console.error("Channel Doctor OpenRouter backup failed:", openRouterError?.message || openRouterError);
-            await releaseAuditSlots();
-            const status = openRouterError?.status === 429 || geminiFailure?.status === 429 ? 429 : 503;
-            const details = [
-              geminiFailure ? "Gemini: " + String(geminiFailure?.message || "failed").slice(0, 220) : "",
-              "OpenRouter: " + String(openRouterError?.message || "failed").slice(0, 220)
-            ].filter(Boolean).join(" | ");
-            return reply({
-              error: status === 429
-                ? "Both AI providers are rate-limited. Please wait before trying again."
-                : "Gemini and the free OpenRouter backup could not complete this audit. Please try again shortly.",
-              details,
-              code: status === 429 ? "CHANNEL_DOCTOR_PROVIDERS_RATE_LIMITED" : "CHANNEL_DOCTOR_PROVIDERS_FAILED"
-            }, status);
+        // Channel Doctor uses only the two full-audit-verified Gemini Free Tier models.
+        // Retry one time for temporary rate limits, overloads, network failures, and timeouts.
+        // Empty or malformed JSON is treated as a model failure so the backup can take over.
+        const requestChannelDoctorModel = async ({ model, provider }) => {
+          let lastError = null;
+          for (let attempt = 0; attempt < 2; attempt++) {
+            try {
+              const response = await fetch(
+                "https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent",
+                {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY },
+                  body: JSON.stringify({
+                    systemInstruction: { parts: [{ text: systemPrompt }] },
+                    contents: [{ role: "user", parts: [{ text: userPrompt }] }],
+                    generationConfig: { temperature: 0.2, maxOutputTokens: 3600, responseMimeType: "application/json" },
+                    safetySettings: [
+                      { category: "HARM_CATEGORY_HARASSMENT", threshold: "BLOCK_MEDIUM_AND_ABOVE" },
+                      { category: "HARM_CATEGORY_HATE_SPEECH", threshold: "BLOCK_MEDIUM_AND_ABOVE" },
+                      { category: "HARM_CATEGORY_SEXUALLY_EXPLICIT", threshold: "BLOCK_MEDIUM_AND_ABOVE" },
+                      { category: "HARM_CATEGORY_DANGEROUS_CONTENT", threshold: "BLOCK_MEDIUM_AND_ABOVE" }
+                    ]
+                  }),
+                  signal: AbortSignal.timeout(22000)
+                }
+              );
+              let data = {};
+              try { data = await response.json(); } catch (parseError) {}
+              if (!response.ok) {
+                throw Object.assign(
+                  new Error(String(data.error?.message || (model + " request failed.")).slice(0, 450)),
+                  { status: response.status }
+                );
+              }
+              const text = data.candidates?.[0]?.content?.parts
+                ?.map(part => typeof part.text === "string" ? part.text : "")
+                .join("") || "";
+              if (!text.trim()) {
+                const reason = String(data.candidates?.[0]?.finishReason || "");
+                throw Object.assign(
+                  new Error(reason === "MAX_TOKENS" ? model + " reached its output limit." : model + " returned an empty response."),
+                  { status: 502 }
+                );
+              }
+              const cleaned = text.trim().replace(/^\uFEFF/, "").replace(/^\x60{3}(?:json)?\s*/i, "").replace(/\s*\x60{3}$/, "").trim();
+              const firstBrace = cleaned.indexOf("{");
+              const lastBrace = cleaned.lastIndexOf("}");
+              const candidate = firstBrace >= 0 && lastBrace > firstBrace ? cleaned.slice(firstBrace, lastBrace + 1) : cleaned;
+              let parsed;
+              try { parsed = JSON.parse(candidate); }
+              catch {
+                throw Object.assign(new Error(model + " returned invalid audit JSON."), { status: 502, code: "CHANNEL_DOCTOR_INVALID_REPORT" });
+              }
+              if (!isPlainObjectValue(parsed) || !isPlainObjectValue(parsed.sections)) {
+                throw Object.assign(new Error(model + " returned an incomplete audit structure."), { status: 502, code: "CHANNEL_DOCTOR_INVALID_REPORT" });
+              }
+              return { text, report: parsed, provider };
+            } catch (error) {
+              lastError = error;
+              const retryable = !error?.status || [408, 425, 429, 500, 502, 503, 504].includes(Number(error.status));
+              if (attempt === 0 && retryable) {
+                await new Promise(resolve => setTimeout(resolve, 400));
+                continue;
+              }
+              throw lastError;
+            }
           }
+          throw lastError || new Error(model + " could not complete the audit.");
+        };
+
+        if (String(env.GEMINI_API_KEY || "").trim()) {
+          for (const modelConfig of geminiModels) {
+            try {
+              const result = await requestChannelDoctorModel(modelConfig);
+              generatedText = result.text;
+              aiReport = result.report;
+              activeProvider = result.provider;
+              break;
+            } catch (error) {
+              geminiFailures.push({
+                model: modelConfig.model,
+                status: Number(error?.status) || 0,
+                message: String(error?.message || "Gemini request failed.").slice(0, 220)
+              });
+              console.warn("Channel Doctor " + modelConfig.model + " failed:", error?.message || error);
+            }
+          }
+        } else {
+          geminiFailures.push({ model: "Gemini", status: 0, message: "GEMINI_API_KEY is not configured." });
         }
 
         if (!generatedText.trim()) {
           await releaseAuditSlots();
+          const allRateLimited = geminiFailures.length > 0 && geminiFailures.every(item => item.status === 429);
+          const details = geminiFailures.map(item => item.model + ": " + item.message).join(" | ").slice(0, 650);
           return reply({
-            error: "No AI provider returned an audit report.",
-            details: String(geminiFailure?.message || "Check the Gemini and OpenRouter configuration.").slice(0, 350),
-            code: "CHANNEL_DOCTOR_AI_UNAVAILABLE"
-          }, 503);
+            error: allRateLimited
+              ? "Both Gemini models are rate-limited. Please wait before trying again."
+              : "Gemini 3.5 Flash-Lite and Gemini 3.1 Flash-Lite could not complete this audit. Please try again shortly.",
+            details,
+            code: allRateLimited ? "CHANNEL_DOCTOR_PROVIDERS_RATE_LIMITED" : "CHANNEL_DOCTOR_PROVIDERS_FAILED"
+          }, allRateLimited ? 429 : 503);
         }
 
-        let aiReport = null;
+
         try {
           const trimmed = generatedText.trim().replace(/^\uFEFF/, "").replace(/^\x60{3}(?:json)?\s*/i, "").replace(/\s*\x60{3}$/i, "").trim();
           const firstBrace = trimmed.indexOf("{");
