@@ -539,6 +539,74 @@ test("6, 7, 8, 9. Server-side validation blocks invalid toolId, channelId, arbit
   }
 });
 
+test("9a. Owner-only provider diagnostics test both free providers without using audit quota", async () => {
+  const fetched = [];
+  const restore = installFetchMock({
+    fetchedUrls: fetched,
+    geminiHandler: async () => Response.json({ candidates: [{ content: { parts: [{ text: "OK" }] } }] }),
+    openRouterHandler: async () => Response.json({ choices: [{ message: { content: "OK" } }] })
+  });
+  try {
+    const db = createTestD1();
+    seedUser(db, { uid: "diagnostic-owner", email: "admin@gmail.com", role: "admin", advancedAccess: "approved" });
+    const token = await signTestJwt({ sub: "diagnostic-owner", email: "admin@gmail.com" });
+    const res = await sendWorker(makeEnv(db), { action: "channel_doctor_provider_diagnostic" }, { token });
+    assert.equal(res.status, 200);
+    const data = await res.json();
+    assert.equal(data.ok, true);
+    assert.equal(data.auditQuotaUsed, false);
+    assert.equal(data.providers.gemini.ok, true);
+    assert.equal(data.providers.openrouter.ok, true);
+    assert.ok(fetched.some(url => url.includes("generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent")));
+    assert.ok(fetched.includes("https://openrouter.ai/api/v1/chat/completions"));
+    const reservations = db.sqlite.prepare("SELECT COUNT(*) AS total FROM channel_doctor_rate_reservations").get();
+    assert.equal(reservations.total, 0, "Provider diagnostics must not consume audit quota");
+  } finally { restore(); }
+});
+
+test("9b. Provider diagnostics reject non-owner admins and regular users", async () => {
+  const fetched = [];
+  const restore = installFetchMock({ fetchedUrls: fetched });
+  try {
+    const db = createTestD1();
+    seedUser(db, { uid: "diagnostic-other-admin", email: "otheradmin@gmail.com", role: "admin", advancedAccess: "approved" });
+    seedUser(db, { uid: "diagnostic-regular", email: "regular@gmail.com", advancedAccess: "approved" });
+    const env = makeEnv(db);
+    for (const item of [
+      { uid: "diagnostic-other-admin", email: "otheradmin@gmail.com" },
+      { uid: "diagnostic-regular", email: "regular@gmail.com" }
+    ]) {
+      const token = await signTestJwt({ sub: item.uid, email: item.email });
+      const res = await sendWorker(env, { action: "channel_doctor_provider_diagnostic" }, { token });
+      assert.equal(res.status, 403);
+      assert.equal((await res.json()).code, "OWNER_REQUIRED");
+    }
+    assert.equal(fetched.some(url => url.includes("generativelanguage.googleapis.com") || url.includes("openrouter.ai")), false);
+  } finally { restore(); }
+});
+
+test("9c. Provider diagnostic reports failures without exposing API keys", async () => {
+  const restore = installFetchMock({
+    geminiHandler: async () => Response.json({ error: { message: "Gemini temporarily overloaded" } }, { status: 503 }),
+    openRouterHandler: async () => Response.json({ error: { message: "OpenRouter temporarily overloaded" } }, { status: 503 })
+  });
+  try {
+    const db = createTestD1();
+    seedUser(db, { uid: "diagnostic-fail-owner", email: "admin@gmail.com", role: "admin", advancedAccess: "approved" });
+    const token = await signTestJwt({ sub: "diagnostic-fail-owner", email: "admin@gmail.com" });
+    const res = await sendWorker(makeEnv(db), { action: "channel_doctor_provider_diagnostic" }, { token });
+    assert.equal(res.status, 200);
+    const data = await res.json();
+    assert.equal(data.ok, false);
+    assert.equal(data.providers.gemini.httpStatus, 503);
+    assert.equal(data.providers.openrouter.httpStatus, 503);
+    assert.equal(data.auditQuotaUsed, false);
+    const serialized = JSON.stringify(data);
+    assert.equal(serialized.includes("test-gemini-key"), false);
+    assert.equal(serialized.includes("test-openrouter-key"), false);
+  } finally { restore(); }
+});
+
 test("10. Account rate limits enforce 2 audits per rolling 24 hours and 3 requests per minute", async () => {
   const restore = installFetchMock();
   try {
