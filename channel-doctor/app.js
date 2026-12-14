@@ -1,6 +1,6 @@
 import {auth,authReady,workerRequest} from "../auth/auth-client.js";
 const $=id=>document.getElementById(id),STORE="trivexaai-channel-doctor-v1";
-let active=null,busy=false,files=[];
+let active=null,busy=false,files=[],activeChannelId=null;
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const key=()=>STORE+":"+String(auth?.currentUser?.uid||"user");
 const load=()=>{try{const x=JSON.parse(localStorage.getItem(key())||"[]");return Array.isArray(x)?x:[]}catch{return[]}};
@@ -40,6 +40,7 @@ async function refreshChannels(){
  }
 }
 async function openMedicalHistory(channelId){
+ activeChannelId=channelId;
  const panel=$("medicalHistoryPanel"),host=$("medicalHistoryContent");panel.hidden=false;host.textContent="Loading your channel records…";panel.scrollIntoView({behavior:"smooth"});
  try{
   const data=await workerRequest({action:"channel_doctor_medical_history",channelId});
@@ -101,6 +102,14 @@ async function runProviderDiagnostic(){
 }
 $("channelRegisterForm").addEventListener("submit",registerChannel);
 $("closeMedicalHistory").addEventListener("click",()=>{$("medicalHistoryPanel").hidden=true});
+$("doctorConversationForm").addEventListener("submit",async e=>{
+ e.preventDefault();if(!activeChannelId)return;const button=$("sendDoctorMessage"),field=$("doctorMessage"),status=$("doctorConversationStatus"),message=field.value.trim();if(message.length<2)return;
+ button.disabled=true;status.textContent="The Doctor is reviewing your answer…";
+ try{const result=await workerRequest({action:"channel_doctor_conversation",channelId:activeChannelId,message});field.value="";status.textContent=result.answer||"Your answer has been saved.";await openMedicalHistory(activeChannelId)}
+ catch(error){status.textContent=error.message||"The Doctor could not respond. Please try again."}
+ finally{button.disabled=false}
+});
+
 $("auditForm").addEventListener("submit",run);
 $("runProviderDiagnostic").addEventListener("click",runProviderDiagnostic);
 $("thumbnailFiles").addEventListener("change",()=>{files=Array.from($("thumbnailFiles").files||[]);const host=$("thumbnailPreview");host.replaceChildren();if(files.length>5){files=[];$("thumbnailFiles").value="";host.textContent="Choose up to five images.";return}for(const f of files){if(!["image/jpeg","image/png","image/webp"].includes(f.type)||f.size>5*1024*1024){files=[];$("thumbnailFiles").value="";host.textContent="Use JPEG, PNG or WebP images under 5 MB.";return}const x=document.createElement("span");x.className="thumb-chip";x.textContent=f.name+" · "+Math.ceil(f.size/1024)+" KB";host.append(x)}});
