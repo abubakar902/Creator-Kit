@@ -845,6 +845,110 @@ function scoreChannelDoctorRubric(key, source, forceUnassessed = false) {
   };
 }
 
+let channelDoctorMedicalSchemaReady = false;
+async function ensureChannelDoctorMedicalSchema(env) {
+  if (channelDoctorMedicalSchemaReady) return;
+  const statements = [
+    `CREATE TABLE IF NOT EXISTS channel_doctor_channels (
+      id TEXT PRIMARY KEY NOT NULL,
+      uid TEXT NOT NULL REFERENCES users(uid) ON DELETE CASCADE,
+      channel_name TEXT NOT NULL,
+      channel_url TEXT NOT NULL DEFAULT '',
+      channel_id TEXT NOT NULL DEFAULT '',
+      niche TEXT NOT NULL,
+      language TEXT NOT NULL DEFAULT '',
+      content_format TEXT NOT NULL DEFAULT '',
+      description TEXT NOT NULL DEFAULT '',
+      audience TEXT NOT NULL DEFAULT '',
+      goal TEXT NOT NULL DEFAULT '',
+      subscribers INTEGER,
+      average_views INTEGER,
+      recent_videos_json TEXT NOT NULL DEFAULT '[]',
+      created_at INTEGER NOT NULL,
+      updated_at INTEGER NOT NULL,
+      archived_at INTEGER
+    )`,
+    `CREATE INDEX IF NOT EXISTS idx_cd_channels_uid_updated ON channel_doctor_channels(uid,updated_at DESC)`,
+    `CREATE UNIQUE INDEX IF NOT EXISTS idx_cd_channels_uid_channel_id ON channel_doctor_channels(uid,channel_id) WHERE channel_id<>'' AND archived_at IS NULL`,
+    `CREATE TABLE IF NOT EXISTS channel_doctor_cases (
+      id TEXT PRIMARY KEY NOT NULL,
+      uid TEXT NOT NULL REFERENCES users(uid) ON DELETE CASCADE,
+      channel_id TEXT NOT NULL REFERENCES channel_doctor_channels(id) ON DELETE CASCADE,
+      status TEXT NOT NULL CHECK(status IN ('active','closed')),
+      case_number INTEGER NOT NULL DEFAULT 1,
+      opened_at INTEGER NOT NULL,
+      closed_at INTEGER,
+      close_reason TEXT NOT NULL DEFAULT '',
+      created_at INTEGER NOT NULL,
+      updated_at INTEGER NOT NULL,
+      UNIQUE(uid,channel_id,case_number)
+    )`,
+    `CREATE INDEX IF NOT EXISTS idx_cd_cases_uid_channel ON channel_doctor_cases(uid,channel_id,updated_at DESC)`,
+    `CREATE INDEX IF NOT EXISTS idx_cd_cases_uid_status ON channel_doctor_cases(uid,status,updated_at DESC)`,
+    `CREATE TABLE IF NOT EXISTS channel_doctor_checkups (
+      id TEXT PRIMARY KEY NOT NULL,
+      uid TEXT NOT NULL REFERENCES users(uid) ON DELETE CASCADE,
+      channel_id TEXT NOT NULL REFERENCES channel_doctor_channels(id) ON DELETE CASCADE,
+      case_id TEXT NOT NULL REFERENCES channel_doctor_cases(id) ON DELETE CASCADE,
+      report_json TEXT NOT NULL,
+      overall_score INTEGER,
+      score_coverage INTEGER NOT NULL DEFAULT 0,
+      diagnosis TEXT NOT NULL DEFAULT '',
+      severity TEXT NOT NULL DEFAULT 'unknown',
+      evidence_version TEXT NOT NULL DEFAULT 'v1',
+      created_at INTEGER NOT NULL
+    )`,
+    `CREATE INDEX IF NOT EXISTS idx_cd_checkups_uid_channel_created ON channel_doctor_checkups(uid,channel_id,created_at DESC)`,
+    `CREATE INDEX IF NOT EXISTS idx_cd_checkups_case_created ON channel_doctor_checkups(uid,case_id,created_at DESC)`,
+    `CREATE TABLE IF NOT EXISTS channel_doctor_treatments (
+      id TEXT PRIMARY KEY NOT NULL,
+      uid TEXT NOT NULL REFERENCES users(uid) ON DELETE CASCADE,
+      channel_id TEXT NOT NULL REFERENCES channel_doctor_channels(id) ON DELETE CASCADE,
+      case_id TEXT NOT NULL REFERENCES channel_doctor_cases(id) ON DELETE CASCADE,
+      checkup_id TEXT NOT NULL REFERENCES channel_doctor_checkups(id) ON DELETE CASCADE,
+      title TEXT NOT NULL,
+      problem TEXT NOT NULL DEFAULT '',
+      evidence TEXT NOT NULL DEFAULT '',
+      severity TEXT NOT NULL DEFAULT 'medium',
+      instructions TEXT NOT NULL DEFAULT '',
+      priority INTEGER NOT NULL DEFAULT 3,
+      status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending','in_progress','completed','needs_improvement','not_required')),
+      created_at INTEGER NOT NULL,
+      updated_at INTEGER NOT NULL,
+      completed_at INTEGER
+    )`,
+    `CREATE INDEX IF NOT EXISTS idx_cd_treatments_uid_case ON channel_doctor_treatments(uid,case_id,status,priority)`,
+    `CREATE TABLE IF NOT EXISTS channel_doctor_conversations (
+      id TEXT PRIMARY KEY NOT NULL,
+      uid TEXT NOT NULL REFERENCES users(uid) ON DELETE CASCADE,
+      channel_id TEXT NOT NULL REFERENCES channel_doctor_channels(id) ON DELETE CASCADE,
+      case_id TEXT NOT NULL REFERENCES channel_doctor_cases(id) ON DELETE CASCADE,
+      checkup_id TEXT REFERENCES channel_doctor_checkups(id) ON DELETE SET NULL,
+      role TEXT NOT NULL CHECK(role IN ('assistant','user')),
+      message TEXT NOT NULL,
+      question_key TEXT NOT NULL DEFAULT '',
+      created_at INTEGER NOT NULL
+    )`,
+    `CREATE INDEX IF NOT EXISTS idx_cd_conversations_uid_case ON channel_doctor_conversations(uid,case_id,created_at)`,
+    `CREATE TABLE IF NOT EXISTS channel_doctor_followups (
+      id TEXT PRIMARY KEY NOT NULL,
+      uid TEXT NOT NULL REFERENCES users(uid) ON DELETE CASCADE,
+      channel_id TEXT NOT NULL REFERENCES channel_doctor_channels(id) ON DELETE CASCADE,
+      case_id TEXT NOT NULL REFERENCES channel_doctor_cases(id) ON DELETE CASCADE,
+      checkup_id TEXT NOT NULL REFERENCES channel_doctor_checkups(id) ON DELETE CASCADE,
+      due_at INTEGER NOT NULL,
+      status TEXT NOT NULL DEFAULT 'upcoming' CHECK(status IN ('upcoming','due_today','overdue','completed')),
+      recommendation TEXT NOT NULL DEFAULT '',
+      created_at INTEGER NOT NULL,
+      updated_at INTEGER NOT NULL,
+      completed_at INTEGER
+    )`,
+    `CREATE INDEX IF NOT EXISTS idx_cd_followups_uid_due ON channel_doctor_followups(uid,status,due_at)`
+  ];
+  for (const statement of statements) await env.TRIVEXA_DB.prepare(statement).run();
+  channelDoctorMedicalSchemaReady = true;
+}
+
 async function accountAction(body, env, user, reply) {
   const now = Math.floor(Date.now()/1000), a = String(body.action||"");
   if(a==="calendar_reminder_sync")return handleCalendarReminderSync(body,env,user,reply,now);
@@ -991,6 +1095,12 @@ async function accountAction(body, env, user, reply) {
   if (a === "channel_doctor_workspace_access") {
     const allowed = user.status === "active" && (user.role === "admin" || user.advanced_access === "approved");
     if (!allowed) return reply({error:"AI Channel Doctor requires Advanced Access approval. Please request admin approval.",code:"ADVANCED_ACCESS_REQUIRED",allowed:false},403);
+    try {
+      await ensureChannelDoctorMedicalSchema(env);
+    } catch (schemaError) {
+      console.error("Channel Doctor medical schema initialization failed:", schemaError?.message || schemaError);
+      return reply({error:"AI Channel Doctor records are temporarily unavailable. Please try again shortly.",code:"CHANNEL_DOCTOR_STORAGE_UNAVAILABLE"},503);
+    }
     const ownerEmail = String(env.ADMIN_EMAIL || "").trim().toLowerCase();
     const providerDiagnosticsAvailable = user.status === "active" && user.role === "admin" &&
       Boolean(ownerEmail) && String(user.email || "").trim().toLowerCase() === ownerEmail;
