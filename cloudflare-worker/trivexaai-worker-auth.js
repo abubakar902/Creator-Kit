@@ -870,6 +870,7 @@ async function ensureChannelDoctorMedicalSchema(env) {
     )`,
     `CREATE INDEX IF NOT EXISTS idx_cd_channels_uid_updated ON channel_doctor_channels(uid,updated_at DESC)`,
     `CREATE UNIQUE INDEX IF NOT EXISTS idx_cd_channels_uid_channel_id ON channel_doctor_channels(uid,channel_id) WHERE channel_id<>'' AND archived_at IS NULL`,
+    `CREATE UNIQUE INDEX IF NOT EXISTS idx_cd_channels_uid_url ON channel_doctor_channels(uid,channel_url) WHERE channel_url<>'' AND archived_at IS NULL`,
     `CREATE TABLE IF NOT EXISTS channel_doctor_cases (
       id TEXT PRIMARY KEY NOT NULL,
       uid TEXT NOT NULL REFERENCES users(uid) ON DELETE CASCADE,
@@ -1203,7 +1204,7 @@ async function accountAction(body, env, user, reply) {
         return reply({channels:(rows.results||[]).map(r=>({id:r.id,channelName:r.channel_name,channelUrl:r.channel_url,channelId:r.channel_id,niche:r.niche,language:r.language,format:r.content_format,description:r.description,audience:r.audience,goal:r.goal,subscribers:r.subscribers===null?null:Number(r.subscribers),averageViews:r.average_views===null?null:Number(r.average_views),createdAt:Number(r.created_at),updatedAt:Number(r.updated_at)}))});
       }
       if (a === "channel_doctor_channel_create") {
-        const channelName=clean(body.channelName,100), niche=clean(body.niche,120), channelUrl=clean(body.channelUrl,300);
+        const channelName=clean(body.channelName,100), niche=clean(body.niche,120); let channelUrl=clean(body.channelUrl,300);
         const description=clean(body.description,5000), audience=clean(body.audience,200), language=clean(body.language,60), format=clean(body.format,60), goal=clean(body.goal,160);
         if(!channelName||!niche)return reply({error:"Channel name and niche are required."},400);
         if(!channelUrl&&!description)return reply({error:"Add a YouTube channel URL or channel description."},400);
@@ -1216,7 +1217,7 @@ async function accountAction(body, env, user, reply) {
           const handle=path.match(/^\/@([\w.-]{3,50})$/);
           if(!id&&!handle)return reply({error:"Use a /channel/UC… or /@handle URL."},400);
           if(id)channelId=id[1];
-          parsed.search="";parsed.hash="";
+          parsed.search="";parsed.hash="";channelUrl=parsed.origin+parsed.pathname;
         }
         const subscribers=body.subscribers==null||body.subscribers===""?null:Number(body.subscribers);
         const averageViews=body.averageViews==null||body.averageViews===""?null:Number(body.averageViews);
