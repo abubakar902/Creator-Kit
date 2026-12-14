@@ -4023,7 +4023,19 @@ Use the uploaded reference photo as the exact same person, not a lookalike. Pres
               const treatmentId=crypto.randomUUID();savedTreatmentIds.push(treatmentId);
               await env.TRIVEXA_DB.prepare("INSERT INTO channel_doctor_treatments(id,uid,channel_id,case_id,checkup_id,title,problem,evidence,severity,instructions,priority,status,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,'pending',?,?)").bind(treatmentId,verifiedAccountId,requestedChannelId,activeCase.id,checkupId,treatment.title,treatment.problem,treatment.evidence,treatment.severity,treatment.instructions,treatment.priority,checkupNow,checkupNow).run();
             }
-            savedCheckup = { id: checkupId, caseId: activeCase.id, treatmentIds:savedTreatmentIds };
+            const shouldCloseCase = overallScore !== null && overallScore >= 90 && scoreCoverage >= 80;
+            await env.TRIVEXA_DB.prepare("UPDATE channel_doctor_followups SET status='completed',completed_at=?,updated_at=? WHERE uid=? AND case_id=? AND status IN ('upcoming','due_today','overdue')").bind(checkupNow,checkupNow,verifiedAccountId,activeCase.id).run();
+            if(shouldCloseCase){
+              await env.TRIVEXA_DB.prepare("UPDATE channel_doctor_cases SET status='closed',closed_at=?,close_reason=?,updated_at=? WHERE id=? AND uid=? AND status='active'").bind(checkupNow,"Overall health score reached at least 90 with at least 80% evidence coverage.",checkupNow,activeCase.id,verifiedAccountId).run();
+            }else{
+              const followupDays=sections.treatments.length?Math.min(...sections.treatments.map(t=>t.followupDays)):21;
+              const dueAt=checkupNow+followupDays*86400;
+              const followupId=crypto.randomUUID();
+              const recommendation="Reassess treatment progress and repeat the channel health checkup in approximately "+followupDays+" days.";
+              await env.TRIVEXA_DB.prepare("INSERT INTO channel_doctor_followups(id,uid,channel_id,case_id,checkup_id,due_at,status,recommendation,created_at,updated_at) VALUES(?,?,?,?,?,?,'upcoming',?,?,?)").bind(followupId,verifiedAccountId,requestedChannelId,activeCase.id,checkupId,dueAt,recommendation,checkupNow,checkupNow).run();
+              try{await addUserNotification(env,{uid:verifiedAccountId,category:"channel-doctor",title:"Channel Doctor follow-up scheduled",body:"Your next checkup is recommended in about "+followupDays+" days.",href:"channel-doctor/",dedupeKey:"channel-doctor-followup:"+followupId,now:checkupNow})}catch(notificationError){console.warn("Channel Doctor follow-up notification skipped:",notificationError?.message||notificationError)}
+            }
+            savedCheckup = { id: checkupId, caseId: activeCase.id, treatmentIds:savedTreatmentIds, caseClosed:shouldCloseCase };
           } catch (saveError) {
             await releaseAuditSlots();
             console.error("Channel Doctor checkup persistence failed:",saveError?.message||saveError);
