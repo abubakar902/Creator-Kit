@@ -40,7 +40,7 @@ test("report labels avoid claiming algorithmic outcomes", () => {
   assert.match(app, /No views, CTR, subscribers, rankings or growth are guaranteed/i);
 });
 test("audit UI describes Gemini primary and Gemini-only backup", () => {
-  assert.match(app, /Gemini primary/i);
+  assert.match(app, /Gemini 3\.5 Flash-Lite primary/i);
   assert.match(app, /Gemini 3.1 Flash-Lite backup/i);
   assert.doesNotMatch(app, /OpenRouter backup/i);
 });
