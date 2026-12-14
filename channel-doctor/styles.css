@@ -41,3 +41,16 @@
 
 .comparison-section{border-color:rgba(140,240,189,.28)}
 .comparison-section>p{color:var(--muted,#b8accd);font-size:.9rem;line-height:1.5}
+
+@media print{
+ @page{size:auto;margin:14mm}
+ body.printing{background:#fff!important;color:#171321!important}
+ body.printing *{visibility:hidden!important}
+ body.printing .print-target,body.printing .print-target *{visibility:visible!important}
+ body.printing .print-target{position:absolute!important;inset:0 auto auto 0!important;width:100%!important;max-width:none!important;margin:0!important;padding:0!important;border:0!important;box-shadow:none!important;background:#fff!important;color:#171321!important}
+ body.printing .print-target h1,body.printing .print-target h2,body.printing .print-target h3,body.printing .print-target p,body.printing .print-target li,body.printing .print-target .history-record{color:#171321!important}
+ body.printing .print-target .report-actions,body.printing .print-target button,body.printing .print-target select,body.printing .print-target textarea{display:none!important}
+ body.printing .print-target .report-card,body.printing .print-target .history-section,body.printing .print-target .overall-diagnosis{break-inside:avoid;background:#fff!important;border:1px solid #bbb!important;color:#171321!important}
+ body.printing .print-target .report-grid,body.printing .print-target .medical-history-content{display:block!important}
+ body.printing .print-target .report-card,body.printing .print-target .history-section{margin:0 0 10px!important}
+}
