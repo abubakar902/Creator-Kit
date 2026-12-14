@@ -104,7 +104,7 @@ async function ensureNotificationSchema(env){
 }
 async function addUserNotification(env,input){
  if(!input?.uid)return;await ensureNotificationSchema(env);
- const categories=new Set(["account","support","cloud","tools","calendar"]),allowedHrefs=new Set(["auth/account.html","auth/support.html","photo-editor/","video-studio/","shorts-maker/","content-calendar/"]);
+ const categories=new Set(["account","support","cloud","tools","calendar","channel-doctor"]),allowedHrefs=new Set(["auth/account.html","auth/support.html","photo-editor/","video-studio/","shorts-maker/","content-calendar/","channel-doctor/"]);
  const category=categories.has(input.category)?input.category:"tools",title=String(input.title||"TrivexaAI update").trim().slice(0,100),body=String(input.body||"").trim().slice(0,220),href=allowedHrefs.has(input.href)?input.href:"",dedupeKey=String(input.dedupeKey||"").slice(0,180),now=Number(input.now)||Math.floor(Date.now()/1000);
  if(!title||!dedupeKey)return;
  await env.TRIVEXA_DB.prepare("INSERT OR IGNORE INTO user_notifications(id,uid,category,title,body,href,dedupe_key,created_at) VALUES(?,?,?,?,?,?,?,?)").bind(crypto.randomUUID(),input.uid,category,title,body,href,dedupeKey,now).run();
