@@ -3363,8 +3363,8 @@ Use the uploaded reference photo as the exact same person, not a lookalike. Pres
         const safeDiagnosticError = error => {
           const message = String(error?.message || "Provider request failed.")
             .replace(/AIza[0-9A-Za-z_-]{20,}/g, "[redacted]")
-            .replace(/Bearer\\s+[^\\s,;]+/gi, "Bearer [redacted]")
-            .replace(/((?:api[_ -]?key|authorization|access[_ -]?token)\\s*[:=]\\s*)[^\\s,;}]+/gi, "$1[redacted]")
+            .replace(/Bearer\s+[^\s,;]+/gi, "Bearer [redacted]")
+            .replace(/((?:api[_ -]?key|authorization|access[_ -]?token)\s*[:=]\s*)[^\s,;}]+/gi, "$1[redacted]")
             .slice(0, 220);
           return {ok:false,httpStatus:Number.isInteger(error?.status) ? error.status : 0,message};
         };
@@ -3376,13 +3376,13 @@ Use the uploaded reference photo as the exact same person, not a lookalike. Pres
           "Competitors are only the names/URLs the user supplied. Do not discover or invent competitor facts. Compare only verified RSS upload titles returned for validated competitor UC channel IDs and explicitly supplied user details. If no public competitor feed data exists, say comparison is limited.",
           "Do not promise or predict views, CTR, subscribers, rankings, revenue or growth. SEO review is editorial quality only.",
           "Return one valid JSON object, no markdown, with keys scores and sections. For each score return criteria:[{name,rating,reason}], where rating is 0-5 or null. Use these exact weighted criteria: readiness = Channel positioning clarity 25, Audience definition 20, Description and metadata 20, Content pillar consistency 20, Publishing plan clarity 15; title = Topic relevance 30, Clarity 25, Specificity 20, Accuracy 15, Readability 10; description = Opening clarity 25, Topic relevance 25, Useful information 20, Natural keyword usage 15, Readability and structure 15; strategy = Niche consistency 25, Audience relevance 25, Content pillars 20, Originality and differentiation 15, Sustainable planning 15. The Worker computes the weighted score; do not supply your own score. Use null ratings when evidence is missing. sections: overview (string), seo (string), thumbnail (string), strategy (array of 3-5 strings), ideas (array of 5 strings), competitors (string), plan7 (array of 7 strings), plan30 (array of 4 strings). Do not provide source labels; the Worker assigns those from trusted sources. If data is insufficient say so."
-        ].join("\\n");
+        ].join("\n");
         const diagnosticPayload = {
           channel:{kind:"manual",channelName:"Diagnostic sample",niche:"Education",description:"Sample channel description",audience:"Beginners",goals:"Improve content clarity"},
           publicFacts:{feedAvailable:false,channelTitle:"",videos:[]},
           competitorPublicFacts:[],thumbnailCount:0,includePlan:true
         };
-        const userPrompt = "Audit this channel using only the supplied data. Return the exact JSON schema requested.\\nDATA:\\n" + JSON.stringify(diagnosticPayload);
+        const userPrompt = "Audit this channel using only the supplied data. Return the exact JSON schema requested.\nDATA:\n" + JSON.stringify(diagnosticPayload);
         const providers = {};
         if (!String(env.GEMINI_API_KEY || "").trim()) {
           providers.gemini = {ok:false,configured:false,httpStatus:0,message:"GEMINI_API_KEY is not configured."};
