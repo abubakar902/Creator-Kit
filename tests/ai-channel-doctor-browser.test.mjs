@@ -60,6 +60,7 @@ function makeBrowser({ accessError = null, auditResult = null, providerDiagnosti
         if (accessError) throw accessError;
         return { ok: true, providerDiagnosticsAvailable };
       }
+      if (payload.action === "channel_doctor_channel_list") return { channels: [{ id: "test-channel-id", channelName: "Sample Channel", niche: "Technology", channelUrl: "", language: "English", format: "Shorts", description: "A channel for beginners", audience: "", goal: "Build a consistent content strategy", subscribers: null, averageViews: null }] };
       if (payload.action === "channel_doctor_provider_diagnostic") {
         return diagnosticResult || { ok: true, auditQuotaUsed: false, providers: { gemini: { ok: true, configured: true, message: "Connected" }, openrouter: { ok: true, configured: true, message: "Connected" } }, message: "Provider check completed." };
       }
