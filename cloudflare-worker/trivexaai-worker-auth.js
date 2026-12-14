@@ -1092,6 +1092,20 @@ async function accountAction(body, env, user, reply) {
     if (!allowed) return reply({error:"Creator Intelligence Studio requires Advanced Access approval. Please request admin approval.",code:"ADVANCED_ACCESS_REQUIRED",allowed:false},403);
     return reply({allowed:true,workspace:"creator-intelligence",access:"approved"});
   }
+  if (a === "channel_doctor_treatment_update") {
+    try {
+      await ensureChannelDoctorMedicalSchema(env);
+      const treatmentId=String(body.treatmentId||"");
+      const status=String(body.status||"");
+      if(!/^[a-f0-9-]{36}$/i.test(treatmentId))return reply({error:"Choose a valid treatment."},400);
+      const allowed=["pending","in_progress","completed","needs_improvement","not_required"];
+      if(!allowed.includes(status))return reply({error:"Choose a valid treatment status."},400);
+      const row=await env.TRIVEXA_DB.prepare("SELECT id FROM channel_doctor_treatments WHERE id=? AND uid=?").bind(treatmentId,user.uid).first();
+      if(!row)return reply({error:"Treatment not found."},404);
+      await env.TRIVEXA_DB.prepare("UPDATE channel_doctor_treatments SET status=?,updated_at=?,completed_at=? WHERE id=? AND uid=?").bind(status,now,status==="completed"?now:null,treatmentId,user.uid).run();
+      return reply({success:true,status,updatedAt:now});
+    }catch(error){console.error("Channel Doctor treatment update failed:",error?.message||error);return reply({error:"Treatment status could not be updated.",code:"TREATMENT_UPDATE_FAILED"},503);}
+  }
   if (a === "channel_doctor_conversation") {
     try {
       await ensureChannelDoctorMedicalSchema(env);
