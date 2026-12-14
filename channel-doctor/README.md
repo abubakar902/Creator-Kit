@@ -47,3 +47,9 @@ The AI Channel Doctor workspace access response exposes the diagnostic control o
 
 ## Gemini 3.5 Flash-Lite controlled diagnostic
 The owner-only diagnostic sends one synthetic, representative full-audit request to `gemini-3.5-flash-lite` using the same prompt structure, JSON response mode, output-token budget, and safety settings as the real AI Channel Doctor audit. It verifies parseable JSON plus required `scores` and `sections` objects. It does not fetch channel feeds, send user channel data, or consume the normal Channel Doctor audit reservation. It does consume one Gemini API request from the project's provider quota. OpenRouter remains unchanged in the real audit path until Gemini primary and backup models are separately verified.
+
+## Medical records foundation (Step 1)
+The current main-branch Worker now lazily initializes the D1 medical-record schema after the authenticated account has passed the active-account and Advanced Access check. It creates owner-linked channel profiles, cases, checkups, treatments, AI conversation messages, and follow-up records, with indexes for owner/channel/case timelines and constrained workflow statuses. D1 stores text and structured report metadata only; thumbnail and video bytes are not stored. Initialization failure fails closed with a temporary storage-unavailable response. The schema foundation is covered by `tests/ai-channel-doctor-medical-schema.test.mjs`.
+
+The schema is additive: it does not alter existing account, access, quota, Gemini failover, or unrelated tool tables. The existing 2/account/24h and 10/IP/24h audit limits remain reserved for actual AI checkups; profile/history reads and treatment changes will be separate actions in later steps.
+
