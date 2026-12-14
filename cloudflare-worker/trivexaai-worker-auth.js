@@ -3995,8 +3995,9 @@ Use the uploaded reference photo as the exact same person, not a lookalike. Pres
               await env.TRIVEXA_DB.prepare("INSERT INTO channel_doctor_cases(id,uid,channel_id,status,case_number,opened_at,created_at,updated_at) VALUES(?,?,?,'active',?,?,?,?)").bind(caseId,verifiedAccountId,requestedChannelId,Number(lastCase?.last_number||0)+1,now,now,now).run();
               activeCase = { id: caseId };
             }
+            const checkupNow = Math.floor(Date.now()/1000);
             const checkupId = crypto.randomUUID();
-            await env.TRIVEXA_DB.prepare("INSERT INTO channel_doctor_checkups(id,uid,channel_id,case_id,report_json,overall_score,score_coverage,diagnosis,severity,evidence_version,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?)").bind(checkupId,verifiedAccountId,requestedChannelId,activeCase.id,JSON.stringify(report).slice(0,700000),overallScore,scoreCoverage,diagnosis.summary,diagnosis.severity,"editorial-v1",now).run();
+            await env.TRIVEXA_DB.prepare("INSERT INTO channel_doctor_checkups(id,uid,channel_id,case_id,report_json,overall_score,score_coverage,diagnosis,severity,evidence_version,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?)").bind(checkupId,verifiedAccountId,requestedChannelId,activeCase.id,JSON.stringify(report).slice(0,700000),overallScore,scoreCoverage,diagnosis.summary,diagnosis.severity,"editorial-v1",checkupNow).run();
             savedCheckup = { id: checkupId, caseId: activeCase.id };
           } catch (saveError) {
             await releaseAuditSlots();
