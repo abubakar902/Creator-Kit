@@ -30,3 +30,7 @@
 .doctor-conversation-form label{display:block;margin-bottom:8px}
 .doctor-conversation-form textarea{width:100%;box-sizing:border-box;min-height:84px}
 .doctor-conversation-form button{margin-top:12px}
+
+.overall-diagnosis{margin:18px 0 22px;padding:22px;border:1px solid rgba(155,108,255,.45);border-radius:18px;background:linear-gradient(135deg,rgba(155,108,255,.14),rgba(232,121,249,.07))}
+.overall-score{font-size:clamp(2rem,5vw,3.2rem);font-weight:800;letter-spacing:-.04em;margin:8px 0;color:var(--text,#f7f2ff)}
+.overall-diagnosis p{color:var(--muted,#b8accd);line-height:1.55}
