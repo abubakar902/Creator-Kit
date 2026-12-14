@@ -1221,7 +1221,7 @@ async function accountAction(body, env, user, reply) {
         const count=await env.TRIVEXA_DB.prepare("SELECT COUNT(*) AS total FROM channel_doctor_channels WHERE uid=? AND archived_at IS NULL").bind(user.uid).first();
         if(Number(count?.total||0)>=20)return reply({error:"You can save up to 20 channels."},429);
         const id=crypto.randomUUID();
-        await env.TRIVEXA_DB.prepare("INSERT INTO channel_doctor_channels(id,uid,channel_name,channel_url,channel_id,niche,language,content_format,description,audience,goal,subscribers,average_views,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)").bind(id,user.uid,channelName,channelUrl,niche,language,format,description,audience,goal,subscribers,averageViews,now,now).run();
+        await env.TRIVEXA_DB.prepare("INSERT INTO channel_doctor_channels(id,uid,channel_name,channel_url,channel_id,niche,language,content_format,description,audience,goal,subscribers,average_views,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)").bind(id,user.uid,channelName,channelUrl,channelId,niche,language,format,description,audience,goal,subscribers,averageViews,now,now).run();
         return reply({success:true,channelId:id});
       }
       if (a === "channel_doctor_channel_update") {
