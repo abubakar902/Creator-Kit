@@ -38,7 +38,7 @@ This branch is not deployed and is not merged.
 
 
 ## Owner-only AI provider diagnostics
-The AI Channel Doctor workspace access response exposes the diagnostic control only to the configured owner account. The Worker independently checks the active database role and exact `ADMIN_EMAIL` match before running `channel_doctor_provider_diagnostic`. This action probes Gemini and the free `openrouter/free` route with a tiny fixed prompt, returns sanitized provider status, and does not fetch channel feeds or reserve/consume the normal 2-account/24h or 10-IP/24h audit slots. It remains subject to the general short-window request limiter. No API keys or generated provider text are returned.
+The AI Channel Doctor workspace access response exposes the diagnostic control only to the configured owner account. The Worker independently checks the active database role and exact `ADMIN_EMAIL` match before running `channel_doctor_provider_diagnostic`. The current diagnostic sends one representative synthetic full-audit request to Gemini 3.6 Flash (`gemini-3.6-flash`), validates the required audit JSON structure, returns sanitized status only, and does not fetch channel feeds or reserve/consume the normal 2-account/24h or 10-IP/24h audit slots. It remains subject to the general short-window request limiter. No API keys or generated provider text are returned.
 
 
 ## Owner-only AI provider diagnostics
