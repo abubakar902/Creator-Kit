@@ -3346,8 +3346,17 @@ Use the uploaded reference photo as the exact same person, not a lookalike. Pres
       if (body.action === "channel_doctor_provider_diagnostic") {
         if (!verifiedAccountId) return reply({error:"Please sign in.",code:"AUTH_REQUIRED"},401);
         const ownerEmail = String(env.ADMIN_EMAIL || "").trim().toLowerCase();
-        const isOwner = user.status === "active" && user.role === "admin" &&
-          Boolean(ownerEmail) && String(user.email || "").trim().toLowerCase() === ownerEmail;
+        let diagnosticOwner = null;
+        try {
+          diagnosticOwner = await env.TRIVEXA_DB.prepare(
+            "SELECT uid,email,role,status FROM users WHERE uid=? LIMIT 1"
+          ).bind(verifiedAccountId).first();
+        } catch (lookupError) {
+          console.error("Channel Doctor diagnostic owner lookup failed:", lookupError?.message || lookupError);
+          return reply({error:"Account permission could not be verified.",code:"ACCOUNT_UNAVAILABLE"},503);
+        }
+        const isOwner = diagnosticOwner?.status === "active" && diagnosticOwner?.role === "admin" &&
+          Boolean(ownerEmail) && String(diagnosticOwner?.email || "").trim().toLowerCase() === ownerEmail;
         if (!isOwner) return reply({error:"Owner permission required.",code:"OWNER_REQUIRED"},403);
 
         const safeDiagnosticError = error => {
