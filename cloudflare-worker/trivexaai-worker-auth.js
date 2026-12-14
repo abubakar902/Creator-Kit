@@ -4330,7 +4330,7 @@ export default {
   // are handled before legacyWorker, so they need their own limiter check.
   const cloudProjectRequest=accountActionName.startsWith("cloud_project_");
   const calendarReminderRequest=accountActionName==="calendar_reminder_sync";
-  const channelDoctorWorkspaceRequest=accountActionName.startsWith("channel_doctor_");
+  const channelDoctorWorkspaceRequest=accountActionName.startsWith("channel_doctor_")&&accountActionName!=="channel_doctor_audit"&&accountActionName!=="channel_doctor_provider_diagnostic";
   const needsAccountRateLimit=accountActionName==="auth_redeem_invite"||accountActionName==="dashboard_data"||accountActionName==="activity_heartbeat"||accountActionName.startsWith("admin_")||accountActionName.startsWith("support_")||cloudProjectRequest||calendarReminderRequest||channelDoctorWorkspaceRequest;
   if(needsAccountRateLimit && user.role!=="admin"){
    try{
