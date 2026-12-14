@@ -114,7 +114,7 @@ test("successful audit saves a UID-scoped report and renders it", async () => {
   await settle();
   elements.consent.checked = true;
   await elements.auditForm.fire("submit");
-  assert.equal(calls.filter(x => x.action === "channel_doctor_audit").length, 1);
+  assert.equal(calls.filter(x => x.action === "channel_doctor_audit").length, 1, "Audit request was not sent. Alert: " + String(sandbox.lastAlert || "none"));
   assert.equal(elements.report.hidden, false);
   assert.equal(elements.reportTitle.textContent, "Sample Channel");
   const saved = JSON.parse(store.get("trivexaai-channel-doctor-v1:test-user"));
