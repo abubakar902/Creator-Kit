@@ -541,7 +541,7 @@ test("6, 7, 8, 9. Server-side validation blocks invalid toolId, channelId, arbit
   }
 });
 
-test("9a. Owner-only Gemini 3.6 Flash full-audit diagnostic validates JSON without consuming audit quota", async () => {
+test("9a. Owner-only Gemini 3.1 Flash-Lite full-audit diagnostic validates JSON without consuming audit quota", async () => {
   const fetched = [];
   const restore = installFetchMock({
     fetchedUrls: fetched,
@@ -557,11 +557,11 @@ test("9a. Owner-only Gemini 3.6 Flash full-audit diagnostic validates JSON witho
     assert.equal(data.ok, true);
     assert.equal(data.auditQuotaUsed, false);
     assert.equal(data.providers.gemini.ok, true);
-    assert.equal(data.providers.gemini.model, "gemini-3.6-flash");
+    assert.equal(data.providers.gemini.model, "gemini-3.1-flash-lite");
     assert.equal(data.providers.gemini.jsonValid, true);
     assert.equal(data.providers.gemini.auditStructureValid, true);
     assert.equal(data.providerQuotaRequests, 1);
-    assert.ok(fetched.some(url => url.includes("generativelanguage.googleapis.com/v1beta/models/gemini-3.6-flash:generateContent")));
+    assert.ok(fetched.some(url => url.includes("generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-lite:generateContent")));
     assert.equal(fetched.some(url => url.includes("openrouter.ai")), false);
     const reservations = db.sqlite.prepare("SELECT COUNT(*) AS total FROM channel_doctor_rate_reservations").get();
     assert.equal(reservations.total, 0, "Provider diagnostics must not consume audit quota");
