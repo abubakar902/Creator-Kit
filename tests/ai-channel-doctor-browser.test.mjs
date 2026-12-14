@@ -147,7 +147,7 @@ test("copy, export, single-delete and clear-all controls are interactive", async
   assert.equal(JSON.parse(store.get("trivexaai-channel-doctor-v1:test-user")).length, 0);
 });
 
-test("owner-only provider diagnostics button is shown only when the Worker grants it", async () => {
+test("owner-only Gemini 3.8 diagnostic button is shown only when the Worker grants it", async () => {
   const owner = makeBrowser({ providerDiagnosticsAvailable: true });
   await settle();
   assert.equal(owner.elements.providerDiagnostics.hidden, false);
