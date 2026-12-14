@@ -154,7 +154,7 @@ test("owner-only provider diagnostics button is shown only when the Worker grant
   await owner.elements.runProviderDiagnostic.fire("click");
   assert.equal(owner.calls.filter(x => x.action === "channel_doctor_provider_diagnostic").length, 1);
   assert.match(owner.elements.providerDiagnosticResult.textContent, /Gemini 3.8 Flash: PASSED/);
-  assert.match(owner.elements.providerDiagnosticResult.textContent, /Audit quota used: No/);
+  assert.match(owner.elements.providerDiagnosticResult.textContent, /Channel Doctor audit quota used: No/);
   assert.equal(owner.calls.filter(x => x.action === "channel_doctor_audit").length, 0);
 
   const regular = makeBrowser();
