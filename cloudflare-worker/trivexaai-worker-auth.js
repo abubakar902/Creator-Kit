@@ -1466,7 +1466,8 @@ const legacyWorker = {
       // Voice-list lookup is lightweight and does not need a generation limit.
       // Apply account-wide, per-action and hashed-IP limits using D1 atomic counters.
       // Hash the IP before storage so the limiter table does not contain raw addresses.
-      if (body.action !== "get_voices") {
+      const verifiedAdmin = request.headers.get("X-Trivexa-Verified-Admin") === "true";
+      if (body.action !== "get_voices" && !verifiedAdmin) {
         try {
           const ipHash = await shaHex(clientIP);
           const globalAllowed = await consumeD1RateLimit(env, `${rateLimitIdentity}:all`, 60, 60);
@@ -3447,6 +3448,7 @@ Use the uploaded reference photo as the exact same person, not a lookalike. Pres
           ipSlot = null;
         };
         try {
+          if (!verifiedAdmin) {
           const ipHash = await shaHex(clientIP);
           const accountKeyPrefix = `cd24:acct:${verifiedAccountId}`;
           const ipKeyPrefix = `cd24:ip:${ipHash}`;
@@ -3480,6 +3482,7 @@ Use the uploaded reference photo as the exact same person, not a lookalike. Pres
               error: "Too many Channel Doctor audits from this connection in the last 24 hours. Please try again later.",
               code: "CHANNEL_DOCTOR_IP_RATE_LIMITED"
             }, 429);
+          }
           }
         } catch (limiterError) {
           await releaseAuditSlots();
@@ -3935,7 +3938,7 @@ export default {
   const calendarReminderRequest=accountActionName==="calendar_reminder_sync";
   const channelDoctorWorkspaceRequest=accountActionName==="channel_doctor_workspace_access";
   const needsAccountRateLimit=accountActionName==="auth_redeem_invite"||accountActionName==="dashboard_data"||accountActionName==="activity_heartbeat"||accountActionName.startsWith("admin_")||accountActionName.startsWith("support_")||cloudProjectRequest||calendarReminderRequest||channelDoctorWorkspaceRequest;
-  if(needsAccountRateLimit){
+  if(needsAccountRateLimit && user.role!=="admin"){
    try{
     const clientIP=request.headers.get("CF-Connecting-IP")||"unknown";
     const ipHash=await shaHex(clientIP);
@@ -3958,6 +3961,9 @@ export default {
   const forwardHeaders=new Headers(request.headers);forwardHeaders.delete("Content-Length");forwardHeaders.delete("Host");
   // Overwrite any client-supplied value. Only the verified account ID reaches the internal legacy worker.
   forwardHeaders.set("X-Trivexa-Verified-Account",String(user.uid||claims.sub||""));
+  // This flag is written only after Firebase verification and a D1 role lookup.
+  // The nested legacy handler uses it solely to bypass request-rate counters.
+  forwardHeaders.set("X-Trivexa-Verified-Admin",user.role==="admin"?"true":"false");
   const forwarded=new Request(request.url,{method:"POST",headers:forwardHeaders,body:JSON.stringify(body)});
   let response;
   try{response=await legacyWorker.fetch(forwarded,env);}catch(e){console.error("Legacy Worker error:",e);await recordRejectedToolUsage(env,user.uid,usageAction,500);return reply({error:"The tool request failed."},500);}
