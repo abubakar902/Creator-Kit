@@ -71,7 +71,7 @@ function makeBrowser({ accessError = null, auditResult = null, providerDiagnosti
     Blob: class { constructor(parts, options) { this.parts = parts; this.type = options.type; } },
     URL: { createObjectURL: () => "blob:test", revokeObjectURL() {} },
     crypto: { randomUUID: () => "test-report-id" },
-    Date, Math, JSON, String, Number, Array, Object, Error, RegExp, Promise,
+    Date, Math, JSON, String, Number, Array, Object, Error, RegExp, Promise, AbortController,
     setTimeout, clearTimeout
   };
   sandbox.window = sandbox;
@@ -125,7 +125,7 @@ test("successful audit saves a UID-scoped report and renders it", async () => {
 });
 
 test("copy, export, single-delete and clear-all controls are interactive", async () => {
-  const { elements, store, sandbox } = makeBrowser();
+  const { elements, store, sandbox, calls } = makeBrowser();
   await settle();
   elements.consent.checked = true;
   await elements.auditForm.fire("submit");
