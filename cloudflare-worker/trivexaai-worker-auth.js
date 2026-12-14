@@ -3992,7 +3992,7 @@ Use the uploaded reference photo as the exact same person, not a lookalike. Pres
             if (!activeCase) {
               const lastCase = await env.TRIVEXA_DB.prepare("SELECT COALESCE(MAX(case_number),0) AS last_number FROM channel_doctor_cases WHERE uid=? AND channel_id=?").bind(verifiedAccountId, requestedChannelId).first();
               const caseId = crypto.randomUUID();
-              await env.TRIVEXA_DB.prepare("INSERT INTO channel_doctor_cases(id,uid,channel_id,status,case_number,opened_at,created_at,updated_at) VALUES(?,?,?,'active',?,?,?,?)").bind(caseId,verifiedAccountId,requestedChannelId,Number(lastCase?.last_number||0)+1,now,now,now).run();
+              await env.TRIVEXA_DB.prepare("INSERT INTO channel_doctor_cases(id,uid,channel_id,status,case_number,opened_at,created_at,updated_at) VALUES(?,?,?,'active',?,?,?,?)").bind(caseId,verifiedAccountId,requestedChannelId,Number(lastCase?.last_number||0)+1,checkupNow,checkupNow,checkupNow).run();
               activeCase = { id: caseId };
             }
             const checkupNow = Math.floor(Date.now()/1000);
