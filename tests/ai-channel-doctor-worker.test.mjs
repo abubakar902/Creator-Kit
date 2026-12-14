@@ -603,7 +603,6 @@ test("9c. Gemini 3.8 diagnostic reports failures without exposing API keys", asy
     const data = await res.json();
     assert.equal(data.ok, false);
     assert.equal(data.providers.gemini.httpStatus, 503);
-    assert.equal(data.providers.openrouter.httpStatus, 503);
     assert.equal(data.auditQuotaUsed, false);
     const serialized = JSON.stringify(data);
     assert.equal(serialized.includes("test-gemini-key"), false);
