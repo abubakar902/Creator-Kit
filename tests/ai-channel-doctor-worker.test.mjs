@@ -262,8 +262,7 @@ function validAiPayloadJson() {
       strategy: ["Build a 3-part starter series", "Keep tutorials under 12 minutes", "Standardize playlist grouping"],
       ideas: ["HTML & CSS in 20 Minutes", "First JavaScript Project", "Debugging Basics", "Responsive Grid Guide", "Common Beginner Bugs"],
       competitors: "Competitor comparison grounded in submitted channel RSS feeds.",
-      plan7: ["Day 1: Audit bio", "Day 2: Group pillars", "Day 3: Draft 3 titles", "Day 4: Script episode 1", "Day 5: Record", "Day 6: Edit", "Day 7: Review"],
-      plan30: ["Week 1: Positioning", "Week 2: Core series", "Week 3: Packaging", "Week 4: Review"]
+      treatments: [{ title: "Clarify the channel promise", problem: "The channel description does not clearly state the viewer benefit.", evidence: "The supplied description names the subject but not the outcome.", severity: "medium", instructions: "Rewrite the first two lines to explain who the channel helps and what viewers will learn.", priority: 2, followupDays: 14 }]
     }
   });
 }
@@ -322,7 +321,6 @@ function validAuditBody(overrides = {}) {
       averageViews: 350,
       recentVideos: ["Learn HTML Basics", "CSS Flexbox Tutorial"],
       competitors: ["https://www.youtube.com/channel/UCaaaaaaaaaaaaaaaaaaaaaa"],
-      includePlan: true,
       ...(overrides.input || {})
     },
     evidence: {
@@ -1026,6 +1024,77 @@ test("20. Verified admin role bypasses account, tool, per-IP, and Channel Doctor
       "SELECT rate_key FROM channel_doctor_rate_reservations WHERE rate_key LIKE 'cd24:acct:verified-admin:%' OR rate_key LIKE 'cd24:ip:%'"
     ).all();
     assert.equal(adminAuditSlots.length, 0, "Admin audits must not consume daily account/IP reservation slots");
+  } finally {
+    restore();
+  }
+});
+
+test("21. Saved channel URLs require HTTPS and profile metric updates reject invalid numbers", async () => {
+  const restore = installFetchMock();
+  try {
+    const db = createTestD1();
+    seedUser(db, { uid: "channel-validation", email: "channel-validation@gmail.com", advancedAccess: "approved" });
+    const env = makeEnv(db);
+    const token = await signTestJwt({ sub: "channel-validation", email: "channel-validation@gmail.com" });
+
+    const unsafe = await sendWorker(env, {
+      action: "channel_doctor_channel_create",
+      channelName: "Unsafe Channel",
+      niche: "Technology",
+      channelUrl: "javascript://youtube.com/@unsafe"
+    }, { token });
+    assert.equal(unsafe.status, 400);
+
+    const created = await sendWorker(env, {
+      action: "channel_doctor_channel_create",
+      channelName: "Safe Channel",
+      niche: "Technology",
+      channelUrl: "https://www.youtube.com/@safechannel"
+    }, { token });
+    assert.equal(created.status, 200);
+    const { channelId } = await created.json();
+
+    const invalidUpdate = await sendWorker(env, {
+      action: "channel_doctor_channel_update",
+      channelId,
+      channelName: "Safe Channel",
+      niche: "Technology",
+      subscribers: -1,
+      averageViews: 100
+    }, { token });
+    assert.equal(invalidUpdate.status, 400);
+  } finally {
+    restore();
+  }
+});
+
+test("22. Full checkup persists Doctor treatments and a supported in-product follow-up notification", async () => {
+  const restore = installFetchMock();
+  try {
+    const db = createTestD1();
+    seedUser(db, { uid: "medical-save", email: "medical-save@gmail.com", advancedAccess: "approved" });
+    const env = makeEnv(db);
+    const token = await signTestJwt({ sub: "medical-save", email: "medical-save@gmail.com" });
+
+    const created = await sendWorker(env, {
+      action: "channel_doctor_channel_create",
+      channelName: "Medical Record Channel",
+      niche: "Technology",
+      channelUrl: "https://www.youtube.com/@medicalrecord"
+    }, { token });
+    assert.equal(created.status, 200);
+    const { channelId } = await created.json();
+
+    const audit = await sendWorker(env, { ...validAuditBody(), channelId }, { token });
+    assert.equal(audit.status, 200);
+    const result = await audit.json();
+    assert.equal(result.report.sections.treatments.length, 1);
+    assert.equal(result.checkup.caseClosed, false);
+    assert.equal(db.sqlite.prepare("SELECT COUNT(*) AS total FROM channel_doctor_treatments WHERE uid=?").get("medical-save").total, 1);
+    assert.equal(db.sqlite.prepare("SELECT COUNT(*) AS total FROM channel_doctor_followups WHERE uid=?").get("medical-save").total, 1);
+    const notification = db.sqlite.prepare("SELECT category,href FROM user_notifications WHERE uid=?").get("medical-save");
+    assert.equal(notification.category, "tools");
+    assert.equal(notification.href, "channel-doctor/");
   } finally {
     restore();
   }
