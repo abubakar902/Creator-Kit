@@ -1092,6 +1092,43 @@ async function accountAction(body, env, user, reply) {
     if (!allowed) return reply({error:"Creator Intelligence Studio requires Advanced Access approval. Please request admin approval.",code:"ADVANCED_ACCESS_REQUIRED",allowed:false},403);
     return reply({allowed:true,workspace:"creator-intelligence",access:"approved"});
   }
+  if (a === "channel_doctor_conversation") {
+    try {
+      await ensureChannelDoctorMedicalSchema(env);
+      const channelId=String(body.channelId||"");
+      const message=String(body.message||"").trim();
+      if(!/^[a-f0-9-]{36}$/i.test(channelId))return reply({error:"Choose a valid saved channel."},400);
+      if(message.length<2||message.length>1800)return reply({error:"Your answer must be between 2 and 1,800 characters."},400);
+      const channel=await env.TRIVEXA_DB.prepare("SELECT id,channel_name,niche,language,content_format,description,audience,goal,subscribers,average_views FROM channel_doctor_channels WHERE id=? AND uid=? AND archived_at IS NULL").bind(channelId,user.uid).first();
+      if(!channel)return reply({error:"Saved channel not found."},404);
+      const recent=await env.TRIVEXA_DB.prepare("SELECT role,message FROM channel_doctor_conversations WHERE uid=? AND channel_id=? ORDER BY created_at DESC LIMIT 12").bind(user.uid,channelId).all();
+      const transcript=(recent.results||[]).reverse().map(row=>(row.role==="assistant"?"Doctor":"Creator")+": "+String(row.message).slice(0,1800)).join("\n");
+      const prompt="You are the clarification assistant inside TrivexaAI AI Channel Doctor. Ask only one concise, relevant follow-up question at a time when essential information is missing. If the creator's message answers an earlier question, acknowledge it and ask the next most important missing question. Never invent channel facts, performance metrics, or YouTube algorithm rules. If no further question is needed, say that enough context has been collected for the next checkup. Keep the reply under 100 words.\nSAVED CHANNEL PROFILE:\n"+JSON.stringify({name:channel.channel_name,niche:channel.niche,language:channel.language,format:channel.content_format,description:channel.description,audience:channel.audience,goal:channel.goal,subscribers:channel.subscribers,averageViews:channel.average_views})+"\nRECENT CONVERSATION:\n"+transcript+"\nCREATOR'S NEW MESSAGE:\n"+message;
+      let answer="",lastError=null,usedModel="";
+      if(!env.GEMINI_API_KEY)return reply({error:"Gemini is not configured for the Doctor conversation.",code:"GEMINI_NOT_CONFIGURED"},503);
+      for(const model of ["gemini-3.5-flash-lite","gemini-3.1-flash-lite"]){
+        try{
+          const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),18000);
+          let response;
+          try{response=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+model+":generateContent",{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":env.GEMINI_API_KEY},body:JSON.stringify({contents:[{role:"user",parts:[{text:prompt}]}],generationConfig:{temperature:0.25,maxOutputTokens:300}}),signal:controller.signal})}finally{clearTimeout(timer)}
+          let data={};try{data=await response.json()}catch{}
+          if(!response.ok)throw new Error(String(data.error?.message||"Gemini request failed").slice(0,250));
+          answer=(data.candidates?.[0]?.content?.parts||[]).map(part=>typeof part.text==="string"?part.text:"").join("").trim();
+          if(!answer)throw new Error("Gemini returned an empty clarification.");
+          usedModel=model;break;
+        }catch(error){lastError=error;console.warn("Channel Doctor conversation model failed:",model,error?.message||error)}
+      }
+      if(!answer)return reply({error:"The Doctor could not prepare a clarification right now. Your answer was not saved; please retry.",code:"DOCTOR_CONVERSATION_FAILED"},502);
+      const caseRow=await env.TRIVEXA_DB.prepare("SELECT id FROM channel_doctor_cases WHERE uid=? AND channel_id=? AND status='active' ORDER BY opened_at DESC LIMIT 1").bind(user.uid,channelId).first();
+      const caseId=caseRow?.id||null;
+      await env.TRIVEXA_DB.prepare("INSERT INTO channel_doctor_conversations(id,uid,channel_id,case_id,role,message,question_key,created_at) VALUES(?,?,?,?,?,?,?,?)").bind(crypto.randomUUID(),user.uid,channelId,caseId,"user",message,"",now).run();
+      await env.TRIVEXA_DB.prepare("INSERT INTO channel_doctor_conversations(id,uid,channel_id,case_id,role,message,question_key,created_at) VALUES(?,?,?,?,?,?,?,?)").bind(crypto.randomUUID(),user.uid,channelId,caseId,"assistant",answer,"",now+1).run();
+      return reply({success:true,answer,model:usedModel,conversationSaved:true});
+    }catch(error){
+      console.error("Channel Doctor conversation failed:",error?.message||error);
+      return reply({error:"The Doctor conversation is temporarily unavailable.",code:"DOCTOR_CONVERSATION_UNAVAILABLE"},503);
+    }
+  }
   if (a === "channel_doctor_medical_history") {
     try {
       await ensureChannelDoctorMedicalSchema(env);
