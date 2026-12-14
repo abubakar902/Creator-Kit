@@ -34,3 +34,19 @@ test("frontend provides cloud channel registration, treatment tracking and PDF e
  assert.match(app,/channel_doctor_case_reopen/);
  assert.match(css,/@media print/);
 });
+
+test("Doctor audit explicitly requests evidence-backed treatments, not obsolete 7/30-day plans",()=>{
+ const audit=worker.slice(worker.indexOf('if (body.action === "channel_doctor_audit")'),worker.indexOf("CREATOR INTELLIGENCE —"));
+ assert.match(audit,/treatments \(array of 1-5 objects/);
+ assert.match(audit,/followupDays 7-60/);
+ assert.doesNotMatch(audit,/plan7|plan30|includePlan/);
+ assert.match(audit,/category:"tools",title:"Channel Doctor follow-up scheduled"/);
+});
+
+test("saved channel selection fills the audit form and explains cloud history versus local cache",()=>{
+ assert.match(app,/function applyChannelProfile\(ch\)/);
+ assert.match(app,/if\(selected\)applyChannelProfile\(selected\)/);
+ assert.match(html,/CLOUD MEDICAL HISTORY · LOCAL REPORT CACHE/);
+ assert.match(html,/clearing browser data removes only that local cache, not your cloud medical history/i);
+ assert.doesNotMatch(html,/includePlan|OpenRouter backup/i);
+});
