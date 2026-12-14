@@ -11,5 +11,5 @@ test("frontend compares current and previous checkups and builds health timeline
  assert.match(app,/Previous vs Current Checkup/);
  assert.match(app,/Overall health:/);
  assert.match(app,/Health Timeline/);
- assert.match(app,/Rubric versions can change/);
+ assert.match(app,/rubric versions can change/);
 });
