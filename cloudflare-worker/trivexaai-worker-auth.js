@@ -1179,10 +1179,11 @@ async function accountAction(body, env, user, reply) {
         env.TRIVEXA_DB.prepare("SELECT id,case_id,report_json,overall_score,score_coverage,diagnosis,severity,evidence_version,created_at FROM channel_doctor_checkups WHERE uid=? AND channel_id=? ORDER BY created_at DESC LIMIT 20").bind(user.uid,channelId).all(),
         env.TRIVEXA_DB.prepare("SELECT id,case_id,checkup_id,title,problem,evidence,severity,instructions,priority,status,created_at,updated_at,completed_at FROM channel_doctor_treatments WHERE uid=? AND channel_id=? ORDER BY created_at DESC LIMIT 100").bind(user.uid,channelId).all(),
         env.TRIVEXA_DB.prepare("SELECT id,case_id,checkup_id,due_at,status,recommendation,created_at,updated_at,completed_at FROM channel_doctor_followups WHERE uid=? AND channel_id=? ORDER BY due_at DESC LIMIT 50").bind(user.uid,channelId).all(),
-        env.TRIVEXA_DB.prepare("SELECT id,case_id,checkup_id,role,message,question_key,created_at FROM channel_doctor_conversations WHERE uid=? AND channel_id=? ORDER BY created_at ASC LIMIT 100").bind(user.uid,channelId).all()
+        env.TRIVEXA_DB.prepare("SELECT id,case_id,checkup_id,role,message,question_key,created_at FROM channel_doctor_conversations WHERE uid=? AND channel_id=? ORDER BY created_at DESC LIMIT 100").bind(user.uid,channelId).all()
       ]);
       const normalizedCheckups=(checkups.results||[]).map(row=>{let report={};try{report=JSON.parse(row.report_json||"{}")}catch{}return{id:row.id,caseId:row.case_id,overallScore:row.overall_score===null?null:Number(row.overall_score),scoreCoverage:Number(row.score_coverage||0),diagnosis:row.diagnosis,severity:row.severity,evidenceVersion:row.evidence_version,createdAt:Number(row.created_at),scores:report.scores||{},diagnosisDetails:report.diagnosis||{}}});
-      return reply({channel:{id:channel.id,channelName:channel.channel_name,channelUrl:channel.channel_url,niche:channel.niche,language:channel.language,format:channel.content_format,description:channel.description,audience:channel.audience,goal:channel.goal,subscribers:channel.subscribers,averageViews:channel.average_views,createdAt:Number(channel.created_at),updatedAt:Number(channel.updated_at)},cases:cases.results||[],checkups:normalizedCheckups,treatments:treatments.results||[],followups:followups.results||[],conversations:conversations.results||[]});
+      const normalizedConversations=(conversations.results||[]).reverse();
+      return reply({channel:{id:channel.id,channelName:channel.channel_name,channelUrl:channel.channel_url,niche:channel.niche,language:channel.language,format:channel.content_format,description:channel.description,audience:channel.audience,goal:channel.goal,subscribers:channel.subscribers,averageViews:channel.average_views,createdAt:Number(channel.created_at),updatedAt:Number(channel.updated_at)},cases:cases.results||[],checkups:normalizedCheckups,treatments:treatments.results||[],followups:followups.results||[],conversations:normalizedConversations});
     } catch(error) {
       console.error("Channel Doctor medical history read failed:",error?.message||error);
       return reply({error:"Medical history is temporarily unavailable.",code:"MEDICAL_HISTORY_UNAVAILABLE"},503);
@@ -3701,7 +3702,7 @@ Use the uploaded reference photo as the exact same person, not a lookalike. Pres
           message:result.ok?result.message:"Gemini 3.1 Flash-Lite full-audit diagnostic failed. No normal audit quota was used."});
       }
 
-      // AI CHANNEL DOCTOR — Gemini primary with free OpenRouter backup and fixed YouTube RSS feeds.
+      // AI CHANNEL DOCTOR — Gemini-only failover and fixed YouTube RSS feeds.
       if (body.action === "channel_doctor_audit") {
         if (!verifiedAccountId) {
           return reply({ error: "Please sign in.", code: "AUTH_REQUIRED" }, 401);
