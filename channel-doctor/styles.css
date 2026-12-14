@@ -38,3 +38,6 @@
 .treatment-controls{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 .treatment-controls select{min-width:0;flex:1;padding:9px;border-radius:9px;background:var(--panel,#1a1230);color:var(--text,#f7f2ff);border:1px solid var(--border,#392951)}
 @media(max-width:520px){.treatment-controls{flex-direction:column}.treatment-controls .button{width:100%}}
+
+.comparison-section{border-color:rgba(140,240,189,.28)}
+.comparison-section>p{color:var(--muted,#b8accd);font-size:.9rem;line-height:1.5}
