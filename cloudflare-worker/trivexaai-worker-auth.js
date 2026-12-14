@@ -3598,7 +3598,7 @@ Use the uploaded reference photo as the exact same person, not a lookalike. Pres
           "Thumbnail image bytes are NOT supplied. Do not claim to have visually inspected thumbnails; state that visual analysis is not assessed.",
           "Competitors are only the names/URLs the user supplied. Do not discover or invent competitor facts. Compare only verified RSS upload titles returned for validated competitor UC channel IDs and explicitly supplied user details. If no public competitor feed data exists, say comparison is limited.",
           "Do not promise or predict views, CTR, subscribers, rankings, revenue or growth. SEO review is editorial quality only.",
-          "Return one valid JSON object, no markdown, with keys scores and sections. For each score return criteria:[{name,rating,reason}], where rating is 0-5 or null. Use these exact weighted criteria: readiness = Channel positioning clarity 25, Audience definition 20, Description and metadata 20, Content pillar consistency 20, Publishing plan clarity 15; title = Topic relevance 30, Clarity 25, Specificity 20, Accuracy 15, Readability 10; description = Opening clarity 25, Topic relevance 25, Useful information 20, Natural keyword usage 15, Readability and structure 15; strategy = Niche consistency 25, Audience relevance 25, Content pillars 20, Originality and differentiation 15, Sustainable planning 15. The Worker computes the weighted score; do not supply your own score. Use null ratings when evidence is missing. sections: overview (string), seo (string), thumbnail (string), strategy (array of 3-5 strings), ideas (array of 5 strings), competitors (string), plan7 (array of 7 strings), plan30 (array of 4 strings). Do not provide source labels; the Worker assigns those from trusted sources. If data is insufficient say so."
+          "Return one valid JSON object, no markdown, with keys scores and sections. For each score return criteria:[{name,rating,reason}], where rating is 0-5 or null. Use these exact weighted criteria: readiness = Channel positioning clarity 25, Audience definition 20, Description and metadata 20, Content pillar consistency 20, Publishing plan clarity 15; title = Topic relevance 30, Clarity 25, Specificity 20, Accuracy 15, Readability 10; description = Opening clarity 25, Topic relevance 25, Useful information 20, Natural keyword usage 15, Readability and structure 15; strategy = Niche consistency 25, Audience relevance 25, Content pillars 20, Originality and differentiation 15, Sustainable planning 15. The Worker computes the weighted score; do not supply your own score. Use null ratings when evidence is missing. sections: overview (string), seo (string), thumbnail (string), strategy (array of 3-5 strings), ideas (array of 5 strings), competitors (string), treatments (array of up to 8 objects with title, problem, evidence, severity critical/high/medium/low, instructions, priority 1-5, followupDays 7-60). Each treatment must be actionable, supported by the supplied evidence, and must not promise channel growth. Do not include generic 7-day or 30-day plans. Do not provide source labels; the Worker assigns those from trusted sources. If data is insufficient say so."
         ].join("\n");
         const diagnosticPayload = {
           channel:{kind:"manual",channelName:"Diagnostic sample",niche:"Education",description:"Sample channel description",audience:"Beginners",goals:"Improve content clarity"},
@@ -3971,7 +3971,13 @@ Use the uploaded reference photo as the exact same person, not a lookalike. Pres
             : ["No competitor public RSS data could be verified. Only validated YouTube channel IDs are fetched."],
           competitorPublicUploadsSource: "verified_public",
           plan7: includePlan ? normalizeList(rawSec.plan7, 7, 300) : ["7-day action plan was not requested."],
-          plan30: includePlan ? normalizeList(rawSec.plan30, 4, 350) : ["30-day action plan was not requested."]
+          plan30: [],
+          treatments: (Array.isArray(rawSec.treatments) ? rawSec.treatments : []).slice(0,8).map((item,index)=>{
+            const severity=["critical","high","medium","low"].includes(String(item?.severity||"").toLowerCase())?String(item.severity).toLowerCase():"medium";
+            const priority=Number.isFinite(Number(item?.priority))?Math.max(1,Math.min(5,Math.round(Number(item.priority)))):3;
+            const followupDays=Number.isFinite(Number(item?.followupDays))?Math.max(7,Math.min(60,Math.round(Number(item.followupDays)))):21;
+            return {title:normalizeText(item?.title,"Improve an identified channel issue.",120),problem:normalizeText(item?.problem,"The assessment identified an improvement opportunity.",500),evidence:normalizeText(item?.evidence,"Evidence is limited; validate this recommendation during the next checkup.",500),severity,instructions:normalizeText(item?.instructions,"Review the evidence and apply a focused improvement.",1200),priority,followupDays};
+          })
         };
 
         const report = { scores, overallScore, scoreCoverage, diagnosis, sections };
@@ -3998,7 +4004,12 @@ Use the uploaded reference photo as the exact same person, not a lookalike. Pres
             }
             const checkupId = crypto.randomUUID();
             await env.TRIVEXA_DB.prepare("INSERT INTO channel_doctor_checkups(id,uid,channel_id,case_id,report_json,overall_score,score_coverage,diagnosis,severity,evidence_version,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?)").bind(checkupId,verifiedAccountId,requestedChannelId,activeCase.id,JSON.stringify(report).slice(0,700000),overallScore,scoreCoverage,diagnosis.summary,diagnosis.severity,"editorial-v1",checkupNow).run();
-            savedCheckup = { id: checkupId, caseId: activeCase.id };
+            const savedTreatmentIds=[];
+            for(const treatment of sections.treatments){
+              const treatmentId=crypto.randomUUID();savedTreatmentIds.push(treatmentId);
+              await env.TRIVEXA_DB.prepare("INSERT INTO channel_doctor_treatments(id,uid,channel_id,case_id,checkup_id,title,problem,evidence,severity,instructions,priority,status,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,'pending',?,?)").bind(treatmentId,verifiedAccountId,requestedChannelId,activeCase.id,checkupId,treatment.title,treatment.problem,treatment.evidence,treatment.severity,treatment.instructions,treatment.priority,checkupNow,checkupNow).run();
+            }
+            savedCheckup = { id: checkupId, caseId: activeCase.id, treatmentIds:savedTreatmentIds };
           } catch (saveError) {
             await releaseAuditSlots();
             console.error("Channel Doctor checkup persistence failed:",saveError?.message||saveError);
