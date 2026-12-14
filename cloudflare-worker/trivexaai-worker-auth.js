@@ -7,7 +7,7 @@ const TRACKED_TOOL_ACTIONS = new Set([
   "generate_text", "generate_image", "generate_voice", "video_studio",
   "video_studio_create", "video_studio_export", "video_studio_ai_assistant",
   "transcribe_audio", "shorts_analyze", "shorts_caption",
-  "ai_editing_assistant", "ai_prompt_writer", "creator_intelligence_generate", "channel_doctor_audit",
+  "ai_editing_assistant", "ai_prompt_writer", "creator_intelligence_generate", "channel_doctor_audit", "channel_doctor_provider_diagnostic",
   "photo_editor_prompt_writer", "photo_editor_thumbnail_critic"
 ]);
 const TRACKED_TOOL_IDS = new Set([
@@ -991,7 +991,10 @@ async function accountAction(body, env, user, reply) {
   if (a === "channel_doctor_workspace_access") {
     const allowed = user.status === "active" && (user.role === "admin" || user.advanced_access === "approved");
     if (!allowed) return reply({error:"AI Channel Doctor requires Advanced Access approval. Please request admin approval.",code:"ADVANCED_ACCESS_REQUIRED",allowed:false},403);
-    return reply({allowed:true,workspace:"channel-doctor",access:"approved"});
+    const ownerEmail = String(env.ADMIN_EMAIL || "").trim().toLowerCase();
+    const providerDiagnosticsAvailable = user.status === "active" && user.role === "admin" &&
+      Boolean(ownerEmail) && String(user.email || "").trim().toLowerCase() === ownerEmail;
+    return reply({allowed:true,workspace:"channel-doctor",access:"approved",providerDiagnosticsAvailable});
   }
   if (a === "shorts_workspace_access") {
     const allowed = user.status === "active" && (user.role === "admin" || user.advanced_access === "approved");
@@ -1478,6 +1481,7 @@ const legacyWorker = {
             shorts_caption: 10,
             creator_intelligence_generate: 8,
             channel_doctor_audit: 3,
+            channel_doctor_provider_diagnostic: 2,
             photo_editor_prompt_writer: 12,
             photo_editor_thumbnail_critic: 5,
             video_studio_ai_assistant: 8,
@@ -3338,7 +3342,76 @@ Use the uploaded reference photo as the exact same person, not a lookalike. Pres
 
       }
 
-      // AI CHANNEL DOCTOR — evidence-aware channel audit using only OpenRouter free route (openrouter/free) and fixed YouTube RSS feeds.
+      // OWNER-ONLY PROVIDER DIAGNOSTIC — checks both configured free providers without fetching channel data or reserving audit quota.
+      if (body.action === "channel_doctor_provider_diagnostic") {
+        if (!verifiedAccountId) return reply({error:"Please sign in.",code:"AUTH_REQUIRED"},401);
+        const ownerEmail = String(env.ADMIN_EMAIL || "").trim().toLowerCase();
+        const isOwner = user.status === "active" && user.role === "admin" &&
+          Boolean(ownerEmail) && String(user.email || "").trim().toLowerCase() === ownerEmail;
+        if (!isOwner) return reply({error:"Owner permission required.",code:"OWNER_REQUIRED"},403);
+
+        const safeDiagnosticError = error => {
+          const message = String(error?.message || "Provider request failed.")
+            .replace(/AIza[0-9A-Za-z_-]{20,}/g, "[redacted]")
+            .replace(/Bearer\\s+[^\\s,;]+/gi, "Bearer [redacted]")
+            .replace(/((?:api[_ -]?key|authorization|access[_ -]?token)\\s*[:=]\\s*)[^\\s,;}]+/gi, "$1[redacted]")
+            .slice(0, 220);
+          return {ok:false,httpStatus:Number.isInteger(error?.status) ? error.status : 0,message};
+        };
+        const providers = {};
+        if (!String(env.GEMINI_API_KEY || "").trim()) {
+          providers.gemini = {ok:false,configured:false,httpStatus:0,message:"GEMINI_API_KEY is not configured."};
+        } else {
+          try {
+            const response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent", {
+              method:"POST",
+              headers:{"Content-Type":"application/json","x-goog-api-key":env.GEMINI_API_KEY},
+              body:JSON.stringify({
+                contents:[{role:"user",parts:[{text:"Reply with exactly OK."}]}],
+                generationConfig:{temperature:0,maxOutputTokens:16}
+              }),
+              signal:AbortSignal.timeout(12000)
+            });
+            let data = {};
+            try { data = await response.json(); } catch (parseError) {}
+            if (!response.ok) throw Object.assign(new Error(String(data.error?.message || "Gemini request failed.")),{status:response.status});
+            const text = data.candidates?.[0]?.content?.parts?.map(part=>typeof part.text==="string"?part.text:"").join("") || "";
+            if (!text.trim()) throw Object.assign(new Error("Gemini returned an empty response."),{status:502});
+            providers.gemini = {ok:true,configured:true,httpStatus:response.status,model:"gemini-3.5-flash-lite",message:"Connected"};
+          } catch (error) {
+            providers.gemini = {configured:true,...safeDiagnosticError(error)};
+          }
+        }
+
+        if (!String(env.OPENROUTER_API_KEY || "").trim()) {
+          providers.openrouter = {ok:false,configured:false,httpStatus:0,message:"OPENROUTER_API_KEY is not configured."};
+        } else {
+          try {
+            const text = await fetchOpenRouterText(
+              "You are testing provider connectivity. Do not provide analysis.",
+              "Reply with exactly OK.",
+              16,
+              0,
+              10000
+            );
+            if (!String(text || "").trim()) throw new Error("OpenRouter returned an empty response.");
+            providers.openrouter = {ok:true,configured:true,httpStatus:200,model:"openrouter/free",message:"Connected"};
+          } catch (error) {
+            providers.openrouter = {configured:true,...safeDiagnosticError(error)};
+          }
+        }
+        const ok = Boolean(providers.gemini?.ok || providers.openrouter?.ok);
+        return reply({
+          ok,
+          providers,
+          auditQuotaUsed:false,
+          message:ok
+            ? "Provider check completed. At least one free AI provider is responding."
+            : "Provider check completed. Neither configured free AI provider returned a response."
+        });
+      }
+
+      // AI CHANNEL DOCTOR — Gemini primary with free OpenRouter backup and fixed YouTube RSS feeds.
       if (body.action === "channel_doctor_audit") {
         if (!verifiedAccountId) {
           return reply({ error: "Please sign in.", code: "AUTH_REQUIRED" }, 401);
@@ -3510,14 +3583,6 @@ Use the uploaded reference photo as the exact same person, not a lookalike. Pres
           return reply({
             error: "No AI provider returned an audit report.",
             details: String(geminiFailure?.message || "Check the Gemini and OpenRouter configuration.").slice(0, 350),
-            code: "CHANNEL_DOCTOR_AI_UNAVAILABLE"
-          }, 503);
-        }
-
-        if (!generatedText.trim()) {
-          await releaseAuditSlots();
-          return reply({
-            error: "The free-tier AI provider is temporarily unavailable. Please try again later — no paid service will be used.",
             code: "CHANNEL_DOCTOR_AI_UNAVAILABLE"
           }, 503);
         }
