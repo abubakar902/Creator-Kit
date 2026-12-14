@@ -3706,7 +3706,7 @@ Use the uploaded reference photo as the exact same person, not a lookalike. Pres
           return reply({ error: validation.error, code: validation.code }, validation.status || 400);
         }
         const { channel, competitorChannelIds, thumbnailCount, includePlan, safeInput } = validation;
-        if (!String(env.GEMINI_API_KEY || "").trim() && !String(env.OPENROUTER_API_KEY || "").trim()) {
+        if (!String(env.GEMINI_API_KEY || "").trim()) {
           return reply({
             error: "AI Channel Doctor requires the existing Gemini API key to be configured.",
             code: "CHANNEL_DOCTOR_AI_UNAVAILABLE"
