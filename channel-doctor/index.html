@@ -34,6 +34,12 @@
 <section class="panel medical-history-panel" id="medicalHistoryPanel" hidden>
 <div class="panel-heading"><div><span class="step-label">CLOUD MEDICAL RECORD</span><h2 id="medicalHistoryTitle">Channel medical history</h2><p id="medicalHistorySubtitle">Saved checkups, diagnoses and treatments for this channel.</p></div><button type="button" class="button secondary" id="closeMedicalHistory">Close</button></div>
 <div id="medicalHistoryContent" class="medical-history-content"></div>
+<form id="doctorConversationForm" class="doctor-conversation-form">
+<label for="doctorMessage">Ask the Doctor or answer a follow-up question</label>
+<textarea id="doctorMessage" rows="3" maxlength="1800" required placeholder="Share any important detail or answer the Doctor’s question…"></textarea>
+<button class="button primary" id="sendDoctorMessage" type="submit">Send answer</button>
+<p id="doctorConversationStatus" class="help" role="status">Your conversation is saved to this channel’s medical record.</p>
+</form>
 </section>
 <section class="workspace-grid">
 <div class="panel form-panel">
