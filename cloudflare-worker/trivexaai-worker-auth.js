@@ -1154,8 +1154,14 @@ async function accountAction(body, env, user, reply) {
         }catch(error){lastError=error;console.warn("Channel Doctor conversation model failed:",model,error?.message||error)}
       }
       if(!answer)return reply({error:"The Doctor could not prepare a clarification right now. Your answer was not saved; please retry.",code:"DOCTOR_CONVERSATION_FAILED"},502);
-      const caseRow=await env.TRIVEXA_DB.prepare("SELECT id FROM channel_doctor_cases WHERE uid=? AND channel_id=? AND status='active' ORDER BY opened_at DESC LIMIT 1").bind(user.uid,channelId).first();
-      const caseId=caseRow?.id||null;
+      let caseRow=await env.TRIVEXA_DB.prepare("SELECT id FROM channel_doctor_cases WHERE uid=? AND channel_id=? AND status='active' ORDER BY opened_at DESC LIMIT 1").bind(user.uid,channelId).first();
+      if(!caseRow){
+        const lastCase=await env.TRIVEXA_DB.prepare("SELECT COALESCE(MAX(case_number),0) AS last_number FROM channel_doctor_cases WHERE uid=? AND channel_id=?").bind(user.uid,channelId).first();
+        const newCaseId=crypto.randomUUID();
+        await env.TRIVEXA_DB.prepare("INSERT INTO channel_doctor_cases(id,uid,channel_id,status,case_number,opened_at,created_at,updated_at) VALUES(?,?,?,'active',?,?,?,?)").bind(newCaseId,user.uid,channelId,Number(lastCase?.last_number||0)+1,now,now,now).run();
+        caseRow={id:newCaseId};
+      }
+      const caseId=caseRow.id;
       await env.TRIVEXA_DB.prepare("INSERT INTO channel_doctor_conversations(id,uid,channel_id,case_id,role,message,question_key,created_at) VALUES(?,?,?,?,?,?,?,?)").bind(crypto.randomUUID(),user.uid,channelId,caseId,"user",message,"",now).run();
       await env.TRIVEXA_DB.prepare("INSERT INTO channel_doctor_conversations(id,uid,channel_id,case_id,role,message,question_key,created_at) VALUES(?,?,?,?,?,?,?,?)").bind(crypto.randomUUID(),user.uid,channelId,caseId,"assistant",answer,"",now+1).run();
       return reply({success:true,answer,model:usedModel,conversationSaved:true});
