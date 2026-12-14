@@ -1092,6 +1092,26 @@ async function accountAction(body, env, user, reply) {
     if (!allowed) return reply({error:"Creator Intelligence Studio requires Advanced Access approval. Please request admin approval.",code:"ADVANCED_ACCESS_REQUIRED",allowed:false},403);
     return reply({allowed:true,workspace:"creator-intelligence",access:"approved"});
   }
+  if (a === "channel_doctor_medical_history") {
+    try {
+      await ensureChannelDoctorMedicalSchema(env);
+      const channelId=String(body.channelId||"");
+      if(!/^[a-f0-9-]{36}$/i.test(channelId))return reply({error:"Choose a valid saved channel."},400);
+      const channel=await env.TRIVEXA_DB.prepare("SELECT id,channel_name,channel_url,niche,language,content_format,description,audience,goal,subscribers,average_views,created_at,updated_at FROM channel_doctor_channels WHERE id=? AND uid=?").bind(channelId,user.uid).first();
+      if(!channel)return reply({error:"Saved channel not found."},404);
+      const [cases,checkups,treatments,followups,conversations]=await Promise.all([
+        env.TRIVEXA_DB.prepare("SELECT id,status,case_number,opened_at,closed_at,close_reason,updated_at FROM channel_doctor_cases WHERE uid=? AND channel_id=? ORDER BY case_number DESC LIMIT 50").bind(user.uid,channelId).all(),
+        env.TRIVEXA_DB.prepare("SELECT id,case_id,overall_score,score_coverage,diagnosis,severity,created_at FROM channel_doctor_checkups WHERE uid=? AND channel_id=? ORDER BY created_at DESC LIMIT 50").bind(user.uid,channelId).all(),
+        env.TRIVEXA_DB.prepare("SELECT id,case_id,checkup_id,title,problem,evidence,severity,instructions,priority,status,created_at,updated_at,completed_at FROM channel_doctor_treatments WHERE uid=? AND channel_id=? ORDER BY created_at DESC LIMIT 100").bind(user.uid,channelId).all(),
+        env.TRIVEXA_DB.prepare("SELECT id,case_id,checkup_id,due_at,status,recommendation,created_at,updated_at,completed_at FROM channel_doctor_followups WHERE uid=? AND channel_id=? ORDER BY due_at DESC LIMIT 50").bind(user.uid,channelId).all(),
+        env.TRIVEXA_DB.prepare("SELECT id,case_id,checkup_id,role,message,question_key,created_at FROM channel_doctor_conversations WHERE uid=? AND channel_id=? ORDER BY created_at ASC LIMIT 100").bind(user.uid,channelId).all()
+      ]);
+      return reply({channel:{id:channel.id,channelName:channel.channel_name,channelUrl:channel.channel_url,niche:channel.niche,language:channel.language,format:channel.content_format,description:channel.description,audience:channel.audience,goal:channel.goal,subscribers:channel.subscribers,averageViews:channel.average_views,createdAt:Number(channel.created_at),updatedAt:Number(channel.updated_at)},cases:cases.results||[],checkups:checkups.results||[],treatments:treatments.results||[],followups:followups.results||[],conversations:conversations.results||[]});
+    } catch(error) {
+      console.error("Channel Doctor medical history read failed:",error?.message||error);
+      return reply({error:"Medical history is temporarily unavailable.",code:"MEDICAL_HISTORY_UNAVAILABLE"},503);
+    }
+  }
   if (a.startsWith("channel_doctor_channel_")) {
     try {
       await ensureChannelDoctorMedicalSchema(env);
