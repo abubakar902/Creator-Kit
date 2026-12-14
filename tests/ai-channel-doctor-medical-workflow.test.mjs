@@ -49,4 +49,6 @@ test("saved channel selection fills the audit form and explains cloud history ve
  assert.match(html,/CLOUD MEDICAL HISTORY · LOCAL REPORT CACHE/);
  assert.match(html,/clearing browser data removes only that local cache, not your cloud medical history/i);
  assert.doesNotMatch(html,/includePlan|OpenRouter backup/i);
+ assert.match(app,/const save=x=>\{try\{localStorage\.setItem\(key\(\),JSON\.stringify\(x\.slice\(0,25\)\)\);return true\}catch\{return false\}\}/);
+ assert.match(app,/Your cloud medical record is saved\. This browser could not keep a local report copy\./);
 });
