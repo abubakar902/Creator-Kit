@@ -15,6 +15,7 @@ on:
       - "main"
     paths:
       - "channel-doctor/**"
+      - "cloudflare-worker/**"
       - "auth/auth-client.js"
       - "tests/ai-channel-doctor-*.test.mjs"
       - ".github/workflows/ai-channel-doctor-tests.yml"
