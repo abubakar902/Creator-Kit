@@ -427,6 +427,10 @@ test("3. Active account without Advanced Access is denied even if client spoofs 
     const res2 = await sendWorker(env, validAuditBody({ topLevel: { uid: "admin-1", role: "admin" } }), { token });
     assert.equal(res2.status, 403);
     assert.equal((await res2.json()).code, "ADVANCED_ACCESS_REQUIRED");
+
+    const records = await sendWorker(env, { action: "channel_doctor_channel_list" }, { token });
+    assert.equal(records.status, 403);
+    assert.equal((await records.json()).code, "ADVANCED_ACCESS_REQUIRED");
   } finally {
     restore();
   }
