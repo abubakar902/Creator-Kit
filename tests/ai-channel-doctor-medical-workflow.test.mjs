@@ -77,3 +77,14 @@ test("saved-history reports do not claim missing thumbnails or competitors witho
  assert.match(app,/Competitor comparison details are unavailable in this saved-history view/);
  assert.match(app,/Assessment details are unavailable in this report/);
 });
+
+
+test("recent local report copies are visible in the channel library and refreshed on return",()=>{
+ assert.match(app,/async function init\(\)[\s\S]*?\$\("localReportsSection"\)\.hidden=false;savedList\(\)/);
+ assert.match(app,/function showChannelLibrary\(\)[\s\S]*?\$\("localReportsSection"\)\.hidden=false;savedList\(\)/);
+ assert.match(app,/function openChannelWorkspace\(ch\)[\s\S]*?\$\("localReportsSection"\)\.hidden=true/);
+ assert.match(app,/function savedList\(\)[\s\S]*?b\.textContent="Open report"/);
+ assert.match(html,/id="localReportsSection"/);
+ assert.match(html,/id="savedReports"/);
+ assert.match(html,/id="clearReports"/);
+});
