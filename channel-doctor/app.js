@@ -109,7 +109,7 @@ async function openMedicalHistory(channelId){
   const dueDetail=!upcoming.length?"No pending follow-up date":(daysUntil<0?Math.abs(daysUntil)+" day(s) overdue":daysUntil===0?"Due today": "Due in "+daysUntil+" day(s)")+" · "+upcoming[0].status;
   metric("Next follow-up",upcoming.length?new Date(Number(upcoming[0].due_at)*1000).toLocaleDateString():"Not scheduled",dueDetail);
   dashboard.append(dashboardTitle,metrics);host.append(dashboard);
-  const startCheckup=document.createElement("button");startCheckup.type="button";startCheckup.className="button primary";startCheckup.textContent="Start checkup";startCheckup.onclick=()=>{$("auditForm").scrollIntoView({behavior:"smooth",block:"start"});$("channelName").focus()};host.append(startCheckup);
+  
   const latestCase=(data.cases||[]).slice().sort((a,b)=>Number(b.case_number)-Number(a.case_number))[0];
   if(latestCase?.status==="closed"&&!(data.cases||[]).some(x=>x.status==="active")){
    const reopen=document.createElement("button");reopen.type="button";reopen.className="button primary";reopen.textContent="Reopen a case and start a new checkup";
