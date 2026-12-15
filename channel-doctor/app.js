@@ -190,15 +190,15 @@ async function openMedicalHistory(channelId){
   const latestCheckup=checkups.slice().sort((a,b)=>Number(b.createdAt)-Number(a.createdAt))[0];
   const dashboard=document.createElement("section");dashboard.className="health-dashboard";
   const dashboardTitle=document.createElement("div");dashboardTitle.className="health-dashboard-heading";
-  dashboardTitle.innerHTML='<span class="step-label">CHANNEL HEALTH OVERVIEW</span><h3>Care dashboard</h3><p>A live snapshot of your latest checkup and current care plan. Older dated records remain available below.</p>';
+  dashboardTitle.innerHTML='<span class="step-label">CHANNEL HEALTH OVERVIEW</span><h3>At a glance</h3><p>A simple summary of your latest checkup and what needs attention now. Your full record is organised by date below.</p>';
   const metrics=document.createElement("div");metrics.className="health-metrics";
   const metric=(label,value,detail)=>{const box=document.createElement("article");box.className="health-metric";const l=document.createElement("span"),v=document.createElement("strong"),d=document.createElement("small");l.textContent=label;v.textContent=value;d.textContent=detail;box.append(l,v,d);metrics.append(box)};
-  metric("Latest health score",latestCheckup?.overallScore==null?"Not assessed":latestCheckup.overallScore+" / 100",latestCheckup?("Coverage "+(latestCheckup.scoreCoverage??"unknown")+"% · "+new Date(Number(latestCheckup.createdAt)*1000).toLocaleDateString()):"No completed checkup yet");
-  metric("Active cases",String(activeCases.length),activeCases.length?"Care plan remains open":"No active case recorded");
-  metric("Active treatments",String(activeTreatments.length),activeTreatments.length?"Track progress below":"No active treatment recorded");
+  metric("Latest checkup",latestCheckup?.overallScore==null?"Not assessed":latestCheckup.overallScore+" / 100",latestCheckup?("Health score · Coverage "+(latestCheckup.scoreCoverage??"unknown")+"% · "+new Date(Number(latestCheckup.createdAt)*1000).toLocaleDateString()):"A score appears after your first checkup");
+  metric("Open cases",String(activeCases.length),activeCases.length?"A case is currently open":"No case needs attention");
+  metric("Treatments in progress",String(activeTreatments.length),activeTreatments.length?"Review treatment tasks in your timeline":"No unfinished treatment tasks");
   const daysUntil=upcoming.length?Math.ceil((Number(upcoming[0].due_at)*1000-Date.now())/86400000):null;
   const dueDetail=!upcoming.length?"No pending follow-up date":(daysUntil<0?Math.abs(daysUntil)+" day(s) overdue":daysUntil===0?"Due today":"Due in "+daysUntil+" day(s)")+" · "+upcoming[0].status;
-  metric("Next follow-up",upcoming.length?new Date(Number(upcoming[0].due_at)*1000).toLocaleDateString():"Not scheduled",dueDetail);
+  metric("Next follow-up",upcoming.length?new Date(Number(upcoming[0].due_at)*1000).toLocaleDateString():"Not scheduled",upcoming.length?dueDetail:"A date will appear when a follow-up is scheduled");
   dashboard.append(dashboardTitle,metrics);host.append(dashboard);
 
   const latestCase=cases.slice().sort((a,b)=>Number(b.case_number)-Number(a.case_number))[0];
@@ -227,12 +227,12 @@ async function openMedicalHistory(channelId){
   const historyShell=document.createElement("section");historyShell.className="history-archive";
   const archiveHead=document.createElement("div");archiveHead.className="history-archive-heading";
   const archiveCopy=document.createElement("div"),archiveEyebrow=document.createElement("span"),archiveTitle=document.createElement("h3"),archiveNote=document.createElement("p");
-  archiveEyebrow.className="step-label";archiveEyebrow.textContent="YOUR CHANNEL JOURNEY";archiveTitle.textContent="Medical History";archiveNote.textContent="The latest checkup date is shown first. Expand the archive to review earlier dates and every saved record.";
+  archiveEyebrow.className="step-label";archiveEyebrow.textContent="YOUR CHANNEL JOURNEY";archiveTitle.textContent="Medical History";archiveNote.textContent="All your channel care records in one place. Start with the newest activity, then expand earlier dates whenever you need them.";
   archiveCopy.append(archiveEyebrow,archiveTitle,archiveNote);
   const toggle=document.createElement("button");toggle.type="button";toggle.className="button secondary history-toggle";
   const olderDates=[...grouped.keys()].filter(key=>key!==latestDate);
   const categoryLegend=document.createElement("div");categoryLegend.className="history-category-legend";
-  for(const label of ["Cases","Checkups","Treatments","Follow-ups","Doctor conversation"]){const chip=document.createElement("span");chip.textContent=label;categoryLegend.append(chip)}
+  for(const label of ["Checkup reports","Case updates","Treatment plans","Follow-up reviews","Doctor chats"]){const chip=document.createElement("span");chip.textContent=label;categoryLegend.append(chip)}
   archiveCopy.append(categoryLegend);
   toggle.textContent=olderDates.length?"Show More · "+olderDates.length+" earlier date(s)":"All available history shown";
   toggle.disabled=!olderDates.length;
@@ -241,7 +241,7 @@ async function openMedicalHistory(channelId){
   const renderEvent=(event)=>{
    const row=document.createElement("article");row.className="history-record history-record-rich";
    const main=document.createElement("div"),badge=document.createElement("span"),title=document.createElement("strong"),detail=document.createElement("p");
-   badge.className="history-kind";badge.textContent=event.kind;title.textContent=event.label;
+   badge.className="history-kind";badge.textContent=({"Checkup":"Checkup report","Case":"Case update","Treatment":"Treatment plan","Follow-up":"Follow-up","Doctor conversation":"Doctor chat"})[event.kind]||event.kind;title.textContent=event.label;
    detail.textContent=event.kind==="Checkup"?(event.item.diagnosis||"Saved checkup report"):event.kind==="Treatment"?["Problem: "+(event.item.problem||"Not specified"),"Evidence: "+(event.item.evidence||"Not recorded"),"Instructions: "+(event.item.instructions||"Not recorded"),"Severity: "+(event.item.severity||"unknown")+" · Priority: "+(event.item.priority??"—")].join("\n"):event.kind==="Follow-up"?(event.item.recommendation||"Follow-up review"):event.kind==="Doctor conversation"?event.item.message:event.kind==="Case"?(event.item.close_reason||"Case status record"):"";
    main.append(badge,title,detail);row.append(main);
    if(event.kind==="Checkup"){
@@ -263,7 +263,7 @@ async function openMedicalHistory(channelId){
    const group=document.createElement("section");group.className="history-date-card"+(isLatest?" is-latest":"");
    const heading=document.createElement("div");heading.className="history-date-heading";
    const date=document.createElement("h4");date.textContent=new Date(items[0].at*1000).toLocaleDateString(undefined,{weekday:"long",year:"numeric",month:"long",day:"numeric"});
-   const count=document.createElement("span");count.textContent=items.length+" record(s)";
+   const count=document.createElement("span");count.textContent=items.length+(items.length===1?" item":" items");
    heading.append(date,count);group.append(heading);
    const list=document.createElement("div");list.className="history-record-list";
    for(const event of items)list.append(renderEvent(event));
@@ -280,9 +280,9 @@ async function openMedicalHistory(channelId){
    const summary=document.createElement("p");summary.className="history-comparison-summary";
    summary.textContent=current.overallScore==null||previous.overallScore==null?"Overall score comparison unavailable":("Overall health: "+previous.overallScore+" → "+current.overallScore+" ("+(current.overallScore-previous.overallScore>=0?"+":"")+(current.overallScore-previous.overallScore)+") · Coverage "+previous.scoreCoverage+"% → "+current.scoreCoverage+"%");
    comparison.append(heading,note,summary);
-   olderWrap.append(comparison);
+   latestWrap.append(comparison);
   }
-  const timelineHeading=document.createElement("h4");timelineHeading.className="history-timeline-label";timelineHeading.textContent="Health Timeline";
+  const timelineHeading=document.createElement("h4");timelineHeading.className="history-timeline-label";timelineHeading.textContent="Your history · Newest first";
   historyShell.append(archiveHead,timelineHeading,latestWrap);
   if(olderDates.length){
    const controls=document.createElement("div");controls.className="history-archive-controls";

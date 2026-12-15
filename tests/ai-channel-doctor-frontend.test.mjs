@@ -54,3 +54,15 @@ test("saved channel launcher uses stable three-column cards without character-by
   assert.match(css, /@media\(max-width:900px\)\s*\{\s*#channelList\.saved-channels\s*\{grid-template-columns:repeat\(2,minmax\(0,1fr\)\)!important\}\s*\}/s);
   assert.match(css, /@media\(max-width:600px\)\s*\{\s*#channelList\.saved-channels\s*\{grid-template-columns:minmax\(0,1fr\)!important\}/s);
 });
+
+test("Medical History redesign has clear labels and scoped responsive styling", async () => {
+  const css = await readFile(new URL("../channel-doctor/styles.css", import.meta.url), "utf8");
+  assert.match(app, /<h3>At a glance<\/h3>/);
+  assert.match(app, /metric\("Open cases"/);
+  assert.match(app, /metric\("Treatments in progress"/);
+  assert.match(app, /Your history · Newest first/);
+  assert.match(app, /Checkup reports/);
+  assert.match(css, /#medicalHistoryPanel \.health-metrics/);
+  assert.match(css, /#medicalHistoryPanel \.history-record-rich/);
+  assert.match(css, /@media\(max-width:600px\)[\s\S]*#medicalHistoryPanel/);
+});
