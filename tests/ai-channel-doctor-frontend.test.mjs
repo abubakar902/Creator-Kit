@@ -44,3 +44,13 @@ test("audit UI describes Gemini primary and Gemini-only backup", () => {
   assert.match(app, /Gemini 3.1 Flash-Lite backup/i);
   assert.doesNotMatch(app, /OpenRouter backup/i);
 });
+
+
+test("saved channel launcher uses stable three-column cards without character-by-character wrapping", async () => {
+  const css = await readFile(new URL("../channel-doctor/styles.css", import.meta.url), "utf8");
+  assert.match(css, /#channelList\.saved-channels\s*\{[^}]*grid-template-columns:\s*repeat\(3,minmax\(0,1fr\)\)!important/s);
+  assert.match(css, /#channelList\.saved-channel-card\s*\{[^}]*flex-direction:\s*column/s);
+  assert.match(css, /#channelList \.saved-channel-card h3\s*\{[^}]*overflow-wrap:\s*break-word;[^}]*word-break:\s*normal;[^}]*writing-mode:\s*horizontal-tb/s);
+  assert.match(css, /@media\(max-width:900px\)\s*\{\s*#channelList\.saved-channels\s*\{grid-template-columns:repeat\(2,minmax\(0,1fr\)\)!important\}\s*\}/s);
+  assert.match(css, /@media\(max-width:600px\)\s*\{\s*#channelList\.saved-channels\s*\{grid-template-columns:minmax\(0,1fr\)!important\}/s);
+});
