@@ -61,7 +61,7 @@ test("Medical History presents an understandable three-part summary with respons
   assert.match(app, /Latest channel checkup/);
   assert.match(app, /What needs attention/);
   assert.match(app, /Your next step/);
-  assert.match(app, /Saved activity · Newest first/);
+  assert.match(app, /Latest checkup and its updates/);
   assert.match(app, /Show More · /);
   assert.match(css, /#medicalHistoryPanel \.health-metrics\{display:grid;grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/);
   assert.match(css, /#medicalHistoryPanel \.health-metric\.summary-latest/);
@@ -75,7 +75,7 @@ test("Medical History has a plain-language three-part summary", async () => {
  assert.match(app, /What needs attention/);
  assert.match(app, /Your next step/);
  assert.match(app, /Main finding:/);
- assert.match(app, /What this task is:/);
+ assert.match(app, /Task: /);
  assert.match(app, /Your question:/);
  assert.match(app, /Show More · /);
  assert.match(css, /#medicalHistoryPanel \.health-metrics\{display:grid;grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/);
