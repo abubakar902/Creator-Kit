@@ -202,7 +202,7 @@ async function openMedicalHistory(channelId){
    const copy=document.createElement("div"),eyebrow=document.createElement("span"),title=document.createElement("h3"),desc=document.createElement("p");
    eyebrow.className="step-label";eyebrow.textContent="CASE CLOSED";title.textContent="Your previous care case is complete";desc.textContent="If a new problem appears, reopen a new case. Your previous medical history will remain preserved.";
    copy.append(eyebrow,title,desc);
-   const reopen=document.createElement("button");reopen.type="button";reopen.className="button primary";reopen.textContent="Reopen a case";
+   const reopen=document.createElement("button");reopen.type="button";reopen.className="button primary";reopen.textContent="Reopen a case and start a new checkup";
    reopen.onclick=async()=>{reopen.disabled=true;try{await workerRequest({action:"channel_doctor_case_reopen",channelId,caseId:latestCase.id});const selector=$("registeredChannelSelect");if(selector)selector.value=channelId;await openMedicalHistory(channelId);await refreshCheckupEligibility(channelId);alert("A new case has been opened. Your first checkup is now available.")}catch(error){alert(error.message||"Could not reopen the case.");reopen.disabled=false}};
    reopenCard.append(copy,reopen);host.append(reopenCard);
   }
@@ -226,6 +226,9 @@ async function openMedicalHistory(channelId){
   archiveCopy.append(archiveEyebrow,archiveTitle,archiveNote);
   const toggle=document.createElement("button");toggle.type="button";toggle.className="button secondary history-toggle";
   const olderDates=[...grouped.keys()].filter(key=>key!==latestDate);
+  const categoryLegend=document.createElement("div");categoryLegend.className="history-category-legend";
+  for(const label of ["Cases","Checkups","Treatments","Follow-ups","Doctor conversation"]){const chip=document.createElement("span");chip.textContent=label;categoryLegend.append(chip)}
+  archiveCopy.append(categoryLegend);
   toggle.textContent=olderDates.length?"Show More · "+olderDates.length+" earlier date(s)":"All available history shown";
   toggle.disabled=!olderDates.length;
   const latestWrap=document.createElement("div");latestWrap.className="history-date-group latest-date-group";
@@ -264,7 +267,18 @@ async function openMedicalHistory(channelId){
   if(latestDate&&grouped.has(latestDate))latestWrap.append(renderDateGroup(latestDate,grouped.get(latestDate),true));
   else{const empty=document.createElement("p");empty.className="empty";empty.textContent="No medical history has been saved for this channel yet.";latestWrap.append(empty)}
   for(const dateKey of olderDates){olderWrap.append(renderDateGroup(dateKey,grouped.get(dateKey),false))}
-  historyShell.append(archiveHead,latestWrap);
+  if(checkups.length>=2){
+   const ordered=checkups.slice().sort((a,b)=>Number(b.createdAt)-Number(a.createdAt)),current=ordered[0],previous=ordered[1];
+   const comparison=document.createElement("section");comparison.className="history-date-card history-comparison";
+   const heading=document.createElement("h4");heading.textContent="Previous vs Current Checkup";
+   const note=document.createElement("p");note.textContent="Compare only categories with assessed scores. Evidence coverage and rubric versions can change, so score differences are not guarantees of channel performance.";
+   const summary=document.createElement("p");summary.className="history-comparison-summary";
+   summary.textContent=current.overallScore==null||previous.overallScore==null?"Overall score comparison unavailable":("Overall health: "+previous.overallScore+" → "+current.overallScore+" ("+(current.overallScore-previous.overallScore>=0?"+":"")+(current.overallScore-previous.overallScore)+") · Coverage "+previous.scoreCoverage+"% → "+current.scoreCoverage+"%");
+   comparison.append(heading,note,summary);
+   olderWrap.append(comparison);
+  }
+  const timelineHeading=document.createElement("h4");timelineHeading.className="history-timeline-label";timelineHeading.textContent="Health Timeline";
+  historyShell.append(archiveHead,timelineHeading,latestWrap);
   if(olderDates.length){
    const controls=document.createElement("div");controls.className="history-archive-controls";
    const less=document.createElement("button");less.type="button";less.className="button quiet";less.textContent="Show Less";
