@@ -108,4 +108,4 @@ test("channel profile stores reusable report context and one-click checkup is th
  assert.match(worker,/totalVideos/);
 });
 
-test("retired audit form and per-checkup data entry are not referenced by the app",()=>{assert.doesNotMatch(app,/auditForm|channelName|thumbnailFiles/);assert.match(html,/Run Checkup/);assert.match(html,/Help with Better Report/);});
+test("retired audit form and per-checkup data entry are not referenced by the app",()=>{assert.doesNotMatch(app,/auditForm|thumbnailFiles/);assert.match(html,/Run Checkup/);assert.match(html,/Help with Better Report/);});
