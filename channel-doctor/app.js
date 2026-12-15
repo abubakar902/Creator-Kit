@@ -26,12 +26,14 @@ function evidenceLedger(r,s,x){
   for(const c of criteria){if(c.rating===null||c.rating===undefined)missing.push(label+" — "+c.name+": "+(c.reason||"Not assessed; more information is needed."))}
  }
  const notes=[];
- if(!r.input?.description)notes.push("A full channel description was not supplied; description-related findings may be limited.");
- if(!(r.input?.recentVideos||[]).length)notes.push("No recent video titles were supplied by you. Only titles independently available from a public feed can be reviewed.");
- if(!r.input?.audience)notes.push("Target audience details were not supplied; audience fit may remain unassessed.");
- if(!r.evidence?.thumbnailMetadata?.length)notes.push("No thumbnail files were provided. Thumbnail visual quality was not checked.");
+ if(!r.input)notes.push("Original submission details are not included in this saved-history view; input-level evidence status is unavailable here.");
+ else if(!r.input.description)notes.push("A full channel description was not supplied; description-related findings may be limited.");
+ if(r.input&&!(r.input.recentVideos||[]).length)notes.push("No recent video titles were supplied by you. Only titles independently available from a public feed can be reviewed.");
+ if(r.input&&!r.input.audience)notes.push("Target audience details were not supplied; audience fit may remain unassessed.");
+ if(!r.input)notes.push("Thumbnail submission status is unavailable in this history payload; do not interpret this as proof that no thumbnail was submitted.");
+ else if(!r.evidence?.thumbnailMetadata?.length)notes.push("No thumbnail files were provided. Thumbnail visual quality was not checked.");
  else notes.push("Thumbnail visual readability, text, subject and click appeal were NOT checked. Only local dimensions and sampled brightness were measured.");
- if(!(r.input?.competitors||[]).length)notes.push("No competitor channels were supplied, so competitor positioning was not assessed.");
+ if(r.input&&!(r.input.competitors||[]).length)notes.push("No competitor channels were supplied, so competitor positioning was not assessed.");
  const entries=[...new Set([...missing,...notes])];
  return '<section class="evidence-ledger"><h3>What was not checked yet</h3><p>These items are intentionally not scored or presented as findings. You can provide details or answer the Doctor’s questions to assess them in a future checkup.</p>'+(entries.length?'<ul>'+entries.map(v=>'<li class="not-assessed">'+esc(v)+'</li>').join("")+'</ul>':'<p>No additional missing evidence was detected in the supplied inputs. This does not mean every aspect of the channel was checked.</p>')+'<button type="button" class="button secondary" id="answerMissingEvidence">Answer questions / add details</button></section>';
 }
@@ -59,8 +61,9 @@ async function refreshChannels(){
   actions.append(start,edit,archive);card.append(info,actions);host.append(card);
  }
 }
-function openRegister(){const details=$("channelRegister");if(details){details.open=true;details.scrollIntoView({behavior:"smooth",block:"center"});$("registerName").focus()}}
+function openRegister(){const details=$("channelRegister");if(details){$("channelsPanel").hidden=true;details.open=true;details.classList.add("register-screen");details.scrollIntoView({behavior:"smooth",block:"start"});$("registerName").focus()}}
 async function openChannelWorkspace(ch){
+ $("channelRegister").open=false;$("channelRegister").classList.remove("register-screen");
  activeChannelId=ch.id;
  const selector=$("registeredChannelSelect");if(selector){selector.value=ch.id;applyChannelProfile(ch)}
  $("channelsPanel").hidden=true;$("channelWorkspace").hidden=false;$("workspaceChannelName").textContent=ch.channelName+" · Health Center";
@@ -69,7 +72,7 @@ async function openChannelWorkspace(ch){
  $("channelWorkspace").scrollIntoView({behavior:"smooth",block:"start"});
 }
 function showChannelLibrary(){
- $("channelWorkspace").hidden=true;$("channelsPanel").hidden=false;$("medicalHistoryPanel").hidden=true;$("report").hidden=true;$("progress").hidden=true;
+ $("channelWorkspace").hidden=true;$("channelsPanel").hidden=false;$("channelRegister").open=false;$("channelRegister").classList.remove("register-screen");$("medicalHistoryPanel").hidden=true;$("report").hidden=true;$("progress").hidden=true;
  $("channelsPanel").scrollIntoView({behavior:"smooth",block:"start"});
 }
 
@@ -87,6 +90,20 @@ async function openMedicalHistory(channelId){
    ["Doctor conversation",data.conversations||[],x=>x.role.toUpperCase()+": "+x.message]
   ];
   host.replaceChildren();
+  const activeCases=(data.cases||[]).filter(x=>x.status==="active");
+  const activeTreatments=(data.treatments||[]).filter(x=>["pending","in_progress","needs_improvement"].includes(x.status));
+  const upcoming=(data.followups||[]).filter(x=>!["completed","cancelled"].includes(x.status)).sort((a,b)=>Number(a.due_at)-Number(b.due_at));
+  const latestCheckup=(data.checkups||[]).slice().sort((a,b)=>Number(b.createdAt)-Number(a.createdAt))[0];
+  const dashboard=document.createElement("section");dashboard.className="health-dashboard";
+  const dashboardTitle=document.createElement("div");dashboardTitle.className="health-dashboard-heading";dashboardTitle.innerHTML='<span class="step-label">CHANNEL HEALTH OVERVIEW</span><h3>Care dashboard</h3><p>Your current case, latest checkup, active treatments and next due date — based only on saved records.</p>';
+  const metrics=document.createElement("div");metrics.className="health-metrics";
+  const metric=(label,value,detail)=>{const box=document.createElement("article");box.className="health-metric";const l=document.createElement("span"),v=document.createElement("strong"),d=document.createElement("small");l.textContent=label;v.textContent=value;d.textContent=detail;box.append(l,v,d);metrics.append(box)};
+  metric("Latest health score",latestCheckup?.overallScore==null?"Not assessed":latestCheckup.overallScore+" / 100",latestCheckup?("Coverage "+(latestCheckup.scoreCoverage??"unknown")+"% · "+new Date(Number(latestCheckup.createdAt)*1000).toLocaleDateString()):"No completed checkup yet");
+  metric("Active cases",String(activeCases.length),activeCases.length?"Care plan remains open":"No active case recorded");
+  metric("Active treatments",String(activeTreatments.length),activeTreatments.length?"Track progress below":"No active treatment recorded");
+  metric("Next follow-up",upcoming.length?new Date(Number(upcoming[0].due_at)*1000).toLocaleDateString():"Not scheduled",upcoming.length?(upcoming[0].status+" · "+(upcoming[0].recommendation||"Doctor follow-up")):"No pending follow-up date");
+  dashboard.append(dashboardTitle,metrics);host.append(dashboard);
+  const startCheckup=document.createElement("button");startCheckup.type="button";startCheckup.className="button primary";startCheckup.textContent="Start checkup";startCheckup.onclick=()=>{$("auditForm").scrollIntoView({behavior:"smooth",block:"start"});$("channelName").focus()};host.append(startCheckup);
   const latestCase=(data.cases||[]).slice().sort((a,b)=>Number(b.case_number)-Number(a.case_number))[0];
   if(latestCase?.status==="closed"&&!(data.cases||[]).some(x=>x.status==="active")){
    const reopen=document.createElement("button");reopen.type="button";reopen.className="button primary";reopen.textContent="Reopen a case and start a new checkup";
@@ -135,7 +152,7 @@ async function registerChannel(e){
  catch(error){message.textContent=error.message||"Channel could not be saved."}
  finally{button.disabled=false}
 }
-async function init(){try{await authReady;const access=await workerRequest({action:"channel_doctor_workspace_access"});if(access?.providerDiagnosticsAvailable) $("providerDiagnostics").hidden=false;$("loading").hidden=true;$("app").hidden=false;savedList();await refreshChannels();$("showRegister").addEventListener("click",openRegister);$("backToChannels").addEventListener("click",showChannelLibrary)}catch(e){$("loading").hidden=true;$("blocked").hidden=false;$("blockedTitle").textContent=e.code==="ADVANCED_ACCESS_REQUIRED"?"Advanced Access Required":"Could Not Open AI Channel Doctor";$("blockedText").textContent=e.code==="ADVANCED_ACCESS_REQUIRED"?"Your account is signed in, but AI Channel Doctor requires Advanced Access approval. Open My Account to review your access status.":e.message||"Please sign in again."}}
+async function init(){try{await authReady;const access=await workerRequest({action:"channel_doctor_workspace_access"});if(access?.providerDiagnosticsAvailable) $("providerDiagnostics").hidden=false;$("loading").hidden=true;$("app").hidden=false;savedList();await refreshChannels();$("showRegister").addEventListener("click",openRegister);$("cancelRegister").addEventListener("click",showChannelLibrary);$("backToChannels").addEventListener("click",showChannelLibrary)}catch(e){$("loading").hidden=true;$("blocked").hidden=false;$("blockedTitle").textContent=e.code==="ADVANCED_ACCESS_REQUIRED"?"Advanced Access Required":"Could Not Open AI Channel Doctor";$("blockedText").textContent=e.code==="ADVANCED_ACCESS_REQUIRED"?"Your account is signed in, but AI Channel Doctor requires Advanced Access approval. Open My Account to review your access status.":e.message||"Please sign in again."}}
 async function runProviderDiagnostic(){
  const button=$("runProviderDiagnostic"),output=$("providerDiagnosticResult");
  button.disabled=true;button.textContent="Testing Gemini 3.1 Flash-Lite…";
