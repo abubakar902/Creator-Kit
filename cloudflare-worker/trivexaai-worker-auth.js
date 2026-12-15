@@ -677,6 +677,8 @@ function validateChannelDoctorAuditPayload(body) {
   if (!subscribersCheck.ok) return fail(subscribersCheck.error);
   const averageViewsCheck = checkCountMetric(input.averageViews, "Average views");
   if (!averageViewsCheck.ok) return fail(averageViewsCheck.error);
+  const totalVideos = input.totalVideos == null || input.totalVideos === "" ? null : Number(input.totalVideos);
+  if (totalVideos !== null && (!Number.isSafeInteger(totalVideos) || totalVideos < 0 || totalVideos > 1000000)) return fail("Total uploaded videos must be a whole number from 0 to 1,000,000.");
 
   let recentVideos = [];
   if (input.recentVideos !== undefined && input.recentVideos !== null) {
@@ -795,6 +797,7 @@ function validateChannelDoctorAuditPayload(body) {
       goal: goalCheck.value,
       subscribers: subscribersCheck.value,
       averageViews: averageViewsCheck.value,
+      totalVideos,
       recentVideos,
       competitors: competitorCheck.competitors
     }
