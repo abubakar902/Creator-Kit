@@ -1199,12 +1199,18 @@ async function accountAction(body, env, user, reply) {
       const validId = value => /^[a-f0-9-]{36}$/i.test(String(value||""));
       const clean = (value,max) => String(value||"").trim().replace(/[<>]/g,"").slice(0,max);
       if (a === "channel_doctor_channel_list") {
-        const rows=await env.TRIVEXA_DB.prepare("SELECT id,channel_name,channel_url,channel_id,niche,language,content_format,description,audience,goal,subscribers,average_views,created_at,updated_at FROM channel_doctor_channels WHERE uid=? AND archived_at IS NULL ORDER BY updated_at DESC LIMIT 50").bind(user.uid).all();
-        return reply({channels:(rows.results||[]).map(r=>({id:r.id,channelName:r.channel_name,channelUrl:r.channel_url,channelId:r.channel_id,niche:r.niche,language:r.language,format:r.content_format,description:r.description,audience:r.audience,goal:r.goal,subscribers:r.subscribers===null?null:Number(r.subscribers),averageViews:r.average_views===null?null:Number(r.average_views),createdAt:Number(r.created_at),updatedAt:Number(r.updated_at)}))});
+        const rows=await env.TRIVEXA_DB.prepare("SELECT id,channel_name,channel_url,channel_id,niche,language,content_format,description,audience,goal,subscribers,average_views,recent_videos_json,created_at,updated_at FROM channel_doctor_channels WHERE uid=? AND archived_at IS NULL ORDER BY updated_at DESC LIMIT 50").bind(user.uid).all();
+        return reply({channels:(rows.results||[]).map(r=>({id:r.id,channelName:r.channel_name,channelUrl:r.channel_url,channelId:r.channel_id,niche:r.niche,language:r.language,format:r.content_format,description:r.description,audience:r.audience,goal:r.goal,subscribers:r.subscribers===null?null:Number(r.subscribers),averageViews:r.average_views===null?null:Number(r.average_views),profileDetails:(()=>{try{return JSON.parse(r.recent_videos_json||"{}")}catch{return {}}})(),createdAt:Number(r.created_at),updatedAt:Number(r.updated_at)}))});
       }
       if (a === "channel_doctor_channel_create") {
         const channelName=clean(body.channelName,100), niche=clean(body.niche,120); let channelUrl=clean(body.channelUrl,300);
         const description=clean(body.description,5000), audience=clean(body.audience,200), language=clean(body.language,60), format=clean(body.format,60), goal=clean(body.goal,160)||"Build a consistent content strategy";
+        const recentVideos=Array.isArray(body.recentVideos)?body.recentVideos.map(x=>clean(x,200)).filter(Boolean):String(body.recentVideos||"").split(/\\r?\\n/).map(x=>clean(x,200)).filter(Boolean);
+        const competitors=Array.isArray(body.competitors)?body.competitors.map(x=>clean(x,300)).filter(Boolean):String(body.competitors||"").split(/\\r?\\n/).map(x=>clean(x,300)).filter(Boolean);
+        const totalVideos=body.totalVideos==null||body.totalVideos===""?null:Number(body.totalVideos);
+        if(recentVideos.length>15||competitors.length>3)return reply({error:"Add at most 15 video titles and 3 competitors."},400);
+        if(totalVideos!==null&&(!Number.isSafeInteger(totalVideos)||totalVideos<0||totalVideos>1000000))return reply({error:"Total uploaded videos must be a whole number from 0 to 1,000,000."},400);
+        const profileDetails=JSON.stringify({recentVideos,competitors,totalVideos});
         if(!channelName||!niche)return reply({error:"Channel name and niche are required."},400);
         if(!channelUrl&&!description)return reply({error:"Add a YouTube channel URL or channel description."},400);
         let channelId="";
@@ -1225,7 +1231,7 @@ async function accountAction(body, env, user, reply) {
         const count=await env.TRIVEXA_DB.prepare("SELECT COUNT(*) AS total FROM channel_doctor_channels WHERE uid=? AND archived_at IS NULL").bind(user.uid).first();
         if(Number(count?.total||0)>=20)return reply({error:"You can save up to 20 channels."},429);
         const id=crypto.randomUUID();
-        await env.TRIVEXA_DB.prepare("INSERT INTO channel_doctor_channels(id,uid,channel_name,channel_url,channel_id,niche,language,content_format,description,audience,goal,subscribers,average_views,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)").bind(id,user.uid,channelName,channelUrl,channelId,niche,language,format,description,audience,goal,subscribers,averageViews,now,now).run();
+        await env.TRIVEXA_DB.prepare("INSERT INTO channel_doctor_channels(id,uid,channel_name,channel_url,channel_id,niche,language,content_format,description,audience,goal,subscribers,average_views,recent_videos_json,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)").bind(id,user.uid,channelName,channelUrl,channelId,niche,language,format,description,audience,goal,subscribers,averageViews,profileDetails,now,now).run();
         return reply({success:true,channelId:id});
       }
       if (a === "channel_doctor_channel_update") {
@@ -1235,8 +1241,14 @@ async function accountAction(body, env, user, reply) {
         if(!channelName||!niche)return reply({error:"Channel name and niche are required."},400);
         const subscribers=body.subscribers==null||body.subscribers===""?null:Number(body.subscribers);
         const averageViews=body.averageViews==null||body.averageViews===""?null:Number(body.averageViews);
+        const recentVideos=Array.isArray(body.recentVideos)?body.recentVideos.map(x=>clean(x,200)).filter(Boolean):String(body.recentVideos||"").split(/\\r?\\n/).map(x=>clean(x,200)).filter(Boolean);
+        const competitors=Array.isArray(body.competitors)?body.competitors.map(x=>clean(x,300)).filter(Boolean):String(body.competitors||"").split(/\\r?\\n/).map(x=>clean(x,300)).filter(Boolean);
+        const totalVideos=body.totalVideos==null||body.totalVideos===""?null:Number(body.totalVideos);
+        if(recentVideos.length>15||competitors.length>3)return reply({error:"Add at most 15 video titles and 3 competitors."},400);
+        if(totalVideos!==null&&(!Number.isSafeInteger(totalVideos)||totalVideos<0||totalVideos>1000000))return reply({error:"Total uploaded videos must be a whole number from 0 to 1,000,000."},400);
+        const profileDetails=JSON.stringify({recentVideos,competitors,totalVideos});
         if(subscribers!==null&&(!Number.isSafeInteger(subscribers)||subscribers<0||subscribers>1000000000)||averageViews!==null&&(!Number.isSafeInteger(averageViews)||averageViews<0||averageViews>1000000000))return reply({error:"Subscriber and view counts must be non-negative whole numbers up to 1,000,000,000."},400);
-        const result=await env.TRIVEXA_DB.prepare("UPDATE channel_doctor_channels SET channel_name=?,niche=?,language=?,content_format=?,description=?,audience=?,goal=?,subscribers=?,average_views=?,updated_at=? WHERE id=? AND uid=? AND archived_at IS NULL").bind(channelName,niche,clean(body.language,60),clean(body.format,60),clean(body.description,5000),clean(body.audience,200),clean(body.goal,160),subscribers,averageViews,now,id,user.uid).run();
+        const result=await env.TRIVEXA_DB.prepare("UPDATE channel_doctor_channels SET channel_name=?,niche=?,language=?,content_format=?,description=?,audience=?,goal=?,subscribers=?,average_views=?,recent_videos_json=?,updated_at=? WHERE id=? AND uid=? AND archived_at IS NULL").bind(channelName,niche,clean(body.language,60),clean(body.format,60),clean(body.description,5000),clean(body.audience,200),clean(body.goal,160),subscribers,averageViews,profileDetails,now,id,user.uid).run();
         if(!result.meta?.changes)return reply({error:"Saved channel not found."},404);
         return reply({success:true,updatedAt:now});
       }
