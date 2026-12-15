@@ -5,7 +5,7 @@ const html = await readFile(new URL("../channel-doctor/index.html", import.meta.
 const app = await readFile(new URL("../channel-doctor/app.js", import.meta.url), "utf8");
 
 test("workspace exposes expected audit and report controls", () => {
-  for (const id of ["auditForm","channelUrl","channelName","niche","consent","runAudit","report","savedReports","copyReport","downloadReport","deleteReport","clearReports"]) {
+  for (const id of ["registerName","registerNiche","registerRecentVideos","registerCompetitors","registerTotalVideos","consent","runAudit","report","savedReports","copyReport","downloadReport","deleteReport","clearReports"]) {
     assert.ok(html.includes('id="' + id + '"'), "missing #" + id);
   }
 });
