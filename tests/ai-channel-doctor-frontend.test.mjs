@@ -49,7 +49,7 @@ test("audit UI describes Gemini primary and Gemini-only backup", () => {
 test("saved channel launcher uses stable three-column cards without character-by-character wrapping", async () => {
   const css = await readFile(new URL("../channel-doctor/styles.css", import.meta.url), "utf8");
   assert.match(css, /#channelList\.saved-channels\s*\{[^}]*grid-template-columns:\s*repeat\(3,minmax\(0,1fr\)\)!important/s);
-  assert.match(css, /#channelList \\.saved-channel-card\\s*\\{[^}]*flex-direction:\\s*column/s);
+  assert.match(css, /#channelList \.saved-channel-card\s*\{[^}]*flex-direction:\s*column/s);
   assert.match(css, /#channelList \.saved-channel-card h3\s*\{[^}]*overflow-wrap:\s*break-word;[^}]*word-break:\s*normal;[^}]*writing-mode:\s*horizontal-tb/s);
   assert.match(css, /@media\(max-width:900px\)\s*\{\s*#channelList\.saved-channels\s*\{grid-template-columns:repeat\(2,minmax\(0,1fr\)\)!important\}\s*\}/s);
   assert.match(css, /@media\(max-width:600px\)\s*\{\s*#channelList\.saved-channels\s*\{grid-template-columns:minmax\(0,1fr\)!important\}/s);
@@ -80,5 +80,5 @@ test("Medical History has a plain-language three-part summary", async () => {
  assert.match(app, /Show More · /);
  assert.match(css, /#medicalHistoryPanel \.health-metrics\{display:grid;grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/);
  assert.match(css, /#medicalHistoryPanel \.health-metric\.summary-latest/);
- assert.match(css, /@media\(max-width:600px\)[\s\S]*#medicalHistoryPanel \.health-metrics\{grid-template-columns:minmax\(0,1fr\)\}/);
+ assert.match(css, /@media\(max-width:600px\)[\s\S]*#medicalHistoryPanel \.health-metrics\{grid-template-columns:minmax\(0,1fr\)/);
 });

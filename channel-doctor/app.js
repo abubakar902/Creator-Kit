@@ -287,8 +287,8 @@ async function openMedicalHistory(channelId){
   if(checkups.length>=2){
    const ordered=checkups.slice().sort((a,b)=>Number(b.createdAt)-Number(a.createdAt)),current=ordered[0],previous=ordered[1];
    const comparison=document.createElement("section");comparison.className="history-date-card history-comparison";
-   const heading=document.createElement("h4");heading.textContent="Previous vs Current Checkup";
-   const note=document.createElement("p");note.textContent="Compare only categories with assessed scores. Evidence coverage and rubric versions can change, so score differences are not guarantees of channel performance.";
+   const heading=document.createElement("h4");heading.textContent="How your checkup score changed";
+   const note=document.createElement("p");note.textContent="This compares your two latest checkup scores. A higher score means the latest report rated your channel more positively; it does not guarantee more views or growth.";
    const summary=document.createElement("p");summary.className="history-comparison-summary";
    summary.textContent=current.overallScore==null||previous.overallScore==null?"A score comparison is not available for these reports.":("Previous checkup: "+previous.overallScore+"/100 · Latest checkup: "+current.overallScore+"/100 · Change: "+(current.overallScore-previous.overallScore>=0?"+":"")+(current.overallScore-previous.overallScore)+" points.");
    comparison.append(heading,note,summary);
