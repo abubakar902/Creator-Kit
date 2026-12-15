@@ -113,7 +113,7 @@ async function openMedicalHistory(channelId){
   const latestCase=(data.cases||[]).slice().sort((a,b)=>Number(b.case_number)-Number(a.case_number))[0];
   if(latestCase?.status==="closed"&&!(data.cases||[]).some(x=>x.status==="active")){
    const reopen=document.createElement("button");reopen.type="button";reopen.className="button primary";reopen.textContent="Reopen a case and start a new checkup";
-   reopen.onclick=async()=>{reopen.disabled=true;try{const result=await workerRequest({action:"channel_doctor_case_reopen",channelId,caseId:latestCase.id});const selector=$("registeredChannelSelect");if(selector)selector.value=channelId;alert("A new case has been opened. Start a new checkup when ready.");$("auditForm").scrollIntoView({behavior:"smooth"})}catch(error){alert(error.message||"Could not reopen the case.");reopen.disabled=false}};
+   reopen.onclick=async()=>{reopen.disabled=true;try{const result=await workerRequest({action:"channel_doctor_case_reopen",channelId,caseId:latestCase.id});const selector=$("registeredChannelSelect");if(selector)selector.value=channelId;alert("A new case has been opened. Start a new checkup when ready.");$("channelWorkspace").scrollIntoView({behavior:"smooth",block:"start"})}catch(error){alert(error.message||"Could not reopen the case.");reopen.disabled=false}};
    host.append(reopen);
   }
   const checkups=data.checkups||[];
