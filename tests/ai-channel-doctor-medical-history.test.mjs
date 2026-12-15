@@ -11,7 +11,8 @@ test("medical history fetch is scoped by verified UID and channel ID",()=>{
  assert.match(worker,/ORDER BY created_at DESC LIMIT 50/);
 });
 test("medical history UI loads all independent record groups",()=>{
- assert.match(app,/channel_doctor_medical_history/);\n assert.match(app,/Cloud medical history independently loads Cases, Checkups, Treatments, Follow-ups, and Doctor conversation records/);
+ assert.match(app,/channel_doctor_medical_history/);
+ assert.match(app,/Cloud medical history independently loads Cases, Checkups, Treatments, Follow-ups, and Doctor conversation records/);
  for(const name of ["Cases","Checkups","Treatments","Follow-ups","Doctor conversation"])assert.ok(app.includes(name));
  assert.match(html,/id="medicalHistoryPanel"/);
 });
