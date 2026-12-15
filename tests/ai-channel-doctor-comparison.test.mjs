@@ -11,5 +11,5 @@ test("frontend compares current and previous checkups and builds health timeline
  assert.match(app,/YOUR CHANNEL SUMMARY/);
  assert.match(app,/latestCheckup/);
  assert.match(app,/Checkups and activity/);
- assert.match(app,/does not guarantee more views or growth/);
+ assert.match(app,/Scores are rubric-based content assessments, not YouTube algorithm scores/);
 });
