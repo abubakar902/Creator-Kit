@@ -213,6 +213,8 @@ function createTestD1() {
 }
 
 const TEST_CHANNEL_ID = "00000000-0000-4000-8000-000000000001";
+const testChannelByUid = new Map();
+let testChannelSequence = 0;
 function seedChannel(db, uid, id) {
   const now = Math.floor(Date.now() / 1000);
   db.sqlite.prepare("INSERT INTO channel_doctor_channels(id,uid,channel_name,niche,created_at,updated_at) VALUES(?,?,?,?,?,?)")
@@ -223,7 +225,10 @@ function seedUser(db, { uid, email, role = "user", status = "active", advancedAc
   db.sqlite.prepare(
     "INSERT INTO users(uid,email,display_name,photo_url,role,status,advanced_access,created_at,updated_at,last_seen_at) VALUES(?,?,?,?,?,?,?,?,?,?)"
   ).run(uid, email, uid, "", role, status, advancedAccess, now, now, now);
-  seedChannel(db,uid,TEST_CHANNEL_ID);
+  const suffix=(++testChannelSequence).toString(16).padStart(12,"0");
+  const channelId="00000000-0000-4000-8000-"+suffix;
+  testChannelByUid.set(uid,channelId);
+  seedChannel(db,uid,channelId);
 }
 
 function validAiPayloadJson() {
@@ -304,6 +309,13 @@ function makeEnv(db, overrides = {}) {
 }
 
 async function sendWorker(env, body, { token = null, ip = "203.0.113.10", origin = ALLOWED_ORIGIN } = {}) {
+  if(token && body?.channelId===TEST_CHANNEL_ID){
+    try{
+      const uid=JSON.parse(Buffer.from(token.split(".")[1],"base64url").toString()).sub;
+      const mapped=testChannelByUid.get(uid);
+      if(mapped)body={...body,channelId:mapped};
+    }catch{}
+  }
   const headers = { "Content-Type": "application/json", "CF-Connecting-IP": ip };
   if (origin) headers.Origin = origin;
   if (token) headers.Authorization = `Bearer ${token}`;
