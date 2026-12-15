@@ -129,3 +129,6 @@
 .run-checkup-card h3{margin:10px 0}
 .run-checkup-card>p{max-width:620px;margin:0 auto 18px;color:#b8accd}
 .run-checkup-card .check-row{text-align:left;margin:18px 0}
+
+/* Dedicated report screen and report-linked Q&A */
+.report-page{width:min(1180px,92%);margin:26px auto 50px}.report-page-top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 0;border-bottom:1px solid var(--border)}.report-page .report{display:block;margin-top:22px}.report-qa{margin-top:24px;padding:clamp(18px,3vw,28px)}.report-qa>p{color:var(--muted);font-size:13px}.report-conversation-messages{display:grid;gap:10px;margin:18px 0}.conversation-message{max-width:850px;padding:13px 16px;border:1px solid var(--border);border-radius:14px;background:#21183a}.conversation-message.creator{margin-left:auto;background:#30204f}.conversation-message strong{font-size:11px;color:#d9c5ff}.conversation-message p{margin:5px 0 0;white-space:pre-wrap;font-size:13px}.report-qa .doctor-conversation-form{margin-top:16px}@media(max-width:600px){.report-page-top{align-items:flex-start;flex-direction:column}.report-page-top button{width:100%}.report-page .report-header{align-items:flex-start;flex-direction:column}}
