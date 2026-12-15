@@ -3906,12 +3906,14 @@ Use the uploaded reference photo as the exact same person, not a lookalike. Pres
             hasRollingD1RateCapacity(env, ipKeyPrefix, 10, 86400)
           ]);
           if (!acctCap) {
+            await releaseAuditSlots();
             return reply({
               error: "You have reached the maximum of 2 Channel Doctor audits per 24 hours for this account.",
               code: "CHANNEL_DOCTOR_ACCOUNT_RATE_LIMITED"
             }, 429);
           }
           if (!ipCap) {
+            await releaseAuditSlots();
             return reply({
               error: "Too many Channel Doctor audits from this connection in the last 24 hours. Please try again later.",
               code: "CHANNEL_DOCTOR_IP_RATE_LIMITED"
@@ -3919,6 +3921,7 @@ Use the uploaded reference photo as the exact same person, not a lookalike. Pres
           }
           accountSlot = await consumeRollingD1RateLimit(env, accountKeyPrefix, 2, 86400);
           if (!accountSlot) {
+            await releaseAuditSlots();
             return reply({
               error: "You have reached the maximum of 2 Channel Doctor audits per 24 hours for this account.",
               code: "CHANNEL_DOCTOR_ACCOUNT_RATE_LIMITED"
