@@ -172,3 +172,11 @@ test("report question area is only inside the separate report page",()=>{
   assert.match(html,/id="backFromReport"/);
   assert.doesNotMatch(html,/id="answerMissingEvidence"/);
 });
+
+test("missing evidence is summarized once and optional competitor or thumbnail uploads are not warnings", () => {
+  assert.match(source, /Missing information summary/);
+  assert.match(source, /excluded from the relevant rubric scores/);
+  assert.match(source, /see summary below/);
+  assert.doesNotMatch(source, /No competitor channels were supplied, so competitor positioning was not assessed/);
+  assert.doesNotMatch(source, /No thumbnail files were provided\. Thumbnail visual quality was not checked/);
+});
