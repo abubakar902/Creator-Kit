@@ -100,9 +100,10 @@ test("signed-in approved workspace opens; denied access shows the blocked state"
 });
 
 test("one-click checkup requires consent before calling the audit service", async () => {
-  const { elements, calls, sandbox } = makeBrowser();
+  const browser = makeBrowser();
+  const { elements, calls, sandbox } = browser;
   await settle();
-  await openWorkspace(allowed);
+  await openWorkspace(browser);
   await elements.runAudit.fire("click");
   assert.equal(calls.filter(x => x.action === "channel_doctor_audit").length, 0);
   assert.equal(elements.consent.focused, true);
