@@ -47,7 +47,9 @@ test("Doctor audit explicitly requests evidence-backed treatments, not obsolete 
 
 test("saved channel selection fills the audit form and explains cloud history versus local cache",()=>{
  assert.match(app,/function applyChannelProfile\(ch\)/);
- assert.match(app,/if\(selected\)applyChannelProfile\(selected\)/);
+ assert.match(app,/const selected=\$\("registeredChannelSelect"\)\.value/);
+ assert.match(app,/const ch=\(result\.channels\|\|\[\]\)\.find\(x=>x\.id===selected\)/);
+ assert.match(app,/applyChannelProfile\(ch\)/);
  assert.match(html,/CLOUD MEDICAL HISTORY · LOCAL REPORT CACHE/);
  assert.match(html,/clearing browser data removes only that local cache, not your cloud medical history/i);
  assert.doesNotMatch(html,/includePlan|OpenRouter backup/i);
