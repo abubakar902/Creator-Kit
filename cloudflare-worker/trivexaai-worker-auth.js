@@ -941,10 +941,111 @@ async function ensureChannelDoctorMedicalSchema(env) {
       updated_at INTEGER NOT NULL,
       completed_at INTEGER
     )`,
-    `CREATE INDEX IF NOT EXISTS idx_cd_followups_uid_due ON channel_doctor_followups(uid,status,due_at)`
+    `CREATE INDEX IF NOT EXISTS idx_cd_followups_uid_due ON channel_doctor_followups(uid,status,due_at)`,
+    `CREATE TABLE IF NOT EXISTS channel_doctor_due_date_repairs (
+      case_id TEXT PRIMARY KEY NOT NULL,
+      uid TEXT NOT NULL REFERENCES users(uid) ON DELETE CASCADE,
+      channel_id TEXT NOT NULL REFERENCES channel_doctor_channels(id) ON DELETE CASCADE,
+      original_due_at INTEGER NOT NULL,
+      restored_due_at INTEGER NOT NULL,
+      repaired_at INTEGER NOT NULL
+    )`,
+    `CREATE TABLE IF NOT EXISTS channel_doctor_checkup_claims (
+      claim_key TEXT PRIMARY KEY NOT NULL,
+      uid TEXT NOT NULL REFERENCES users(uid) ON DELETE CASCADE,
+      channel_id TEXT NOT NULL REFERENCES channel_doctor_channels(id) ON DELETE CASCADE,
+      followup_id TEXT NOT NULL DEFAULT '',
+      claimed_at INTEGER NOT NULL
+    )`,
+    `CREATE INDEX IF NOT EXISTS idx_cd_checkup_claims_uid_time ON channel_doctor_checkup_claims(uid,claimed_at)`
   ];
   for (const statement of statements) await env.TRIVEXA_DB.prepare(statement).run();
   channelDoctorMedicalSchemaReady.add(env.TRIVEXA_DB);
+}
+
+async function getChannelDoctorCheckupEligibility(env, uid, channelId, now) {
+  const channel = await env.TRIVEXA_DB.prepare(
+    "SELECT id FROM channel_doctor_channels WHERE id=? AND uid=? AND archived_at IS NULL"
+  ).bind(channelId, uid).first();
+  if (!channel) return { eligible:false, reason:"channel_not_found" };
+
+  const activeCase = await env.TRIVEXA_DB.prepare(
+    "SELECT id FROM channel_doctor_cases WHERE uid=? AND channel_id=? AND status='active' ORDER BY opened_at DESC LIMIT 1"
+  ).bind(uid, channelId).first();
+  const totalCheckups = await env.TRIVEXA_DB.prepare(
+    "SELECT COUNT(*) AS total FROM channel_doctor_checkups WHERE uid=? AND channel_id=?"
+  ).bind(uid, channelId).first();
+
+  let caseId = activeCase?.id || "";
+  if (!activeCase) {
+    if (Number(totalCheckups?.total || 0) === 0) {
+      const claimKey = uid + ":" + channelId + ":initial";
+      const claim = await env.TRIVEXA_DB.prepare(
+        "SELECT claim_key FROM channel_doctor_checkup_claims WHERE claim_key=? AND claimed_at>=?"
+      ).bind(claimKey, now - 900).first();
+      return { eligible:!claim, reason:claim?"checkup_in_progress":"first_checkup", caseId:"", followupId:"", dueAt:null, claimKey, inProgress:!!claim };
+    }
+    return { eligible:false, reason:"case_reopen_required", caseId:"", followupId:"", dueAt:null };
+  }
+
+  const caseCheckups = await env.TRIVEXA_DB.prepare(
+    "SELECT COUNT(*) AS total FROM channel_doctor_checkups WHERE uid=? AND channel_id=? AND case_id=?"
+  ).bind(uid, channelId, caseId).first();
+  if (Number(caseCheckups?.total || 0) === 0) {
+    const claimKey = uid + ":" + channelId + ":" + caseId + ":initial";
+    const claim = await env.TRIVEXA_DB.prepare(
+      "SELECT claim_key FROM channel_doctor_checkup_claims WHERE claim_key=? AND claimed_at>=?"
+    ).bind(claimKey, now - 900).first();
+    return { eligible:!claim, reason:claim?"checkup_in_progress":"new_case", caseId, followupId:"", dueAt:null, claimKey, inProgress:!!claim };
+  }
+
+  const allFollowups = await env.TRIVEXA_DB.prepare(
+    "SELECT id,due_at,status,created_at FROM channel_doctor_followups WHERE uid=? AND channel_id=? AND case_id=? ORDER BY created_at ASC"
+  ).bind(uid, channelId, caseId).all();
+  let pending = await env.TRIVEXA_DB.prepare(
+    "SELECT id,due_at,status,created_at FROM channel_doctor_followups WHERE uid=? AND channel_id=? AND case_id=? AND status IN ('upcoming','due_today','overdue') ORDER BY created_at DESC LIMIT 1"
+  ).bind(uid, channelId, caseId).first();
+
+  const repair = await env.TRIVEXA_DB.prepare(
+    "SELECT case_id FROM channel_doctor_due_date_repairs WHERE case_id=? AND uid=?"
+  ).bind(caseId, uid).first();
+  if (!repair) {
+    const dates = (allFollowups.results || []).map(row => Number(row.due_at)).filter(Number.isFinite);
+    const earliestDueAt = dates.length ? Math.min(...dates) : null;
+    const previousDueAt = pending ? Number(pending.due_at) : earliestDueAt;
+    let restoredDueAt = previousDueAt;
+    if (pending && earliestDueAt !== null && earliestDueAt < Number(pending.due_at)) {
+      restoredDueAt = earliestDueAt;
+      const todayStart = Math.floor(now / 86400) * 86400;
+      const tomorrowStart = todayStart + 86400;
+      const repairedStatus = restoredDueAt < todayStart ? "overdue" : restoredDueAt < tomorrowStart ? "due_today" : "upcoming";
+      await env.TRIVEXA_DB.prepare(
+        "UPDATE channel_doctor_followups SET due_at=?,status=?,updated_at=? WHERE id=? AND uid=? AND case_id=? AND status IN ('upcoming','due_today','overdue')"
+      ).bind(restoredDueAt, repairedStatus, now, pending.id, uid, caseId).run();
+      pending = { ...pending, due_at:restoredDueAt, status:repairedStatus };
+    }
+    await env.TRIVEXA_DB.prepare(
+      "INSERT INTO channel_doctor_due_date_repairs(case_id,uid,channel_id,original_due_at,restored_due_at,repaired_at) VALUES(?,?,?,?,?,?)"
+    ).bind(caseId, uid, channelId, previousDueAt || 0, restoredDueAt || 0, now).run();
+  }
+
+  if (!pending) return { eligible:false, reason:"no_followup_scheduled", caseId, followupId:"", dueAt:null };
+  const dueAt = Number(pending.due_at);
+  const todayStart = Math.floor(now / 86400) * 86400;
+  const tomorrowStart = todayStart + 86400;
+  const claimKey = uid + ":" + channelId + ":" + pending.id;
+  const claim = await env.TRIVEXA_DB.prepare(
+    "SELECT claim_key FROM channel_doctor_checkup_claims WHERE claim_key=? AND claimed_at>=?"
+  ).bind(claimKey, now - 900).first();
+  const dueToday = dueAt >= todayStart && dueAt < tomorrowStart;
+  await env.TRIVEXA_DB.prepare(
+    "UPDATE channel_doctor_followups SET status=?,updated_at=? WHERE id=? AND uid=?"
+  ).bind(dueAt < todayStart ? "overdue" : dueToday ? "due_today" : "upcoming", now, pending.id, uid).run();
+  return {
+    eligible:dueToday && !claim,
+    reason:claim ? "checkup_in_progress" : dueToday ? "due_today" : dueAt < todayStart ? "due_date_passed" : "not_due_yet",
+    caseId, followupId:pending.id, dueAt, claimKey, inProgress:!!claim
+  };
 }
 
 async function accountAction(body, env, user, reply) {
@@ -1098,6 +1199,19 @@ async function accountAction(body, env, user, reply) {
     const allowed=user.status==="active"&&(user.role==="admin"||user.advanced_access==="approved");
     if(!allowed)return reply({error:"AI Channel Doctor requires Advanced Access approval.",code:"ADVANCED_ACCESS_REQUIRED"},403);
     try{await ensureChannelDoctorMedicalSchema(env)}catch(error){console.error("Channel Doctor schema unavailable before audit:",error?.message||error);return reply({error:"Channel Doctor medical records are temporarily unavailable.",code:"CHANNEL_DOCTOR_STORAGE_UNAVAILABLE"},503)}
+  }
+  if (a === "channel_doctor_checkup_status") {
+    try {
+      await ensureChannelDoctorMedicalSchema(env);
+      const channelId=String(body.channelId||"");
+      if(!/^[a-f0-9-]{36}$/i.test(channelId))return reply({error:"Choose a valid saved channel.",code:"INVALID_CHANNEL_ID"},400);
+      const status=await getChannelDoctorCheckupEligibility(env,user.uid,channelId,now);
+      const dateLabel=status.dueAt?new Date(status.dueAt*1000).toISOString().slice(0,10):null;
+      return reply({...status,dueDate:dateLabel,today:new Date(now*1000).toISOString().slice(0,10)});
+    } catch(error) {
+      console.error("Channel Doctor checkup eligibility failed:",error?.message||error);
+      return reply({error:"The next checkup schedule is temporarily unavailable.",code:"CHECKUP_SCHEDULE_UNAVAILABLE"},503);
+    }
   }
   if (a === "channel_doctor_case_reopen") {
     try {
@@ -3729,6 +3843,29 @@ Use the uploaded reference photo as the exact same person, not a lookalike. Pres
           return reply({ error: validation.error, code: validation.code }, validation.status || 400);
         }
         const { channel, competitorChannelIds, thumbnailCount, safeInput } = validation;
+        const requestedChannelId = String(body.channelId || "");
+        if (!/^[a-f0-9-]{36}$/i.test(requestedChannelId)) {
+          return reply({ error:"Choose a valid registered channel before starting a checkup.", code:"INVALID_SAVED_CHANNEL" },400);
+        }
+        let eligibility;
+        try {
+          await ensureChannelDoctorMedicalSchema(env);
+          eligibility = await getChannelDoctorCheckupEligibility(env, verifiedAccountId, requestedChannelId, Math.floor(Date.now()/1000));
+        } catch(scheduleError) {
+          console.error("Channel Doctor audit schedule validation failed:",scheduleError?.message||scheduleError);
+          return reply({ error:"The next checkup schedule could not be verified. No audit was started.", code:"CHECKUP_SCHEDULE_UNAVAILABLE" },503);
+        }
+        if (!eligibility.eligible) {
+          const messages = {
+            channel_not_found:"This saved channel was not found in your account.",
+            case_reopen_required:"This care case is closed. Reopen a new case before starting another checkup.",
+            no_followup_scheduled:"A new checkup is not scheduled for this case.",
+            due_date_passed:"The scheduled checkup date has passed. Checkups are available only on their scheduled date.",
+            not_due_yet:"Run Checkup will unlock only on the scheduled due date.",
+            checkup_in_progress:"A checkup is already in progress for this scheduled date."
+          };
+          return reply({ error:messages[eligibility.reason]||"A checkup is not available today.", code:"CHECKUP_NOT_DUE", reason:eligibility.reason, dueAt:eligibility.dueAt||null },409);
+        }
         if (!String(env.GEMINI_API_KEY || "").trim()) {
           return reply({
             error: "AI Channel Doctor requires the existing Gemini API key to be configured.",
@@ -3737,14 +3874,28 @@ Use the uploaded reference photo as the exact same person, not a lookalike. Pres
         }
 
         let accountSlot = null, ipSlot = null;
+        let auditClaimKey = null;
         const releaseAuditSlots = async () => {
           await Promise.all([
             releaseRollingD1RateSlot(env, accountSlot),
-            releaseRollingD1RateSlot(env, ipSlot)
+            releaseRollingD1RateSlot(env, ipSlot),
+            auditClaimKey ? env.TRIVEXA_DB.prepare("DELETE FROM channel_doctor_checkup_claims WHERE claim_key=? AND uid=?").bind(auditClaimKey,verifiedAccountId).run() : Promise.resolve()
           ]);
           accountSlot = null;
           ipSlot = null;
+          auditClaimKey = null;
         };
+        try {
+          await env.TRIVEXA_DB.prepare("DELETE FROM channel_doctor_checkup_claims WHERE claimed_at<?").bind(Math.floor(Date.now()/1000)-900).run();
+          auditClaimKey = eligibility.claimKey;
+          await env.TRIVEXA_DB.prepare(
+            "INSERT INTO channel_doctor_checkup_claims(claim_key,uid,channel_id,followup_id,claimed_at) VALUES(?,?,?,?,?)"
+          ).bind(auditClaimKey,verifiedAccountId,requestedChannelId,eligibility.followupId||"",Math.floor(Date.now()/1000)).run();
+        } catch(claimError) {
+          auditClaimKey = null;
+          const duplicate = /unique|constraint/i.test(String(claimError?.message||""));
+          return reply({error:duplicate?"A checkup is already running for this scheduled date.":"The checkup could not reserve its scheduled slot.",code:duplicate?"CHECKUP_IN_PROGRESS":"CHECKUP_SLOT_UNAVAILABLE"},duplicate?409:503);
+        }
         try {
           if (!verifiedAdmin) {
           const ipHash = await shaHex(clientIP);
@@ -3755,12 +3906,14 @@ Use the uploaded reference photo as the exact same person, not a lookalike. Pres
             hasRollingD1RateCapacity(env, ipKeyPrefix, 10, 86400)
           ]);
           if (!acctCap) {
+            await releaseAuditSlots();
             return reply({
               error: "You have reached the maximum of 2 Channel Doctor audits per 24 hours for this account.",
               code: "CHANNEL_DOCTOR_ACCOUNT_RATE_LIMITED"
             }, 429);
           }
           if (!ipCap) {
+            await releaseAuditSlots();
             return reply({
               error: "Too many Channel Doctor audits from this connection in the last 24 hours. Please try again later.",
               code: "CHANNEL_DOCTOR_IP_RATE_LIMITED"
@@ -3768,6 +3921,7 @@ Use the uploaded reference photo as the exact same person, not a lookalike. Pres
           }
           accountSlot = await consumeRollingD1RateLimit(env, accountKeyPrefix, 2, 86400);
           if (!accountSlot) {
+            await releaseAuditSlots();
             return reply({
               error: "You have reached the maximum of 2 Channel Doctor audits per 24 hours for this account.",
               code: "CHANNEL_DOCTOR_ACCOUNT_RATE_LIMITED"
@@ -4040,7 +4194,6 @@ Use the uploaded reference photo as the exact same person, not a lookalike. Pres
 
         const report = { scores, overallScore, scoreCoverage, diagnosis, sections };
         let savedCheckup = null;
-        const requestedChannelId = String(body.channelId || "");
         if (requestedChannelId) {
           if (!/^[a-f0-9-]{36}$/i.test(requestedChannelId)) {
             await releaseAuditSlots();
@@ -4086,6 +4239,7 @@ Use the uploaded reference photo as the exact same person, not a lookalike. Pres
             return reply({ error: "The audit finished, but its medical record could not be saved. No audit quota was charged; please retry.", code: "CHECKUP_SAVE_FAILED" }, 503);
           }
         }
+        if(auditClaimKey){await env.TRIVEXA_DB.prepare("DELETE FROM channel_doctor_checkup_claims WHERE claim_key=? AND uid=?").bind(auditClaimKey,verifiedAccountId).run();auditClaimKey=null;}
         return reply({ report, provider: activeProvider || "ai-provider", checkup: savedCheckup });
       }
 

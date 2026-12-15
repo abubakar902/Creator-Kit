@@ -12,8 +12,10 @@ class Element {
     this.id = id; this.hidden = false; this.disabled = false; this.checked = false;
     this.value = ""; this.files = []; this.children = []; this.style = {};
     this.listeners = {}; this.textContent = ""; this.innerHTML = ""; this.className = "";
-    this.classList = { add() {}, remove() {}, toggle() {} };
+    this.classList = { add() {}, remove() {}, toggle() {} }; this.attributes = {};
   }
+  setAttribute(name, value) { this.attributes[name] = String(value); }
+  removeAttribute(name) { delete this.attributes[name]; }
   addEventListener(type, fn) { (this.listeners[type] ||= []).push(fn); }
   async fire(type, event = {}) {
     const payload = { preventDefault() {}, target: this, ...event };
@@ -26,7 +28,7 @@ class Element {
   focus() { this.focused = true; }
   click() { this.clicked = true; }
 }
-function makeBrowser({ accessError = null, auditResult = null, providerDiagnosticsAvailable = false, diagnosticResult = null } = {}) {
+function makeBrowser({ accessError = null, auditResult = null, providerDiagnosticsAvailable = false, diagnosticResult = null, checkupStatus = { eligible:true, reason:"first_checkup" } } = {}) {
   const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map(x => x[1]);
   const elements = Object.fromEntries([...new Set(ids)].map(id => [id, new Element(id)]));
   for (const match of html.matchAll(/<[^>]*\bid="([^"]+)"[^>]*>/g)) {
@@ -55,6 +57,7 @@ function makeBrowser({ accessError = null, auditResult = null, providerDiagnosti
         return { ok: true, providerDiagnosticsAvailable };
       }
       if (payload.action === "channel_doctor_channel_list") return { channels: [{ id: "test-channel-id", channelName: "Sample Channel", niche: "Technology", channelUrl: "", language: "English", format: "Shorts", description: "A channel for beginners", audience: "", goal: "Build a consistent content strategy", subscribers: null, averageViews: null, profileDetails: {recentVideos:["How to start coding"],competitors:[],totalVideos:12} }] };
+      if (payload.action === "channel_doctor_checkup_status") return checkupStatus;
       if (payload.action === "channel_doctor_provider_diagnostic") {
         return diagnosticResult || { ok: true, auditQuotaUsed: false, providers: { gemini: { ok: true, configured: true, message: "Connected" }, openrouter: { ok: true, configured: true, message: "Connected" } }, message: "Provider check completed." };
       }
@@ -67,7 +70,7 @@ function makeBrowser({ accessError = null, auditResult = null, providerDiagnosti
     URL: { createObjectURL: () => "blob:test", revokeObjectURL() {} },
     crypto: { randomUUID: () => "test-report-id" },
     Date, Math, JSON, String, Number, Array, Object, Error, RegExp, Promise, AbortController,
-    setTimeout, clearTimeout
+    setTimeout, clearTimeout, setInterval: () => 1, clearInterval: () => {},
   };
   sandbox.window = sandbox;
   vm.runInNewContext(source, sandbox, { filename: "channel-doctor/app.js" });
@@ -75,6 +78,12 @@ function makeBrowser({ accessError = null, auditResult = null, providerDiagnosti
   return { elements, store, calls, sandbox };
 }
 const settle = async () => { for (let i = 0; i < 8; i++) await Promise.resolve(); };
+async function openWorkspace(browser) {
+  const start = browser.sandbox.createdElements.find(el => el.textContent === "Open Health Center");
+  assert.ok(start?.onclick, "Open Health Center control was not rendered.");
+  await start.onclick();
+  await settle();
+}
 
 test("signed-in approved workspace opens; denied access shows the blocked state", async () => {
   const allowed = makeBrowser();
@@ -91,8 +100,10 @@ test("signed-in approved workspace opens; denied access shows the blocked state"
 });
 
 test("one-click checkup requires consent before calling the audit service", async () => {
-  const { elements, calls, sandbox } = makeBrowser();
+  const browser = makeBrowser();
+  const { elements, calls, sandbox } = browser;
   await settle();
+  await openWorkspace(browser);
   await elements.runAudit.fire("click");
   assert.equal(calls.filter(x => x.action === "channel_doctor_audit").length, 0);
   assert.equal(elements.consent.focused, true);
@@ -105,6 +116,7 @@ test("one-click checkup requires consent before calling the audit service", asyn
 test("successful audit saves a UID-scoped report and renders it", async () => {
   const { elements, store, calls, sandbox } = makeBrowser();
   await settle();
+  await openWorkspace({sandbox});
   elements.consent.checked = true;
   await elements.runAudit.fire("click");
   assert.equal(calls.filter(x => x.action === "channel_doctor_audit").length, 1, "Audit request was not sent. Alert: " + String(sandbox.lastAlert || "none"));
@@ -122,6 +134,7 @@ test("successful audit saves a UID-scoped report and renders it", async () => {
 test("copy, export, single-delete and clear-all controls are interactive", async () => {
   const { elements, store, sandbox, calls } = makeBrowser();
   await settle();
+  await openWorkspace({sandbox});
   elements.consent.checked = true;
   await elements.runAudit.fire("click");
   assert.equal(calls.filter(x => x.action === "channel_doctor_audit").length, 1, "Copy test audit request was not sent. Alert: " + String(sandbox.lastAlert || "none"));
@@ -179,4 +192,24 @@ test("missing evidence is summarized once and optional competitor or thumbnail u
   assert.match(source, /see summary below/);
   assert.doesNotMatch(source, /No competitor channels were supplied, so competitor positioning was not assessed/);
   assert.doesNotMatch(source, /No thumbnail files were provided\. Thumbnail visual quality was not checked/);
+});
+
+test("Run Checkup stays disabled before the scheduled date and no audit request is sent", async () => {
+  const browser = makeBrowser({ checkupStatus: { eligible:false, reason:"not_due_yet", dueDate:"2027-01-12" } });
+  await settle();
+  await openWorkspace(browser);
+  assert.equal(browser.elements.runAudit.disabled, true);
+  assert.match(browser.elements.checkupScheduleStatus.textContent, /2027-01-12/);
+  browser.elements.consent.checked = true;
+  await browser.elements.runAudit.fire("click");
+  assert.equal(browser.calls.filter(x => x.action === "channel_doctor_audit").length, 0);
+});
+
+test("Run Checkup becomes enabled only when the Worker reports the scheduled date is today", async () => {
+  const browser = makeBrowser({ checkupStatus: { eligible:true, reason:"due_today", dueDate:"2026-12-15" } });
+  await settle();
+  await openWorkspace(browser);
+  assert.equal(browser.elements.runAudit.disabled, false);
+  assert.match(browser.elements.checkupScheduleStatus.textContent, /due today/i);
+  assert.equal(browser.calls.filter(x => x.action === "channel_doctor_checkup_status").length >= 1, true);
 });

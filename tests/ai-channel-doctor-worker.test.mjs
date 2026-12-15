@@ -152,6 +152,14 @@ function createTestD1() {
       started_at INTEGER NOT NULL,
       last_seen_at INTEGER NOT NULL
     );
+    CREATE TABLE channel_doctor_channels (
+      id TEXT PRIMARY KEY NOT NULL, uid TEXT NOT NULL, channel_name TEXT NOT NULL,
+      channel_url TEXT NOT NULL DEFAULT '', channel_id TEXT NOT NULL DEFAULT '',
+      niche TEXT NOT NULL, language TEXT NOT NULL DEFAULT '', content_format TEXT NOT NULL DEFAULT '',
+      description TEXT NOT NULL DEFAULT '', audience TEXT NOT NULL DEFAULT '', goal TEXT NOT NULL DEFAULT '',
+      subscribers INTEGER, average_views INTEGER, recent_videos_json TEXT NOT NULL DEFAULT '[]',
+      created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL, archived_at INTEGER
+    );
   `);
 
   const normalizeSql = sql => {
@@ -204,11 +212,23 @@ function createTestD1() {
   };
 }
 
+const TEST_CHANNEL_ID = "00000000-0000-4000-8000-000000000001";
+const testChannelByUid = new Map();
+let testChannelSequence = 0;
+function seedChannel(db, uid, id) {
+  const now = Math.floor(Date.now() / 1000);
+  db.sqlite.prepare("INSERT INTO channel_doctor_channels(id,uid,channel_name,niche,created_at,updated_at) VALUES(?,?,?,?,?,?)")
+    .run(id,uid,"Test Channel","Education",now,now);
+}
 function seedUser(db, { uid, email, role = "user", status = "active", advancedAccess = "pending" }) {
   const now = Math.floor(Date.now() / 1000);
   db.sqlite.prepare(
     "INSERT INTO users(uid,email,display_name,photo_url,role,status,advanced_access,created_at,updated_at,last_seen_at) VALUES(?,?,?,?,?,?,?,?,?,?)"
   ).run(uid, email, uid, "", role, status, advancedAccess, now, now, now);
+  const suffix=(++testChannelSequence).toString(16).padStart(12,"0");
+  const channelId="00000000-0000-4000-8000-"+suffix;
+  testChannelByUid.set(uid,channelId);
+  seedChannel(db,uid,channelId);
 }
 
 function validAiPayloadJson() {
@@ -289,6 +309,13 @@ function makeEnv(db, overrides = {}) {
 }
 
 async function sendWorker(env, body, { token = null, ip = "203.0.113.10", origin = ALLOWED_ORIGIN } = {}) {
+  if(token && body?.channelId===TEST_CHANNEL_ID){
+    try{
+      const uid=JSON.parse(Buffer.from(token.split(".")[1],"base64url").toString()).sub;
+      const mapped=testChannelByUid.get(uid);
+      if(mapped)body={...body,channelId:mapped};
+    }catch{}
+  }
   const headers = { "Content-Type": "application/json", "CF-Connecting-IP": ip };
   if (origin) headers.Origin = origin;
   if (token) headers.Authorization = `Bearer ${token}`;
@@ -304,6 +331,7 @@ function validAuditBody(overrides = {}) {
   return {
     action: "channel_doctor_audit",
     toolId: "channel-doctor",
+    channelId: TEST_CHANNEL_ID,
     input: {
       channel: {
         kind: "channel_id",
@@ -621,14 +649,17 @@ test("10. Account rate limits enforce 2 audits per rolling 24 hours and 3 reques
     const env = makeEnv(db);
     const token1 = await signTestJwt({ sub: "rate-u1", email: "rateu1@gmail.com" });
 
-    // Two valid audits succeed
+    // Two distinct saved channels may each run their first checkup.
+    const channel2 = "00000000-0000-4000-8000-000000000002";
+    const channel3 = "00000000-0000-4000-8000-000000000003";
+    seedChannel(db,"rate-u1",channel2);seedChannel(db,"rate-u1",channel3);
     const r1 = await sendWorker(env, validAuditBody(), { token: token1, ip: "198.51.100.1" });
     assert.equal(r1.status, 200);
-    const r2 = await sendWorker(env, validAuditBody(), { token: token1, ip: "198.51.100.1" });
+    const r2 = await sendWorker(env, validAuditBody({topLevel:{channelId:channel2}}), { token: token1, ip: "198.51.100.1" });
     assert.equal(r2.status, 200);
 
-    // 3rd valid audit within rolling 24h is blocked (even from a different IP!)
-    const r3 = await sendWorker(env, validAuditBody(), { token: token1, ip: "198.51.100.99" });
+    // 3rd valid audit within rolling 24h is blocked by the account quota.
+    const r3 = await sendWorker(env, validAuditBody({topLevel:{channelId:channel3}}), { token: token1, ip: "198.51.100.99" });
     assert.equal(r3.status, 429);
     assert.equal((await r3.json()).code, "CHANNEL_DOCTOR_ACCOUNT_RATE_LIMITED");
 
@@ -638,7 +669,7 @@ test("10. Account rate limits enforce 2 audits per rolling 24 hours and 3 reques
     // Reset per-minute counter for clean rolling-24h test
     db.sqlite.prepare("DELETE FROM api_rate_limits_v2 WHERE rate_key LIKE 'account:rate-u1:%'").run();
 
-    const rAfter24h = await sendWorker(env, validAuditBody(), { token: token1, ip: "198.51.100.99" });
+    const rAfter24h = await sendWorker(env, validAuditBody({topLevel:{channelId:channel3}}), { token: token1, ip: "198.51.100.99" });
     assert.equal(rAfter24h.status, 200);
 
     // 3 audit requests per minute per account check
@@ -662,19 +693,18 @@ test("11. IP rate limit enforces 10 audits per rolling 24 hours and never stores
     const env = makeEnv(db);
     const rawIp = "203.0.113.77";
 
-    for (let i = 1; i <= 6; i++) {
+    for (let i = 1; i <= 11; i++) {
       seedUser(db, { uid: `ip-u${i}`, email: `ipu${i}@gmail.com`, advancedAccess: "approved" });
     }
 
-    // 5 accounts x 2 audits = 10 audits from same IP -> all succeed
-    for (let i = 1; i <= 5; i++) {
+    // 10 accounts x 1 first checkup = 10 audits from the same IP.
+    for (let i = 1; i <= 10; i++) {
       const token = await signTestJwt({ sub: `ip-u${i}`, email: `ipu${i}@gmail.com` });
-      assert.equal((await sendWorker(env, validAuditBody(), { token, ip: rawIp })).status, 200);
       assert.equal((await sendWorker(env, validAuditBody(), { token, ip: rawIp })).status, 200);
     }
 
-    // 6th account's 1st audit from same IP is 11th audit on IP -> 429
-    const token6 = await signTestJwt({ sub: "ip-u6", email: "ipu6@gmail.com" });
+    // 11th account's first audit from same IP is blocked by the IP quota.
+    const token6 = await signTestJwt({ sub: "ip-u11", email: "ipu11@gmail.com" });
     const blocked = await sendWorker(env, validAuditBody(), { token: token6, ip: rawIp });
     assert.equal(blocked.status, 429);
     assert.equal((await blocked.json()).code, "CHANNEL_DOCTOR_IP_RATE_LIMITED");
@@ -867,7 +897,7 @@ test("15. Existing Worker actions remain backward-compatible", async () => {
   }
 });
 
-test("16. Concurrency: simultaneous requests cannot bypass 2/24h account limit or allocate duplicate slots", async () => {
+test("16. Concurrency: only one checkup can claim a saved channel's scheduled date", async () => {
   const restore = installFetchMock({
     geminiHandler: async () => {
       await new Promise(resolve => setTimeout(resolve, 15));
@@ -887,11 +917,11 @@ test("16. Concurrency: simultaneous requests cannot bypass 2/24h account limit o
       )
     );
     const statuses = responses.map(r => r.status);
-    assert.equal(statuses.filter(s => s === 200).length, 2, "Exactly 2 concurrent audits should succeed");
-    assert.equal(statuses.filter(s => s === 429).length, 4, "Remaining 4 concurrent audits must be rate-limited");
+    assert.equal(statuses.filter(s => s === 200).length, 1, "Only one checkup may succeed for this channel's scheduled date");
+    assert.equal(statuses.every(s => [200,409,429].includes(s)), true, "Competing requests must be rejected by the due-date claim or existing rate limits");
 
     const acctRows = db.sqlite.prepare("SELECT rate_key FROM channel_doctor_rate_reservations WHERE rate_key LIKE 'cd24:acct:conc-acct:%' ORDER BY rate_key").all();
-    assert.deepEqual(acctRows.map(r => r.rate_key), ["cd24:acct:conc-acct:0", "cd24:acct:conc-acct:1"]);
+    assert.equal(acctRows.length, 1, "Only the winning checkup should consume a daily slot");
   } finally {
     restore();
   }
@@ -984,12 +1014,13 @@ test("19. Concurrency: simultaneous provider failures safely release all account
       sendWorker(env, validAuditBody(), { token, ip: "198.51.103.10" }),
       sendWorker(env, validAuditBody(), { token, ip: "198.51.103.10" })
     ]);
-    assert.deepEqual(responses.map(r => r.status), [503, 503]);
+    assert.deepEqual(responses.map(r => r.status).sort((a,b)=>a-b), [409, 503]);
 
     const remainingAcct = db.sqlite.prepare("SELECT rate_key FROM channel_doctor_rate_reservations WHERE rate_key LIKE 'cd24:acct:conc-fail:%'").all();
     const remainingIp = db.sqlite.prepare("SELECT rate_key FROM channel_doctor_rate_reservations WHERE rate_key LIKE 'cd24:ip:%'").all();
     assert.equal(remainingAcct.length, 0);
     assert.equal(remainingIp.length, 0);
+    assert.equal(db.sqlite.prepare("SELECT COUNT(*) AS total FROM channel_doctor_checkup_claims").get().total, 0, "Failed checkups must release the schedule claim");
   } finally {
     restore();
   }
@@ -1007,9 +1038,12 @@ test("20. Verified admin role bypasses account, tool, per-IP, and Channel Doctor
     const env = makeEnv(db);
     const token = await signTestJwt({ sub: "verified-admin", email: "verified-admin@gmail.com" });
 
-    // Exceed the ordinary user's 2/day, 3/minute Channel Doctor limits.
+    // Use four distinct saved channels so the due-date rule is respected while
+    // verifying that the verified admin bypasses ordinary rate limits.
     for (let i = 0; i < 4; i++) {
-      const res = await sendWorker(env, validAuditBody(), { token, ip: "203.0.113.199" });
+      const channelId = "00000000-0000-4000-8000-00000000001" + (i + 1);
+      seedChannel(db,"verified-admin",channelId);
+      const res = await sendWorker(env, validAuditBody({topLevel:{channelId}}), { token, ip: "203.0.113.199" });
       assert.equal(res.status, 200, "Verified admin audits must not be blocked by account, IP, or per-minute limits");
     }
 
@@ -1106,4 +1140,50 @@ test("22. Full checkup persists Doctor treatments and a supported in-product fol
   } finally {
     restore();
   }
+});
+
+test("23. A second audit on the same channel is rejected until its exact due date", async () => {
+  let geminiCalls=0;
+  const restore=installFetchMock({geminiHandler:async()=>{geminiCalls++;return Response.json({candidates:[{content:{parts:[{text:validAiPayloadJson()}]}}]})}});
+  try{
+    const db=createTestD1();
+    seedUser(db,{uid:"due-lock-user",email:"due-lock@gmail.com",advancedAccess:"approved"});
+    const env=makeEnv(db),token=await signTestJwt({sub:"due-lock-user",email:"due-lock@gmail.com"});
+    const first=await sendWorker(env,validAuditBody(),{token});
+    assert.equal(first.status,200);
+    assert.equal(geminiCalls,1);
+    const second=await sendWorker(env,validAuditBody(),{token});
+    assert.equal(second.status,409);
+    assert.equal((await second.json()).code,"CHECKUP_NOT_DUE");
+    assert.equal(geminiCalls,1,"A premature request must be blocked before calling Gemini");
+    const pending=db.sqlite.prepare("SELECT COUNT(*) AS total FROM channel_doctor_followups WHERE uid=? AND status IN ('upcoming','due_today','overdue')").get("due-lock-user");
+    assert.equal(pending.total,1,"A premature attempt must not create another follow-up");
+  }finally{restore()}
+});
+
+test("24. Existing test-shifted follow-up date is restored to the earliest scheduled date once", async () => {
+  const restore=installFetchMock();
+  try{
+    const db=createTestD1();
+    seedUser(db,{uid:"repair-due-user",email:"repair-due@gmail.com",advancedAccess:"approved"});
+    const env=makeEnv(db),token=await signTestJwt({sub:"repair-due-user",email:"repair-due@gmail.com"});
+    const first=await sendWorker(env,validAuditBody(),{token});
+    assert.equal(first.status,200);
+    const now=Math.floor(Date.now()/1000);
+    const channelId=testChannelByUid.get("repair-due-user");
+    const checkup=db.sqlite.prepare("SELECT id,case_id FROM channel_doctor_checkups WHERE uid=?").get("repair-due-user");
+    const pending=db.sqlite.prepare("SELECT id,due_at FROM channel_doctor_followups WHERE uid=? AND status IN ('upcoming','due_today','overdue')").get("repair-due-user");
+    const earliest=now+5*86400,shifted=now+90*86400;
+    db.sqlite.prepare("UPDATE channel_doctor_followups SET due_at=?,updated_at=? WHERE id=?").run(shifted,now,pending.id);
+    db.sqlite.prepare("INSERT INTO channel_doctor_followups(id,uid,channel_id,case_id,checkup_id,due_at,status,recommendation,created_at,updated_at) VALUES(?,?,?,?,?,?,'completed','Earlier original schedule',?,?)")
+      .run("00000000-0000-4000-8000-000000000099","repair-due-user",channelId,checkup.case_id,checkup.id,earliest,now-100,now-100);
+    const status=await sendWorker(env,{action:"channel_doctor_checkup_status",channelId},{token});
+    assert.equal(status.status,200);
+    const data=await status.json();
+    assert.equal(data.dueAt,earliest);
+    const stored=db.sqlite.prepare("SELECT due_at FROM channel_doctor_followups WHERE id=?").get(pending.id);
+    assert.equal(stored.due_at,earliest);
+    assert.equal(db.sqlite.prepare("SELECT COUNT(*) AS total FROM channel_doctor_due_date_repairs WHERE case_id=?").get(checkup.case_id).total,1);
+    assert.equal(db.sqlite.prepare("SELECT COUNT(*) AS total FROM channel_doctor_checkups WHERE uid=?").get("repair-due-user").total,1,"Repair must preserve the original checkup");
+  }finally{restore()}
 });

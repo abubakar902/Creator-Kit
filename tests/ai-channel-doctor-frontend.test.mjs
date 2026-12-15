@@ -28,7 +28,7 @@ test("audit requests have a hard client timeout and restore submit state", () =>
   assert.match(app, /new AbortController\(\)/);
   assert.match(app, /setTimeout\(\(\)=>controller\.abort\(\),55000\)/);
   assert.match(app, /signal:controller\.signal/);
-  assert.match(app, /finally\{busy=false;\$\("runAudit"\)\.disabled=false/);
+  assert.match(app, /finally\{busy=false;\$\("progress"\)\.hidden=true;await refreshCheckupEligibility\(savedChannelId\)/);
 });
 test("saved report context title and competitor counts are bounded", () => {
   assert.match(app, /recentVideos.length>15/);
