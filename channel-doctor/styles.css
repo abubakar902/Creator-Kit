@@ -96,3 +96,19 @@
  #channelWorkspace .workspace-grid{grid-template-columns:1fr}
  .saved-channel-card{min-height:0}
 }
+
+/* Dedicated registration screen and premium health dashboard */
+#channelRegister.register-screen{display:block;position:relative;margin:30px 0;padding:clamp(22px,4vw,38px);border:1px solid #7656a8;border-radius:22px;background:linear-gradient(145deg,#211638,#130d23);box-shadow:0 24px 70px #05020e80}
+#channelRegister.register-screen .register-form{max-width:900px;margin:0 auto}
+.register-actions{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;margin-top:18px}
+.health-dashboard{grid-column:1/-1;width:100%;padding:20px;border:1px solid #6d559655;border-radius:18px;background:linear-gradient(140deg,#251a40,#171027)}
+.health-dashboard-heading h3{font-size:21px;margin:4px 0}
+.health-dashboard-heading p{font-size:12px;color:var(--muted);margin:0 0 16px}
+.health-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:14px 0}
+.health-metric{min-width:0;padding:15px;border:1px solid var(--border);border-radius:13px;background:#100b20a8}
+.health-metric span,.health-metric strong,.health-metric small{display:block}
+.health-metric span{font-size:10px;color:var(--muted);font-weight:700}
+.health-metric strong{font-size:clamp(17px,2vw,24px);margin:7px 0;overflow-wrap:anywhere}
+.health-metric small{font-size:10px;color:#c5b5dc;line-height:1.45}
+@media(max-width:760px){.health-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:420px){.health-metrics{grid-template-columns:1fr}.register-actions .button{width:100%}}
