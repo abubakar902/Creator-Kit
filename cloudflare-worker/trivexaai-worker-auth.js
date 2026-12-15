@@ -1205,8 +1205,8 @@ async function accountAction(body, env, user, reply) {
       if (a === "channel_doctor_channel_create") {
         const channelName=clean(body.channelName,100), niche=clean(body.niche,120); let channelUrl=clean(body.channelUrl,300);
         const description=clean(body.description,5000), audience=clean(body.audience,200), language=clean(body.language,60), format=clean(body.format,60), goal=clean(body.goal,160)||"Build a consistent content strategy";
-        const recentVideos=Array.isArray(body.recentVideos)?body.recentVideos.map(x=>clean(x,200)).filter(Boolean):String(body.recentVideos||"").split(/\\r?\\n/).map(x=>clean(x,200)).filter(Boolean);
-        const competitors=Array.isArray(body.competitors)?body.competitors.map(x=>clean(x,300)).filter(Boolean):String(body.competitors||"").split(/\\r?\\n/).map(x=>clean(x,300)).filter(Boolean);
+        const recentVideos=Array.isArray(body.recentVideos)?body.recentVideos.map(x=>clean(x,200)).filter(Boolean):String(body.recentVideos||"").split(/\r?\n/).map(x=>clean(x,200)).filter(Boolean);
+        const competitors=Array.isArray(body.competitors)?body.competitors.map(x=>clean(x,300)).filter(Boolean):String(body.competitors||"").split(/\r?\n/).map(x=>clean(x,300)).filter(Boolean);
         const totalVideos=body.totalVideos==null||body.totalVideos===""?null:Number(body.totalVideos);
         if(recentVideos.length>15||competitors.length>3)return reply({error:"Add at most 15 video titles and 3 competitors."},400);
         if(totalVideos!==null&&(!Number.isSafeInteger(totalVideos)||totalVideos<0||totalVideos>1000000))return reply({error:"Total uploaded videos must be a whole number from 0 to 1,000,000."},400);
@@ -1241,8 +1241,8 @@ async function accountAction(body, env, user, reply) {
         if(!channelName||!niche)return reply({error:"Channel name and niche are required."},400);
         const subscribers=body.subscribers==null||body.subscribers===""?null:Number(body.subscribers);
         const averageViews=body.averageViews==null||body.averageViews===""?null:Number(body.averageViews);
-        const recentVideos=Array.isArray(body.recentVideos)?body.recentVideos.map(x=>clean(x,200)).filter(Boolean):String(body.recentVideos||"").split(/\\r?\\n/).map(x=>clean(x,200)).filter(Boolean);
-        const competitors=Array.isArray(body.competitors)?body.competitors.map(x=>clean(x,300)).filter(Boolean):String(body.competitors||"").split(/\\r?\\n/).map(x=>clean(x,300)).filter(Boolean);
+        const recentVideos=Array.isArray(body.recentVideos)?body.recentVideos.map(x=>clean(x,200)).filter(Boolean):String(body.recentVideos||"").split(/\r?\n/).map(x=>clean(x,200)).filter(Boolean);
+        const competitors=Array.isArray(body.competitors)?body.competitors.map(x=>clean(x,300)).filter(Boolean):String(body.competitors||"").split(/\r?\n/).map(x=>clean(x,300)).filter(Boolean);
         const totalVideos=body.totalVideos==null||body.totalVideos===""?null:Number(body.totalVideos);
         if(recentVideos.length>15||competitors.length>3)return reply({error:"Add at most 15 video titles and 3 competitors."},400);
         if(totalVideos!==null&&(!Number.isSafeInteger(totalVideos)||totalVideos<0||totalVideos>1000000))return reply({error:"Total uploaded videos must be a whole number from 0 to 1,000,000."},400);
