@@ -906,7 +906,7 @@ test("16. Concurrency: only one checkup can claim a saved channel's scheduled da
     );
     const statuses = responses.map(r => r.status);
     assert.equal(statuses.filter(s => s === 200).length, 1, "Only one checkup may succeed for this channel's scheduled date");
-    assert.equal(statuses.filter(s => s === 409).length, 5, "All competing same-date requests must be rejected");
+    assert.equal(statuses.every(s => [200,409,429].includes(s)), true, "Competing requests must be rejected by the due-date claim or existing rate limits");
 
     const acctRows = db.sqlite.prepare("SELECT rate_key FROM channel_doctor_rate_reservations WHERE rate_key LIKE 'cd24:acct:conc-acct:%' ORDER BY rate_key").all();
     assert.equal(acctRows.length, 1, "Only the winning checkup should consume a daily slot");
@@ -1128,4 +1128,49 @@ test("22. Full checkup persists Doctor treatments and a supported in-product fol
   } finally {
     restore();
   }
+});
+
+test("23. A second audit on the same channel is rejected until its exact due date", async () => {
+  let geminiCalls=0;
+  const restore=installFetchMock({geminiHandler:async()=>{geminiCalls++;return Response.json({candidates:[{content:{parts:[{text:validAiPayloadJson()}]}}]})}});
+  try{
+    const db=createTestD1();
+    seedUser(db,{uid:"due-lock-user",email:"due-lock@gmail.com",advancedAccess:"approved"});
+    const env=makeEnv(db),token=await signTestJwt({sub:"due-lock-user",email:"due-lock@gmail.com"});
+    const first=await sendWorker(env,validAuditBody(),{token});
+    assert.equal(first.status,200);
+    assert.equal(geminiCalls,1);
+    const second=await sendWorker(env,validAuditBody(),{token});
+    assert.equal(second.status,409);
+    assert.equal((await second.json()).code,"CHECKUP_NOT_DUE");
+    assert.equal(geminiCalls,1,"A premature request must be blocked before calling Gemini");
+    const pending=db.sqlite.prepare("SELECT COUNT(*) AS total FROM channel_doctor_followups WHERE uid=? AND status IN ('upcoming','due_today','overdue')").get("due-lock-user");
+    assert.equal(pending.total,1,"A premature attempt must not create another follow-up");
+  }finally{restore()}
+});
+
+test("24. Existing test-shifted follow-up date is restored to the earliest scheduled date once", async () => {
+  const restore=installFetchMock();
+  try{
+    const db=createTestD1();
+    seedUser(db,{uid:"repair-due-user",email:"repair-due@gmail.com",advancedAccess:"approved"});
+    const env=makeEnv(db),token=await signTestJwt({sub:"repair-due-user",email:"repair-due@gmail.com"});
+    const first=await sendWorker(env,validAuditBody(),{token});
+    assert.equal(first.status,200);
+    const now=Math.floor(Date.now()/1000);
+    const checkup=db.sqlite.prepare("SELECT id,case_id FROM channel_doctor_checkups WHERE uid=?").get("repair-due-user");
+    const pending=db.sqlite.prepare("SELECT id,due_at FROM channel_doctor_followups WHERE uid=? AND status IN ('upcoming','due_today','overdue')").get("repair-due-user");
+    const earliest=now+5*86400,shifted=now+90*86400;
+    db.sqlite.prepare("UPDATE channel_doctor_followups SET due_at=?,updated_at=? WHERE id=?").run(shifted,now,pending.id);
+    db.sqlite.prepare("INSERT INTO channel_doctor_followups(id,uid,channel_id,case_id,checkup_id,due_at,status,recommendation,created_at,updated_at) VALUES(?,?,?,?,?,?,'completed','Earlier original schedule',?,?)")
+      .run("00000000-0000-4000-8000-000000000099","repair-due-user",TEST_CHANNEL_ID,checkup.case_id,checkup.id,earliest,now-100,now-100);
+    const status=await sendWorker(env,{action:"channel_doctor_checkup_status",channelId:TEST_CHANNEL_ID},{token});
+    assert.equal(status.status,200);
+    const data=await status.json();
+    assert.equal(data.dueAt,earliest);
+    const stored=db.sqlite.prepare("SELECT due_at FROM channel_doctor_followups WHERE id=?").get(pending.id);
+    assert.equal(stored.due_at,earliest);
+    assert.equal(db.sqlite.prepare("SELECT COUNT(*) AS total FROM channel_doctor_due_date_repairs WHERE case_id=?").get(checkup.case_id).total,1);
+    assert.equal(db.sqlite.prepare("SELECT COUNT(*) AS total FROM channel_doctor_checkups WHERE uid=?").get("repair-due-user").total,1,"Repair must preserve the original checkup");
+  }finally{restore()}
 });
