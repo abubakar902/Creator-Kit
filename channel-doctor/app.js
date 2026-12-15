@@ -190,15 +190,23 @@ async function openMedicalHistory(channelId){
   const latestCheckup=checkups.slice().sort((a,b)=>Number(b.createdAt)-Number(a.createdAt))[0];
   const dashboard=document.createElement("section");dashboard.className="health-dashboard";
   const dashboardTitle=document.createElement("div");dashboardTitle.className="health-dashboard-heading";
-  dashboardTitle.innerHTML='<span class="step-label">CHANNEL HEALTH OVERVIEW</span><h3>At a glance</h3><p>A simple summary of your latest checkup and what needs attention now. Your full record is organised by date below.</p>';
+  const eyebrow=document.createElement("span");eyebrow.className="step-label";eyebrow.textContent="YOUR CHANNEL SUMMARY";
+  const heading=document.createElement("h3");heading.textContent="Understand your channel at a glance";
+  const intro=document.createElement("p");intro.textContent="Three simple answers: how your channel is doing, what still needs attention, and what happens next.";dashboardTitle.append(eyebrow,heading,intro);
   const metrics=document.createElement("div");metrics.className="health-metrics";
-  const metric=(label,value,detail)=>{const box=document.createElement("article");box.className="health-metric";const l=document.createElement("span"),v=document.createElement("strong"),d=document.createElement("small");l.textContent=label;v.textContent=value;d.textContent=detail;box.append(l,v,d);metrics.append(box)};
-  metric("Latest checkup",latestCheckup?.overallScore==null?"Not assessed":latestCheckup.overallScore+" / 100",latestCheckup?("Health score · Coverage "+(latestCheckup.scoreCoverage??"unknown")+"% · "+new Date(Number(latestCheckup.createdAt)*1000).toLocaleDateString()):"A score appears after your first checkup");
-  metric("Open cases",String(activeCases.length),activeCases.length?"A case is currently open":"No case needs attention");
-  metric("Treatments in progress",String(activeTreatments.length),activeTreatments.length?"Review treatment tasks in your timeline":"No unfinished treatment tasks");
+  const makeCard=(num,title,value,detail,kind)=>{const card=document.createElement("article");card.className="health-metric "+kind;const n=document.createElement("span"),h=document.createElement("h4"),v=document.createElement("strong"),p=document.createElement("p");n.className="summary-card-number";n.textContent=num;h.textContent=title;v.textContent=value;p.textContent=detail;card.append(n,h,v,p);metrics.append(card);return card};
+  const latestDateText=latestCheckup?new Date(Number(latestCheckup.createdAt)*1000).toLocaleDateString(undefined,{year:"numeric",month:"short",day:"numeric"}):"No checkup yet";
+  const finding=latestCheckup?(latestCheckup.diagnosis||latestCheckup.diagnosisDetails?.summary||latestCheckup.severity||"Open the report to read the findings."):"Run your first checkup to get a clear channel health summary.";
+  const first=makeCard("01","Latest channel checkup",latestCheckup?.overallScore==null?"No score yet":latestCheckup.overallScore+" / 100",latestCheckup?"Report date: "+latestDateText+". Main finding: "+finding:finding,"summary-latest");
+  const firstNote=document.createElement("span");firstNote.className="summary-card-note";firstNote.textContent=latestCheckup?"Your latest health score":"Waiting for your first report";first.append(firstNote);
+  const second=makeCard("02","What needs attention",activeCases.length+" open case"+(activeCases.length===1?"":"s"),activeTreatments.length+" treatment task"+(activeTreatments.length===1?"":"s")+" still in progress.","summary-attention");
+  const breakdown=document.createElement("div");breakdown.className="summary-breakdown";
+  for(const pair of [["Open cases",activeCases.length],["Treatments in progress",activeTreatments.length]]){const row=document.createElement("div"),label=document.createElement("span"),value=document.createElement("strong");label.textContent=pair[0];value.textContent=String(pair[1]);row.append(label,value);breakdown.append(row)}
+  const reassurance=document.createElement("p");reassurance.className="summary-reassurance";reassurance.textContent=activeCases.length||activeTreatments.length?"These are saved items that may still need your attention.":"Nothing is currently marked as open.";second.append(breakdown,reassurance);
+  const nextDate=upcoming.length?new Date(Number(upcoming[0].due_at)*1000).toLocaleDateString(undefined,{year:"numeric",month:"short",day:"numeric"}):"Not scheduled";
   const daysUntil=upcoming.length?Math.ceil((Number(upcoming[0].due_at)*1000-Date.now())/86400000):null;
-  const dueDetail=!upcoming.length?"No pending follow-up date":(daysUntil<0?Math.abs(daysUntil)+" day(s) overdue":daysUntil===0?"Due today":"Due in "+daysUntil+" day(s)")+" · "+upcoming[0].status;
-  metric("Next follow-up",upcoming.length?new Date(Number(upcoming[0].due_at)*1000).toLocaleDateString():"Not scheduled",upcoming.length?dueDetail:"A date will appear when a follow-up is scheduled");
+  const nextDetail=!upcoming.length?"No follow-up has been scheduled for this channel.":daysUntil<0?"This review is "+Math.abs(daysUntil)+" day(s) overdue.":daysUntil===0?"Your review is due today.":"Your review is due in "+daysUntil+" day(s).";
+  const third=makeCard("03","Your next step",nextDate,nextDetail,"summary-next");const thirdNote=document.createElement("span");thirdNote.className="summary-card-note";thirdNote.textContent=upcoming.length?"Next scheduled review":"No pending review";third.append(thirdNote);
   dashboard.append(dashboardTitle,metrics);host.append(dashboard);
 
   const latestCase=cases.slice().sort((a,b)=>Number(b.case_number)-Number(a.case_number))[0];
@@ -214,11 +222,11 @@ async function openMedicalHistory(channelId){
 
   const events=[];
   const addEvent=(kind,item,ts,label)=>{const at=Number(ts||0);if(!at)return;const dateKey=new Date(at*1000).toLocaleDateString("en-CA");events.push({kind,item,at,dateKey,label})};
-  for(const item of checkups)addEvent("Checkup",item,item.createdAt,(item.overallScore==null?"Score pending":item.overallScore+"/100")+" · "+(item.severity||"Not rated"));
-  for(const item of cases)addEvent("Case",item,item.updated_at||item.opened_at,"Case "+item.case_number+" · "+item.status);
-  for(const item of treatments)addEvent("Treatment",item,item.updated_at||item.created_at,item.title+" · "+item.status);
-  for(const item of followups)addEvent("Follow-up",item,item.created_at||item.due_at,new Date(Number(item.due_at)*1000).toLocaleDateString()+" · "+item.status);
-  for(const item of conversations)addEvent("Doctor conversation",item,item.created_at,item.role==="assistant"?"Doctor response":"Your question");
+  for(const item of checkups)addEvent("Checkup",item,item.createdAt,"Channel checkup · "+(item.overallScore==null?"Score pending":item.overallScore+" / 100"));
+  for(const item of cases)addEvent("Case",item,item.updated_at||item.opened_at,"Case #"+item.case_number+" · "+(item.status==="active"?"Open — needs attention":"Closed"));
+  for(const item of treatments)addEvent("Treatment",item,item.updated_at||item.created_at,(item.title||item.problem||"Treatment task")+" · "+String(item.status||"pending").replace(/_/g," "));
+  for(const item of followups)addEvent("Follow-up",item,item.created_at||item.due_at,"Follow-up review · "+new Date(Number(item.due_at)*1000).toLocaleDateString());
+  for(const item of conversations)addEvent("Doctor conversation",item,item.created_at,item.role==="assistant"?"Doctor reply":"Your question");
   events.sort((a,b)=>b.at-a.at);
   const latestCheckupDate=latestCheckup?new Date(Number(latestCheckup.createdAt)*1000).toLocaleDateString("en-CA"):"";
   const latestDate=latestCheckupDate||events[0]?.dateKey||"";
@@ -227,22 +235,26 @@ async function openMedicalHistory(channelId){
   const historyShell=document.createElement("section");historyShell.className="history-archive";
   const archiveHead=document.createElement("div");archiveHead.className="history-archive-heading";
   const archiveCopy=document.createElement("div"),archiveEyebrow=document.createElement("span"),archiveTitle=document.createElement("h3"),archiveNote=document.createElement("p");
-  archiveEyebrow.className="step-label";archiveEyebrow.textContent="YOUR CHANNEL JOURNEY";archiveTitle.textContent="Medical History";archiveNote.textContent="All your channel care records in one place. Start with the newest activity, then expand earlier dates whenever you need them.";
+  archiveEyebrow.className="step-label";archiveEyebrow.textContent="SAVED CHANNEL RECORDS";archiveTitle.textContent="Checkups and activity";archiveNote.textContent="Here you can read what happened and when. The newest saved updates appear first. Select Show More to see older records.";
   archiveCopy.append(archiveEyebrow,archiveTitle,archiveNote);
   const toggle=document.createElement("button");toggle.type="button";toggle.className="button secondary history-toggle";
   const olderDates=[...grouped.keys()].filter(key=>key!==latestDate);
   const categoryLegend=document.createElement("div");categoryLegend.className="history-category-legend";
-  for(const label of ["Checkup reports","Case updates","Treatment plans","Follow-up reviews","Doctor chats"]){const chip=document.createElement("span");chip.textContent=label;categoryLegend.append(chip)}
+  for(const label of ["Health checkups","Case updates","Treatment tasks","Scheduled follow-ups","Your questions and Doctor replies"]){const chip=document.createElement("span");chip.textContent=label;categoryLegend.append(chip)}
   archiveCopy.append(categoryLegend);
-  toggle.textContent=olderDates.length?"Show More · "+olderDates.length+" earlier date(s)":"All available history shown";
+  toggle.textContent=olderDates.length?"Show More · "+olderDates.length+" older date(s)":"All saved history is shown";
   toggle.disabled=!olderDates.length;
   const latestWrap=document.createElement("div");latestWrap.className="history-date-group latest-date-group";
   const olderWrap=document.createElement("div");olderWrap.className="history-older-dates";olderWrap.hidden=true;
   const renderEvent=(event)=>{
    const row=document.createElement("article");row.className="history-record history-record-rich";
    const main=document.createElement("div"),badge=document.createElement("span"),title=document.createElement("strong"),detail=document.createElement("p");
-   badge.className="history-kind";badge.textContent=({"Checkup":"Checkup report","Case":"Case update","Treatment":"Treatment plan","Follow-up":"Follow-up","Doctor conversation":"Doctor chat"})[event.kind]||event.kind;title.textContent=event.label;
-   detail.textContent=event.kind==="Checkup"?(event.item.diagnosis||"Saved checkup report"):event.kind==="Treatment"?["Problem: "+(event.item.problem||"Not specified"),"Evidence: "+(event.item.evidence||"Not recorded"),"Instructions: "+(event.item.instructions||"Not recorded"),"Severity: "+(event.item.severity||"unknown")+" · Priority: "+(event.item.priority??"—")].join("\n"):event.kind==="Follow-up"?(event.item.recommendation||"Follow-up review"):event.kind==="Doctor conversation"?event.item.message:event.kind==="Case"?(event.item.close_reason||"Case status record"):"";
+   badge.className="history-kind";badge.textContent=({"Checkup":"Health checkup","Case":"Case update","Treatment":"Treatment task","Follow-up":"Scheduled follow-up","Doctor conversation":event.item.role==="assistant"?"Doctor reply":"Your question"})[event.kind]||event.kind;title.textContent=event.label;
+   detail.textContent=event.kind==="Checkup"?"Main finding: "+(event.item.diagnosis||event.item.diagnosisDetails?.summary||"Open the full report to read the findings.")+"\\nHealth score: "+(event.item.overallScore==null?"Not available":event.item.overallScore+"/100"):"";
+    if(event.kind==="Treatment")detail.textContent=["What this task is: "+(event.item.title||event.item.problem||"Treatment task"),"What needs attention: "+(event.item.problem||"See the linked checkup report"),"Suggested action: "+(event.item.instructions||"Review the treatment details"),"Progress: "+String(event.item.status||"pending").replace(/_/g," ")].join("\\n");
+    if(event.kind==="Follow-up")detail.textContent="Review date: "+new Date(Number(event.item.due_at)*1000).toLocaleDateString()+"\\nWhat to review: "+(event.item.recommendation||"Review your channel progress")+"\\nStatus: "+String(event.item.status||"scheduled").replace(/_/g," ");
+    if(event.kind==="Doctor conversation")detail.textContent=(event.item.role==="assistant"?"Doctor's reply: ":"Your question: ")+(event.item.message||"Message saved");
+    if(event.kind==="Case")detail.textContent="Case status: "+String(event.item.status||"unknown")+"\\n"+(event.item.close_reason?"Closure note: "+event.item.close_reason:"This case records a channel issue that was flagged for attention.");
    main.append(badge,title,detail);row.append(main);
    if(event.kind==="Checkup"){
     const open=document.createElement("button");open.type="button";open.className="button secondary";open.textContent="Open full report";
@@ -263,7 +275,7 @@ async function openMedicalHistory(channelId){
    const group=document.createElement("section");group.className="history-date-card"+(isLatest?" is-latest":"");
    const heading=document.createElement("div");heading.className="history-date-heading";
    const date=document.createElement("h4");date.textContent=new Date(items[0].at*1000).toLocaleDateString(undefined,{weekday:"long",year:"numeric",month:"long",day:"numeric"});
-   const count=document.createElement("span");count.textContent=items.length+(items.length===1?" item":" items");
+   const count=document.createElement("span");count.textContent=items.length+(items.length===1?" saved update":" saved updates");
    heading.append(date,count);group.append(heading);
    const list=document.createElement("div");list.className="history-record-list";
    for(const event of items)list.append(renderEvent(event));
@@ -278,11 +290,11 @@ async function openMedicalHistory(channelId){
    const heading=document.createElement("h4");heading.textContent="Previous vs Current Checkup";
    const note=document.createElement("p");note.textContent="Compare only categories with assessed scores. Evidence coverage and rubric versions can change, so score differences are not guarantees of channel performance.";
    const summary=document.createElement("p");summary.className="history-comparison-summary";
-   summary.textContent=current.overallScore==null||previous.overallScore==null?"Overall score comparison unavailable":("Overall health: "+previous.overallScore+" → "+current.overallScore+" ("+(current.overallScore-previous.overallScore>=0?"+":"")+(current.overallScore-previous.overallScore)+") · Coverage "+previous.scoreCoverage+"% → "+current.scoreCoverage+"%");
+   summary.textContent=current.overallScore==null||previous.overallScore==null?"A score comparison is not available for these reports.":("Previous checkup: "+previous.overallScore+"/100 · Latest checkup: "+current.overallScore+"/100 · Change: "+(current.overallScore-previous.overallScore>=0?"+":"")+(current.overallScore-previous.overallScore)+" points.");
    comparison.append(heading,note,summary);
    latestWrap.append(comparison);
   }
-  const timelineHeading=document.createElement("h4");timelineHeading.className="history-timeline-label";timelineHeading.textContent="Your history · Newest first";
+  const timelineHeading=document.createElement("h4");timelineHeading.className="history-timeline-label";timelineHeading.textContent="Saved activity · Newest first";
   historyShell.append(archiveHead,timelineHeading,latestWrap);
   if(olderDates.length){
    const controls=document.createElement("div");controls.className="history-archive-controls";

@@ -66,3 +66,18 @@ test("Medical History redesign has clear labels and scoped responsive styling", 
   assert.match(css, /#medicalHistoryPanel \.history-record-rich/);
   assert.match(css, /@media\(max-width:600px\)[\s\S]*#medicalHistoryPanel/);
 });
+
+test("Medical History has a plain-language three-part summary", async () => {
+ const css = await readFile(new URL("../channel-doctor/styles.css", import.meta.url), "utf8");
+ assert.match(app, /Understand your channel at a glance/);
+ assert.match(app, /Latest channel checkup/);
+ assert.match(app, /What needs attention/);
+ assert.match(app, /Your next step/);
+ assert.match(app, /Main finding:/);
+ assert.match(app, /What this task is:/);
+ assert.match(app, /Your question:/);
+ assert.match(app, /Show More · /);
+ assert.match(css, /#medicalHistoryPanel \.health-metrics\{display:grid;grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/);
+ assert.match(css, /#medicalHistoryPanel \.health-metric\.summary-latest/);
+ assert.match(css, /@media\(max-width:600px\)[\s\S]*#medicalHistoryPanel \.health-metrics\{grid-template-columns:minmax\(0,1fr\)\}/);
+});
