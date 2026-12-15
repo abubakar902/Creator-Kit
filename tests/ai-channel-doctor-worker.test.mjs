@@ -1170,13 +1170,14 @@ test("24. Existing test-shifted follow-up date is restored to the earliest sched
     const first=await sendWorker(env,validAuditBody(),{token});
     assert.equal(first.status,200);
     const now=Math.floor(Date.now()/1000);
+    const channelId=testChannelByUid.get("repair-due-user");
     const checkup=db.sqlite.prepare("SELECT id,case_id FROM channel_doctor_checkups WHERE uid=?").get("repair-due-user");
     const pending=db.sqlite.prepare("SELECT id,due_at FROM channel_doctor_followups WHERE uid=? AND status IN ('upcoming','due_today','overdue')").get("repair-due-user");
     const earliest=now+5*86400,shifted=now+90*86400;
     db.sqlite.prepare("UPDATE channel_doctor_followups SET due_at=?,updated_at=? WHERE id=?").run(shifted,now,pending.id);
     db.sqlite.prepare("INSERT INTO channel_doctor_followups(id,uid,channel_id,case_id,checkup_id,due_at,status,recommendation,created_at,updated_at) VALUES(?,?,?,?,?,?,'completed','Earlier original schedule',?,?)")
-      .run("00000000-0000-4000-8000-000000000099","repair-due-user",TEST_CHANNEL_ID,checkup.case_id,checkup.id,earliest,now-100,now-100);
-    const status=await sendWorker(env,{action:"channel_doctor_checkup_status",channelId:TEST_CHANNEL_ID},{token});
+      .run("00000000-0000-4000-8000-000000000099","repair-due-user",channelId,checkup.case_id,checkup.id,earliest,now-100,now-100);
+    const status=await sendWorker(env,{action:"channel_doctor_checkup_status",channelId},{token});
     assert.equal(status.status,200);
     const data=await status.json();
     assert.equal(data.dueAt,earliest);
