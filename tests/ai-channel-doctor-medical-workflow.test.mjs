@@ -70,7 +70,7 @@ test("care dashboard displays an actionable next follow-up due date and refreshe
  assert.match(app,/Math\.ceil\(\(Number\(upcoming\[0\]\.due_at\)\*1000-Date\.now\(\)\)\/86400000\)/);
  assert.match(app,/Due today/);
  assert.match(app,/day\(s\) overdue/);
- assert.match(app,/await openMedicalHistory\(savedChannelId\);render\(r\)/);
+ assert.match(app,/await openMedicalHistory\(savedChannelId\);await showReportPage\(r\)/);
 });
 test("saved-history reports do not claim missing thumbnails or competitors without original evidence",()=>{
  assert.match(app,/Thumbnail submission details are unavailable in this saved-history view/);
@@ -109,3 +109,22 @@ test("channel profile stores reusable report context and one-click checkup is th
 });
 
 test("retired audit form and per-checkup data entry are not referenced by the app",()=>{assert.doesNotMatch(app,/auditForm|thumbnailFiles/);assert.match(html,/Run Checkup/);assert.match(html,/Help with Better Report/);});
+
+test("reports open as a separate page with report-linked Q&A and no pre-report question banner",()=>{
+ assert.match(html,/id="reportPage" class="report-page" hidden/);
+ assert.match(html,/id="backFromReport"/);
+ assert.match(html,/id="reportConversationMessages"/);
+ assert.ok(html.indexOf('id="reportContent"')<html.indexOf('id="reportConversationMessages"'));
+ assert.doesNotMatch(html,/id="answerMissingEvidence"/);
+ assert.match(app,/function closeReportPage\(\)/);
+ assert.match(app,/window\.addEventListener\("popstate"/);
+ assert.match(app,/returnHistoryVisible=!\$\("medicalHistoryPanel"\)\.hidden/);
+});
+test("report Q&A is bound to the selected checkup and its own conversation history",()=>{
+ assert.match(app,/checkupId:response\.checkup\?\.id\|\|null/);
+ assert.match(app,/checkup_id===r\.checkupId/);
+ assert.match(app,/checkupId:active\.checkupId/);
+ assert.match(worker,/WHERE id=\? AND channel_id=\? AND uid=\?/);
+ assert.match(worker,/checkup_id=\? ORDER BY created_at DESC LIMIT 12/);
+ assert.match(worker,/CHECKUP REPORT:/);
+});
