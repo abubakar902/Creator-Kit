@@ -25,11 +25,12 @@ test("client does not directly fetch user-submitted channel URLs", () => {
   assert.match(app, /Only YouTube channel URLs are supported/);
   assert.match(app, /url:"https:\/\/www\.youtube\.com\/channel\/"\+id\[1\]/);
 });
-test("thumbnail processing is local and no upload route is present", () => {
-  assert.match(app, /createImageBitmap\(file\)/);
-  assert.match(app, /Local pixel sample only/);
+test("saved profile details remain text-only and no thumbnail upload route exists", () => {
+  assert.match(app, /profileDetails\|\|\{\}/);
   assert.doesNotMatch(app, /FormData\([^)]*thumbnail|fetch\([^)]*thumbnail/i);
+  assert.doesNotMatch(app, /createImageBitmap\(file\)/);
 });
+
 test("integration documentation specifies server-side security", () => {
   assert.match(readme, /Enforce active account and Advanced Access server-side/i);
   assert.match(readme, /2 audits\/account\/24h and 10\/IP\/24h/i);
