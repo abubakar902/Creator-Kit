@@ -1367,6 +1367,26 @@ async function accountAction(body, env, user, reply) {
         if(!result.meta?.changes)return reply({error:"Saved channel not found."},404);
         return reply({success:true,updatedAt:now});
       }
+      if (a === "channel_doctor_channel_delete") {
+        const id=String(body.channelId||"");
+        if(!validId(id))return reply({error:"A valid saved channel is required."},400);
+        const owned=await env.TRIVEXA_DB.prepare("SELECT id FROM channel_doctor_channels WHERE id=? AND uid=?").bind(id,user.uid).first();
+        if(!owned)return reply({error:"Saved channel not found.",code:"CHANNEL_NOT_FOUND"},404);
+        // Explicit child-first deletion keeps the operation complete even if a future schema
+        // change alters a foreign-key cascade. D1 batch executes this deletion set atomically.
+        const results=await env.TRIVEXA_DB.batch([
+          env.TRIVEXA_DB.prepare("DELETE FROM channel_doctor_treatments WHERE channel_id=? AND uid=?").bind(id,user.uid),
+          env.TRIVEXA_DB.prepare("DELETE FROM channel_doctor_followups WHERE channel_id=? AND uid=?").bind(id,user.uid),
+          env.TRIVEXA_DB.prepare("DELETE FROM channel_doctor_conversations WHERE channel_id=? AND uid=?").bind(id,user.uid),
+          env.TRIVEXA_DB.prepare("DELETE FROM channel_doctor_checkups WHERE channel_id=? AND uid=?").bind(id,user.uid),
+          env.TRIVEXA_DB.prepare("DELETE FROM channel_doctor_cases WHERE channel_id=? AND uid=?").bind(id,user.uid),
+          env.TRIVEXA_DB.prepare("DELETE FROM channel_doctor_due_date_repairs WHERE channel_id=? AND uid=?").bind(id,user.uid),
+          env.TRIVEXA_DB.prepare("DELETE FROM channel_doctor_checkup_claims WHERE channel_id=? AND uid=?").bind(id,user.uid),
+          env.TRIVEXA_DB.prepare("DELETE FROM channel_doctor_channels WHERE id=? AND uid=?").bind(id,user.uid)
+        ]);
+        if(!results?.length||Number(results[results.length-1]?.meta?.changes||0)!==1)return reply({error:"The saved channel could not be deleted. Please refresh and try again.",code:"CHANNEL_DELETE_FAILED"},409);
+        return reply({success:true,deletedChannelId:id,deletedRecords:true});
+      }
       if (a === "channel_doctor_channel_archive") {
         const id=String(body.channelId||"");
         if(!validId(id))return reply({error:"A valid saved channel is required."},400);
