@@ -61,7 +61,7 @@ async function refreshChannels(){
   actions.append(start,edit,archive);card.append(info,actions);host.append(card);
  }
 }
-function openRegister(){const details=$("channelRegister");if(details){$("channelsPanel").hidden=true;details.open=true;details.classList.add("register-screen");details.scrollIntoView({behavior:"smooth",block:"start"});$("registerName").focus()}}
+function openRegister(){const details=$("channelRegister");if(details){details.open=true;details.classList.add("register-screen");details.scrollIntoView({behavior:"smooth",block:"start"});$("registerName").focus()}}
 async function openChannelWorkspace(ch){
  $("channelRegister").open=false;$("channelRegister").classList.remove("register-screen");
  activeChannelId=ch.id;
