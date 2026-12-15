@@ -32,6 +32,7 @@ function makeBrowser({ accessError = null, auditResult = null, providerDiagnosti
   for (const match of html.matchAll(/<[^>]*\bid="([^"]+)"[^>]*>/g)) {
     if (/\shidden(?:\s|>)/.test(match[0])) elements[match[1]].hidden = true;
   }
+  elements.registeredChannelSelect.value = "test-channel-id";
   elements.auditForm.values = {
     channelName: "Sample Channel", niche: "Technology",
     channelUrl: "", description: "A channel for beginners",
