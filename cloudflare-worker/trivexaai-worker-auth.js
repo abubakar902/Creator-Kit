@@ -979,7 +979,7 @@ async function getChannelDoctorCheckupEligibility(env, uid, channelId, now) {
   let caseId = activeCase?.id || "";
   if (!activeCase) {
     if (Number(totalCheckups?.total || 0) === 0) {
-      const claimKey = channelId + ":initial";
+      const claimKey = uid + ":" + channelId + ":initial";
       const claim = await env.TRIVEXA_DB.prepare(
         "SELECT claim_key FROM channel_doctor_checkup_claims WHERE claim_key=? AND claimed_at>=?"
       ).bind(claimKey, now - 900).first();
@@ -992,7 +992,7 @@ async function getChannelDoctorCheckupEligibility(env, uid, channelId, now) {
     "SELECT COUNT(*) AS total FROM channel_doctor_checkups WHERE uid=? AND channel_id=? AND case_id=?"
   ).bind(uid, channelId, caseId).first();
   if (Number(caseCheckups?.total || 0) === 0) {
-    const claimKey = channelId + ":" + caseId + ":initial";
+    const claimKey = uid + ":" + channelId + ":" + caseId + ":initial";
     const claim = await env.TRIVEXA_DB.prepare(
       "SELECT claim_key FROM channel_doctor_checkup_claims WHERE claim_key=? AND claimed_at>=?"
     ).bind(claimKey, now - 900).first();
@@ -1033,7 +1033,7 @@ async function getChannelDoctorCheckupEligibility(env, uid, channelId, now) {
   const dueAt = Number(pending.due_at);
   const todayStart = Math.floor(now / 86400) * 86400;
   const tomorrowStart = todayStart + 86400;
-  const claimKey = channelId + ":" + pending.id;
+  const claimKey = uid + ":" + channelId + ":" + pending.id;
   const claim = await env.TRIVEXA_DB.prepare(
     "SELECT claim_key FROM channel_doctor_checkup_claims WHERE claim_key=? AND claimed_at>=?"
   ).bind(claimKey, now - 900).first();
