@@ -70,7 +70,7 @@ test("care dashboard displays an actionable next follow-up due date and refreshe
  assert.match(app,/Math\.ceil\(\(Number\(upcoming\[0\]\.due_at\)\*1000-Date\.now\(\)\)\/86400000\)/);
  assert.match(app,/Due today/);
  assert.match(app,/day\(s\) overdue/);
- assert.match(app,/await openMedicalHistory\(savedChannelId\);await showReportPage\(r\)/);
+ assert.match(app,/await openMedicalHistory\(savedChannelId\);await refreshCheckupEligibility\(savedChannelId\);await showReportPage\(r\)/);
 });
 test("saved-history reports do not claim missing thumbnails or competitors without original evidence",()=>{
  assert.match(app,/Thumbnail submission details are unavailable in this saved-history view/);
