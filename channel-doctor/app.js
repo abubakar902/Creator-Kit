@@ -32,7 +32,7 @@ async function refreshCheckupEligibility(channelId){
   }else if(data.reason==="channel_not_found"){
    message="This saved channel could not be verified. Refresh My Channels and try again.";
   }
-  if(status){status.textContent=message;status.dataset.state=data.eligible?"available":data.reason||"locked"}
+  if(status){status.textContent=message;if(status.dataset)status.dataset.state=data.eligible?"available":data.reason||"locked"}
   button.disabled=!data.eligible;
   button.removeAttribute("aria-busy");
   button.title=data.eligible?"A checkup is available today.":message;
