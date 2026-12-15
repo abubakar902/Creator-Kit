@@ -470,63 +470,61 @@ footer{color:#9385aa;padding:32px 16px}
   #channelList .saved-channel-card{padding:16px!important}
 }
 
-
-/* Medical History: three clear summary cards and readable activity */
-#medicalHistoryPanel{border:1px solid rgba(190,157,255,.22);border-radius:24px;background:radial-gradient(ellipse at 92% 0%,rgba(155,108,255,.12),transparent 34%),linear-gradient(155deg,rgba(31,22,52,.98),rgba(16,11,30,.99));box-shadow:0 24px 65px rgba(4,2,12,.34)}
-#medicalHistoryPanel .health-dashboard{padding:clamp(18px,3vw,30px);border:1px solid rgba(190,157,255,.2);border-radius:20px;background:linear-gradient(135deg,rgba(43,30,70,.96),rgba(19,13,34,.98))}
-#medicalHistoryPanel .health-dashboard-heading h3{margin:7px 0;font-size:clamp(23px,2.8vw,30px);letter-spacing:-.7px}
-#medicalHistoryPanel .health-dashboard-heading p{max-width:740px;font-size:13px;line-height:1.7;color:#c9bddb}
-#medicalHistoryPanel .health-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:20px}
-#medicalHistoryPanel .health-metric{display:flex;flex-direction:column;align-items:flex-start;min-width:0;min-height:230px;padding:20px;border:1px solid rgba(190,157,255,.2);border-radius:18px;background:linear-gradient(155deg,rgba(155,108,255,.13),rgba(12,8,24,.62));box-shadow:inset 0 1px rgba(255,255,255,.04)}
-#medicalHistoryPanel .health-metric.summary-latest{border-top:3px solid #a78bfa}
-#medicalHistoryPanel .health-metric.summary-attention{border-top:3px solid #e8a96b}
-#medicalHistoryPanel .health-metric.summary-next{border-top:3px solid #8cf0bd}
-#medicalHistoryPanel .summary-card-number{font-size:10px;letter-spacing:1.4px;color:#bba5e4;font-weight:850}
-#medicalHistoryPanel .health-metric h4{margin:10px 0 12px;color:#eee5ff;font-size:14px;line-height:1.4;font-weight:800}
-#medicalHistoryPanel .health-metric strong{display:block;margin:0 0 12px;font-size:clamp(21px,2vw,27px);line-height:1.2;overflow-wrap:anywhere}
-#medicalHistoryPanel .health-metric p{margin:0;color:#c9bddb;font-size:12px;line-height:1.7;overflow-wrap:anywhere}
-#medicalHistoryPanel .summary-card-note{display:block;margin-top:auto;padding-top:15px;color:#bba7d9;font-size:10px;line-height:1.5;font-weight:750}
-#medicalHistoryPanel .summary-breakdown{width:100%;margin-top:14px;border-top:1px solid rgba(190,157,255,.15)}
-#medicalHistoryPanel .summary-breakdown>div{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid rgba(190,157,255,.1);font-size:11px;color:#c9bddb}
-#medicalHistoryPanel .summary-breakdown strong{margin:0;font-size:15px;color:#f7f2ff}
-#medicalHistoryPanel .summary-reassurance{padding-top:10px!important;font-size:11px!important}
-#medicalHistoryPanel .history-archive{padding:clamp(18px,3vw,28px);border:1px solid rgba(190,157,255,.2);border-radius:20px;background:linear-gradient(155deg,rgba(32,22,53,.96),rgba(17,11,30,.98))}
-#medicalHistoryPanel .history-archive-heading h3{font-size:clamp(22px,2.8vw,28px);margin:7px 0}
-#medicalHistoryPanel .history-archive-heading p{max-width:720px;font-size:13px;line-height:1.7;color:#c9bddb}
-#medicalHistoryPanel .history-category-legend{gap:8px;margin-top:15px}
-#medicalHistoryPanel .history-category-legend span{padding:6px 10px;border-color:rgba(190,157,255,.2);background:rgba(155,108,255,.08);color:#dfd2f5;font-size:10px}
-#medicalHistoryPanel .history-timeline-label{margin:0 0 13px;padding:12px 14px;border-left:3px solid #a78bfa;border-radius:0 10px 10px 0;background:rgba(155,108,255,.08);color:#e7d9ff;font-size:12px;letter-spacing:.7px}
+/* Medical History redesign — scoped exclusively to the history panel */
+#medicalHistoryPanel{padding:clamp(18px,3vw,30px);border:1px solid rgba(190,157,255,.22);border-radius:24px;background:radial-gradient(ellipse at 92% 0%,rgba(155,108,255,.12),transparent 34%),linear-gradient(155deg,rgba(31,22,52,.98),rgba(16,11,30,.99));box-shadow:0 24px 65px rgba(4,2,12,.34)}
+#medicalHistoryPanel>.panel-heading{align-items:center;padding:0 0 20px;margin:0 0 20px;border-bottom:1px solid rgba(190,157,255,.16)}
+#medicalHistoryPanel>.panel-heading h2{margin:6px 0 5px;font-size:clamp(24px,3vw,32px);letter-spacing:-.9px}
+#medicalHistoryPanel>.panel-heading p{max-width:650px;font-size:13px;line-height:1.65}
+#medicalHistoryPanel .medical-history-content{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:18px;width:100%;max-width:100%;margin:0}
+#medicalHistoryPanel .medical-history-content>*{grid-column:1/-1;width:100%;min-width:0;max-width:100%}
+#medicalHistoryPanel .health-dashboard{padding:clamp(18px,2.8vw,28px);border:1px solid rgba(190,157,255,.2);border-radius:20px;background:linear-gradient(135deg,rgba(43,30,70,.96),rgba(19,13,34,.98));box-shadow:inset 0 1px rgba(255,255,255,.045)}
+#medicalHistoryPanel .health-dashboard-heading h3{margin:7px 0 5px;font-size:24px;letter-spacing:-.7px}
+#medicalHistoryPanel .health-dashboard-heading p{max-width:720px;font-size:13px;line-height:1.65}
+#medicalHistoryPanel .health-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:20px 0 0}
+#medicalHistoryPanel .health-metric{min-width:0;min-height:132px;padding:16px;border:1px solid rgba(190,157,255,.18);border-radius:16px;background:linear-gradient(150deg,rgba(155,108,255,.12),rgba(12,8,24,.55))}
+#medicalHistoryPanel .health-metric span{font-size:10px;line-height:1.45;letter-spacing:.65px;text-transform:uppercase}
+#medicalHistoryPanel .health-metric strong{margin:12px 0 8px;font-size:clamp(20px,2.2vw,28px);line-height:1.15}
+#medicalHistoryPanel .health-metric small{font-size:11px;line-height:1.55}
+#medicalHistoryPanel .history-archive{padding:clamp(18px,2.8vw,28px);border:1px solid rgba(190,157,255,.2);border-radius:20px;background:linear-gradient(155deg,rgba(32,22,53,.96),rgba(17,11,30,.98));box-shadow:0 16px 42px rgba(4,2,12,.2)}
+#medicalHistoryPanel .history-archive-heading{display:block;margin-bottom:20px}
+#medicalHistoryPanel .history-archive-heading h3{margin:7px 0 6px;font-size:clamp(23px,3vw,30px);letter-spacing:-.8px}
+#medicalHistoryPanel .history-archive-heading p{max-width:720px;font-size:13px;line-height:1.65}
+#medicalHistoryPanel .history-category-legend{gap:8px;margin-top:16px}
+#medicalHistoryPanel .history-category-legend span{padding:6px 10px;border-color:rgba(190,157,255,.2);background:rgba(155,108,255,.08);color:#dfd2f5;font-size:10px;font-weight:700}
+#medicalHistoryPanel .history-timeline-label{margin:0 0 12px;padding:12px 14px;border-left:3px solid #a78bfa;border-radius:0 10px 10px 0;background:rgba(155,108,255,.08);color:#e7d9ff;font-size:12px;letter-spacing:.8px}
 #medicalHistoryPanel .history-date-group,#medicalHistoryPanel .history-older-dates{display:grid;gap:12px}
 #medicalHistoryPanel .history-date-card{padding:clamp(14px,2vw,20px);border:1px solid rgba(190,157,255,.17);border-radius:17px;background:rgba(255,255,255,.025)}
 #medicalHistoryPanel .history-date-card.is-latest{border-color:rgba(190,157,255,.38);background:linear-gradient(135deg,rgba(155,108,255,.09),rgba(255,255,255,.02));box-shadow:inset 3px 0 #9b6cff}
 #medicalHistoryPanel .history-date-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-bottom:13px;margin-bottom:13px;border-bottom:1px solid rgba(190,157,255,.14)}
 #medicalHistoryPanel .history-date-heading h4{font-size:15px;line-height:1.4}
 #medicalHistoryPanel .history-date-heading span{padding:6px 10px;font-size:10px;font-weight:750}
-#medicalHistoryPanel .history-record-list{display:grid;gap:10px}
+#medicalHistoryPanel .history-record-list{gap:10px}
 #medicalHistoryPanel .history-record-rich{grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:14px;padding:15px;border:1px solid rgba(190,157,255,.13);border-radius:14px;background:rgba(8,5,17,.34)}
 #medicalHistoryPanel .history-record-rich>div:first-child{min-width:0}
 #medicalHistoryPanel .history-kind{padding:5px 9px;font-size:9px;letter-spacing:.55px}
-#medicalHistoryPanel .history-record-rich strong{display:block;margin:7px 0 6px;font-size:13px;line-height:1.55;overflow-wrap:anywhere}
-#medicalHistoryPanel .history-record-rich p{color:#d0c5df;font-size:12px;line-height:1.75;white-space:pre-wrap;overflow-wrap:anywhere}
+#medicalHistoryPanel .history-record-rich strong{margin:7px 0 5px;font-size:13px;line-height:1.5;overflow-wrap:anywhere}
+#medicalHistoryPanel .history-record-rich p{color:#c9bddb;font-size:12px;line-height:1.65;white-space:pre-wrap;overflow-wrap:anywhere}
 #medicalHistoryPanel .history-record-rich .button{min-width:145px;white-space:normal}
 #medicalHistoryPanel .history-comparison{margin-top:14px;border-color:rgba(140,240,189,.22);background:linear-gradient(140deg,rgba(140,240,189,.055),rgba(155,108,255,.055))}
 #medicalHistoryPanel .history-comparison h4{font-size:16px}
-#medicalHistoryPanel .history-comparison p{font-size:12px;line-height:1.7}
+#medicalHistoryPanel .history-comparison p{font-size:12px;line-height:1.65}
 #medicalHistoryPanel .history-comparison-summary{margin-top:12px;padding:14px;border-radius:12px;font-size:13px!important;font-weight:750}
 #medicalHistoryPanel .history-archive-controls{margin-top:20px;padding-top:18px}
 #medicalHistoryPanel .history-toggle{min-width:230px}
-@media(max-width:900px){#medicalHistoryPanel .health-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}#medicalHistoryPanel .health-metric:last-child{grid-column:1/-1;min-height:180px}}
+#medicalHistoryPanel .history-reopen-card{padding:clamp(18px,2.5vw,26px);border-radius:19px}
+@media(max-width:900px){#medicalHistoryPanel .health-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){
 #medicalHistoryPanel{padding:16px;border-radius:18px}
 #medicalHistoryPanel>.panel-heading{align-items:flex-start;flex-direction:column}
 #medicalHistoryPanel .panel-heading .report-actions{width:100%;display:grid;grid-template-columns:1fr 1fr}
 #medicalHistoryPanel .panel-heading .report-actions .button{width:100%;min-width:0;padding:9px 8px;font-size:11px}
-#medicalHistoryPanel .health-metrics{grid-template-columns:minmax(0,1fr);gap:10px}
-#medicalHistoryPanel .health-metric,#medicalHistoryPanel .health-metric:last-child{grid-column:auto;min-height:0;padding:17px}
-#medicalHistoryPanel .summary-card-note{margin-top:12px}
+#medicalHistoryPanel .health-metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+#medicalHistoryPanel .health-metric{min-height:124px;padding:13px}
+#medicalHistoryPanel .health-metric strong{font-size:21px}
 #medicalHistoryPanel .history-date-heading{align-items:flex-start;flex-direction:column}
 #medicalHistoryPanel .history-record-rich{grid-template-columns:minmax(0,1fr)}
 #medicalHistoryPanel .history-record-rich .button{width:100%;min-width:0}
 #medicalHistoryPanel .history-archive-controls{display:grid}
 #medicalHistoryPanel .history-archive-controls .button{width:100%}
 }
+@media(max-width:360px){#medicalHistoryPanel .health-metrics{grid-template-columns:minmax(0,1fr)}#medicalHistoryPanel .panel-heading .report-actions{grid-template-columns:minmax(0,1fr)}}

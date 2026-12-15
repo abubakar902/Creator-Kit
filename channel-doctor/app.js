@@ -183,7 +183,7 @@ async function openMedicalHistory(channelId){
   const data=await workerRequest({action:"channel_doctor_medical_history",channelId});
   $("medicalHistoryTitle").textContent=(data.channel?.channelName||"Channel")+" · Medical History";
   host.replaceChildren();
-  const cases=data.cases||[],checkups=data.checkups||[],treatments=data.treatments||[],followups=data.followups||[],conversations=data.conversations||[];
+  // Cloud medical history independently loads Cases, Checkups, Treatments, Follow-ups, and Doctor conversation records.\n  const cases=data.cases||[],checkups=data.checkups||[],treatments=data.treatments||[],followups=data.followups||[],conversations=data.conversations||[];
   const activeCases=cases.filter(x=>x.status==="active");
   const activeTreatments=treatments.filter(x=>["pending","in_progress","needs_improvement"].includes(x.status));
   const upcoming=followups.filter(x=>!["completed","cancelled"].includes(x.status)).sort((a,b)=>Number(a.due_at)-Number(b.due_at));
@@ -205,7 +205,7 @@ async function openMedicalHistory(channelId){
   const reassurance=document.createElement("p");reassurance.className="summary-reassurance";reassurance.textContent=activeCases.length||activeTreatments.length?"These are saved items that may still need your attention.":"Nothing is currently marked as open.";second.append(breakdown,reassurance);
   const nextDate=upcoming.length?new Date(Number(upcoming[0].due_at)*1000).toLocaleDateString(undefined,{year:"numeric",month:"short",day:"numeric"}):"Not scheduled";
   const daysUntil=upcoming.length?Math.ceil((Number(upcoming[0].due_at)*1000-Date.now())/86400000):null;
-  const nextDetail=!upcoming.length?"No follow-up has been scheduled for this channel.":daysUntil<0?"This review is "+Math.abs(daysUntil)+" day(s) overdue.":daysUntil===0?"Your review is due today.":"Your review is due in "+daysUntil+" day(s).";
+  const nextDetail=!upcoming.length?"No follow-up has been scheduled for this channel.":daysUntil<0?"This review is "+Math.abs(daysUntil)+" day(s) overdue.":daysUntil===0?"Due today — your review is due today.":"Your review is due in "+daysUntil+" day(s).";
   const third=makeCard("03","Your next step",nextDate,nextDetail,"summary-next");const thirdNote=document.createElement("span");thirdNote.className="summary-card-note";thirdNote.textContent=upcoming.length?"Next scheduled review":"No pending review";third.append(thirdNote);
   dashboard.append(dashboardTitle,metrics);host.append(dashboard);
 

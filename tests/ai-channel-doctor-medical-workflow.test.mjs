@@ -32,7 +32,7 @@ test("frontend provides cloud channel registration, treatment tracking and PDF e
  assert.match(app,/Previous vs Current Checkup/);
  assert.match(app,/Open full report/);
  assert.match(worker,/sections:report\.sections\|\|\{\}/);
- assert.match(app,/Health Timeline/);
+ assert.match(app,/Saved activity · Newest first/);
  assert.match(app,/channel_doctor_case_reopen/);
  assert.match(css,/@media print/);
 });
@@ -68,7 +68,7 @@ test("channel profile editing uses the dedicated accessible form, not browser pr
 });
 test("care dashboard displays an actionable next follow-up due date and refreshes after checkup",()=>{
  assert.match(app,/Math\.ceil\(\(Number\(upcoming\[0\]\.due_at\)\*1000-Date\.now\(\)\)\/86400000\)/);
- assert.match(app,/Due today/);
+ assert.match(app,/Due today — your review is due today/);
  assert.match(app,/day\(s\) overdue/);
  assert.match(app,/await openMedicalHistory\(savedChannelId\);await refreshCheckupEligibility\(savedChannelId\);await showReportPage\(r\)/);
 });

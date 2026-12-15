@@ -8,8 +8,8 @@ test("medical history returns saved score breakdowns for comparison",()=>{
  assert.match(worker,/scores:report\.scores/);
 });
 test("frontend compares current and previous checkups and builds health timeline",()=>{
- assert.match(app,/Previous vs Current Checkup/);
- assert.match(app,/Overall health:/);
- assert.match(app,/Health Timeline/);
- assert.match(app,/rubric versions can change/);
+ assert.match(app,/How your checkup score changed/);
+ assert.match(app,/Previous checkup:/);
+ assert.match(app,/Saved activity · Newest first/);
+ assert.match(app,/does not guarantee more views or growth/);
 });
