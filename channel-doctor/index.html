@@ -13,15 +13,15 @@
 <section id="loading" class="state-card"><div class="spinner"></div><h1>Preparing your workspace</h1><p>Checking your TrivexaAI account access…</p></section>
 <section id="blocked" class="state-card" hidden><div class="large-icon">🔒</div><h1 id="blockedTitle">Advanced Access Required</h1><p id="blockedText">Sign in with an approved TrivexaAI account to use AI Channel Doctor.</p><a class="button secondary" href="../auth/account.html">Open My Account</a></section>
 <div id="app" hidden>
-<section class="hero">
+<section class="hero" id="introHero">
 <div><div class="eyebrow"><span class="pulse"></span> CREATOR INTELLIGENCE WORKSPACE</div><h1>AI Channel <span>Doctor</span></h1><p>Understand your channel, receive evidence-aware diagnoses and follow practical treatments — with clear explanations and honest limitations.</p><div class="hero-pills"><span>✦ Evidence-aware audit</span><span>◈ Transparent scores</span><span>⌁ $0-only architecture</span></div></div>
 <div class="hero-art"><div class="orbit orbit-one"></div><div class="orbit orbit-two"></div><div class="doctor-icon">✚</div><div class="hero-art-label"><strong>Channel health check</strong><small>Facts · Analysis · Action</small></div></div>
 </section>
-<section class="notice"><strong>Before you begin</strong><span>Public facts, information you provide and AI recommendations are labelled separately. Scores assess content quality — they do not predict views, CTR, rankings or subscriber growth.</span></section>
+<section class="notice" id="introNotice"><strong>Before you begin</strong><span>Public facts, information you provide and AI recommendations are labelled separately. Scores assess content quality — they do not predict views, CTR, rankings or subscriber growth.</span></section>
 <section class="panel channels-panel" id="channelsPanel">
-<div class="panel-heading"><div><span class="step-label">YOUR CHANNEL LIBRARY</span><h2>My YouTube Channels</h2><p>Register each channel once. Your saved profile will be available on your other devices.</p></div><span class="panel-icon">02</span></div>
+<div class="panel-heading"><div><span class="step-label">YOUR PRIVATE CHANNEL LIBRARY</span><h2>My Channels</h2><p>Each channel has its own health record, checkups, diagnoses and treatment history.</p></div><button class="button primary" id="showRegister">＋ Add New Channel</button></div>
 <div id="channelList" class="saved-channels"><p class="empty">Loading your saved channels…</p></div>
-<details class="channel-register"><summary class="button secondary">＋ Register a channel</summary>
+<details class="channel-register" id="channelRegister"><summary class="button secondary">＋ Register a channel</summary>
 <form id="channelRegisterForm" class="register-form">
 <div class="field-grid"><div><label for="registerName">Channel name *</label><input id="registerName" name="channelName" maxlength="100" required></div><div><label for="registerNiche">Main niche *</label><input id="registerNiche" name="niche" maxlength="120" required></div></div>
 <label for="registerUrl">YouTube channel URL</label><input id="registerUrl" name="channelUrl" type="url" maxlength="300" placeholder="https://www.youtube.com/@YourChannel">
@@ -41,7 +41,7 @@
 <p id="doctorConversationStatus" class="help" role="status">Your conversation is saved to this channel’s medical record.</p>
 </form>
 </section>
-<section class="workspace-grid">
+<div id="channelWorkspace" hidden><div class="channel-workspace-bar"><button type="button" class="button quiet" id="backToChannels">← My Channels</button><span id="workspaceChannelName">Channel workspace</span></div><section class="workspace-grid">
 <div class="panel form-panel">
 <div class="panel-heading"><div><span class="step-label">AUDIT SETUP</span><h2>Tell us about your channel</h2><p>Use a public channel URL, manual details, or both.</p></div><span class="panel-icon">01</span></div>
 <form id="auditForm">
@@ -81,12 +81,12 @@
 <div class="panel privacy-panel"><div class="privacy-icon">⌑</div><h3>Private by design</h3><p>Channel profiles, checkups, diagnoses, treatments and follow-ups are saved to your TrivexaAI account and available across signed-in devices. This browser keeps a small recent-report cache; clearing browser data removes only that local cache, not your cloud medical history. Original thumbnail and video files stay on your device.</p><span class="privacy-tag">CLOUD MEDICAL HISTORY · LOCAL REPORT CACHE</span></div>
 <div id="providerDiagnostics" class="panel side-panel" hidden><span class="step-label">OWNER DIAGNOSTICS</span><h3>AI provider connection</h3><p>Run a representative Gemini 3.1 Flash-Lite full-audit test. It uses one Gemini API request but no Channel Doctor audit slot.</p><button id="runProviderDiagnostic" class="button secondary full" type="button">Test Gemini backup model</button><p id="providerDiagnosticResult" class="help" aria-live="polite" style="white-space:pre-line">No diagnostic has been run.</p></div>
 </div>
-</section>
+</section></div>
 <section id="progress" class="panel progress-panel" hidden><div class="progress-top"><div><span class="step-label">AUDIT IN PROGRESS</span><h2 id="progressTitle">Reviewing your channel</h2><p id="progressText">Preparing the evidence and audit sections…</p></div><div class="spinner"></div></div><div class="progress-track"><span id="progressBar"></span></div></section>
 <section id="report" class="report" hidden><div class="report-header"><div><span class="step-label">YOUR CHANNEL REPORT</span><h2 id="reportTitle">Channel audit</h2><p id="reportSubtitle"></p></div><div class="report-actions"><button id="copyReport" class="button secondary">Copy report</button><button id="exportPdf" class="button primary" type="button">Export PDF</button><button id="downloadReport" class="button secondary">Export .txt</button><button id="deleteReport" class="button quiet">Remove local copy</button></div></div><div id="reportContent"></div></section>
-<section class="saved-section"><div class="saved-heading"><div><span class="step-label">THIS BROWSER</span><h2>Recent report copies</h2><p class="help">Your permanent checkup history is stored separately in each channel’s Cloud Medical Record.</p></div><button id="clearReports" class="button quiet">Clear local copies</button></div><div id="savedReports" class="saved-list"><p class="empty">Your saved reports will appear here.</p></div></section>
+<section class="saved-section" id="localReportsSection" hidden><div class="saved-heading"><div><span class="step-label">THIS BROWSER</span><h2>Recent report copies</h2><p class="help">Your permanent checkup history is stored separately in each channel’s Cloud Medical Record.</p></div><button id="clearReports" class="button quiet">Clear local copies</button></div><div id="savedReports" class="saved-list"><p class="empty">Your saved reports will appear here.</p></div></section>
 </div>
 </main>
-<footer>TrivexaAI · AI Channel Doctor · Honest insights, practical actions.</footer>
+<footer>TrivexaAI · Channel Health Center · Evidence first. Clear care. No invented findings.</footer>
 <script type="module" src="./app.js"></script>
 </body></html>
