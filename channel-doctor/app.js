@@ -115,15 +115,30 @@ async function refreshChannels(){
  if(!channels.length){const empty=document.createElement("div");empty.className="empty-state";empty.innerHTML='<div class="large-icon">✦</div><h3>Your channel health journey starts here</h3><p>Register your first YouTube channel to create its private health record. Checkups, diagnoses and treatments will stay separate for every channel.</p><button type="button" class="button primary" id="emptyAddChannel">Register Your First Channel</button>';host.append(empty);$("emptyAddChannel").onclick=()=>openRegister();return}
  for(const ch of channels){
   const card=document.createElement("article");card.className="saved-channel-card";
-  const info=document.createElement("div"),title=document.createElement("h3"),meta=document.createElement("p"),url=document.createElement("a"),actions=document.createElement("div"),edit=document.createElement("button"),archive=document.createElement("button");
+  const info=document.createElement("div"),title=document.createElement("h3"),meta=document.createElement("p"),url=document.createElement("a"),actions=document.createElement("div"),edit=document.createElement("button"),archive=document.createElement("button"),remove=document.createElement("button");
   title.textContent=ch.channelName;meta.textContent=ch.niche+" · "+(ch.format||"Format not set")+" · Added "+new Date(ch.createdAt*1000).toLocaleDateString();
   info.append(title,meta);
   if(ch.channelUrl){url.href=ch.channelUrl;url.target="_blank";url.rel="noopener noreferrer";url.textContent="Open YouTube channel";info.append(url)}
   actions.className="saved-channel-actions";edit.className="button secondary";edit.type="button";edit.textContent="Edit";edit.onclick=()=>openRegister(ch);
-  archive.className="button quiet";archive.type="button";archive.textContent="Archive";archive.onclick=async()=>{if(!confirm("Archive "+ch.channelName+"? Its medical history will be preserved."))return;archive.disabled=true;try{await workerRequest({action:"channel_doctor_channel_archive",channelId:ch.id});await refreshChannels()}catch(e){alert(e.message||"Could not archive channel.");archive.disabled=false}};
+  archive.className="button quiet";archive.type="button";archive.textContent="Archive";archive.onclick=async()=>{if(!confirm("Archive "+ch.channelName+"? Its medical history will be preserved and can be restored only through support."))return;archive.disabled=true;try{await workerRequest({action:"channel_doctor_channel_archive",channelId:ch.id});await refreshChannels()}catch(e){alert(e.message||"Could not archive channel.");archive.disabled=false}};
+  remove.className="button danger";remove.type="button";remove.textContent="Delete";remove.setAttribute("aria-label","Permanently delete "+ch.channelName+" and its medical history");remove.onclick=()=>deleteChannel(ch,remove);
   const start=document.createElement("button");start.className="button primary";start.type="button";start.textContent="Open Health Center";start.onclick=()=>openChannelWorkspace(ch);
-  actions.append(start,edit,archive);card.append(info,actions);host.append(card);
+  actions.append(start,edit,archive,remove);card.append(info,actions);host.append(card);
  }
+}
+async function deleteChannel(ch,button){
+ const warning="Permanently delete “"+ch.channelName+"” and ALL of its cloud medical history (checkups, reports, cases, treatments, follow-ups and Doctor conversations), plus report copies saved in this browser? This cannot be undone. Other channels will not be affected.";
+ if(!confirm(warning))return;
+ button.disabled=true;button.textContent="Deleting…";
+ try{
+  await workerRequest({action:"channel_doctor_channel_delete",channelId:ch.id});
+  save(load().filter(report=>report.channelId!==ch.id));
+  if(active?.channelId===ch.id){active=null;$("reportPage").hidden=true;$("report").hidden=true}
+  if(activeChannelId===ch.id){activeChannelId=null;if(eligibilityTimer){clearInterval(eligibilityTimer);eligibilityTimer=null}$("channelWorkspace").hidden=true;$("medicalHistoryPanel").hidden=true}
+  const selector=$("registeredChannelSelect");if(selector&&selector.value===ch.id)selector.value="";
+  $("channelLibraryStatus").textContent="Channel and its associated cloud and browser-local records were permanently deleted.";
+  savedList();await refreshChannels();
+ }catch(error){alert(error.message||"The channel could not be deleted. No local copies were removed.");button.disabled=false;button.textContent="Delete"}
 }
 function openRegister(ch=null){
  const details=$("channelRegister"),form=$("channelRegisterForm");if(!details||!form)return;
@@ -157,65 +172,108 @@ function showChannelLibrary(){
 
 async function openMedicalHistory(channelId){
  activeChannelId=channelId;
- const panel=$("medicalHistoryPanel"),host=$("medicalHistoryContent");panel.hidden=false;host.textContent="Loading your channel records…";panel.scrollIntoView({behavior:"smooth"});
+ const panel=$("medicalHistoryPanel"),host=$("medicalHistoryContent");
+ panel.hidden=false;host.textContent="Loading your channel records…";panel.scrollIntoView({behavior:"smooth"});
  try{
   const data=await workerRequest({action:"channel_doctor_medical_history",channelId});
   $("medicalHistoryTitle").textContent=(data.channel?.channelName||"Channel")+" · Medical History";
-  const sections=[
-   ["Cases",data.cases||[],x=>"Case "+x.case_number+" · "+x.status+" · Opened "+new Date(Number(x.opened_at)*1000).toLocaleDateString()],
-   ["Checkups",data.checkups||[],x=>(x.overallScore==null?"Score pending":x.overallScore+"/100")+" · "+(x.severity||"Not rated")+" · "+new Date(Number(x.createdAt)*1000).toLocaleString()],
-   ["Treatments",data.treatments||[],x=>x.title+" · "+x.status+" · Priority "+x.priority],
-   ["Follow-ups",data.followups||[],x=>new Date(Number(x.due_at)*1000).toLocaleDateString()+" · "+x.status+" · "+(x.recommendation||"Follow-up review")],
-   ["Doctor conversation",data.conversations||[],x=>x.role.toUpperCase()+": "+x.message]
-  ];
   host.replaceChildren();
-  const activeCases=(data.cases||[]).filter(x=>x.status==="active");
-  const activeTreatments=(data.treatments||[]).filter(x=>["pending","in_progress","needs_improvement"].includes(x.status));
-  const upcoming=(data.followups||[]).filter(x=>!["completed","cancelled"].includes(x.status)).sort((a,b)=>Number(a.due_at)-Number(b.due_at));
-  const latestCheckup=(data.checkups||[]).slice().sort((a,b)=>Number(b.createdAt)-Number(a.createdAt))[0];
+  const cases=data.cases||[],checkups=data.checkups||[],treatments=data.treatments||[],followups=data.followups||[],conversations=data.conversations||[];
+  const activeCases=cases.filter(x=>x.status==="active");
+  const activeTreatments=treatments.filter(x=>["pending","in_progress","needs_improvement"].includes(x.status));
+  const upcoming=followups.filter(x=>!["completed","cancelled"].includes(x.status)).sort((a,b)=>Number(a.due_at)-Number(b.due_at));
+  const latestCheckup=checkups.slice().sort((a,b)=>Number(b.createdAt)-Number(a.createdAt))[0];
   const dashboard=document.createElement("section");dashboard.className="health-dashboard";
-  const dashboardTitle=document.createElement("div");dashboardTitle.className="health-dashboard-heading";dashboardTitle.innerHTML='<span class="step-label">CHANNEL HEALTH OVERVIEW</span><h3>Care dashboard</h3><p>Your current case, latest checkup, active treatments and next due date — based only on saved records.</p>';
+  const dashboardTitle=document.createElement("div");dashboardTitle.className="health-dashboard-heading";
+  dashboardTitle.innerHTML='<span class="step-label">CHANNEL HEALTH OVERVIEW</span><h3>Care dashboard</h3><p>A live snapshot of your latest checkup and current care plan. Older dated records remain available below.</p>';
   const metrics=document.createElement("div");metrics.className="health-metrics";
   const metric=(label,value,detail)=>{const box=document.createElement("article");box.className="health-metric";const l=document.createElement("span"),v=document.createElement("strong"),d=document.createElement("small");l.textContent=label;v.textContent=value;d.textContent=detail;box.append(l,v,d);metrics.append(box)};
   metric("Latest health score",latestCheckup?.overallScore==null?"Not assessed":latestCheckup.overallScore+" / 100",latestCheckup?("Coverage "+(latestCheckup.scoreCoverage??"unknown")+"% · "+new Date(Number(latestCheckup.createdAt)*1000).toLocaleDateString()):"No completed checkup yet");
   metric("Active cases",String(activeCases.length),activeCases.length?"Care plan remains open":"No active case recorded");
   metric("Active treatments",String(activeTreatments.length),activeTreatments.length?"Track progress below":"No active treatment recorded");
   const daysUntil=upcoming.length?Math.ceil((Number(upcoming[0].due_at)*1000-Date.now())/86400000):null;
-  const dueDetail=!upcoming.length?"No pending follow-up date":(daysUntil<0?Math.abs(daysUntil)+" day(s) overdue":daysUntil===0?"Due today": "Due in "+daysUntil+" day(s)")+" · "+upcoming[0].status;
+  const dueDetail=!upcoming.length?"No pending follow-up date":(daysUntil<0?Math.abs(daysUntil)+" day(s) overdue":daysUntil===0?"Due today":"Due in "+daysUntil+" day(s)")+" · "+upcoming[0].status;
   metric("Next follow-up",upcoming.length?new Date(Number(upcoming[0].due_at)*1000).toLocaleDateString():"Not scheduled",dueDetail);
   dashboard.append(dashboardTitle,metrics);host.append(dashboard);
-  
-  const latestCase=(data.cases||[]).slice().sort((a,b)=>Number(b.case_number)-Number(a.case_number))[0];
-  if(latestCase?.status==="closed"&&!(data.cases||[]).some(x=>x.status==="active")){
-   const reopen=document.createElement("button");reopen.type="button";reopen.className="button primary";reopen.textContent="Reopen a case and start a new checkup";
-   reopen.onclick=async()=>{reopen.disabled=true;try{await workerRequest({action:"channel_doctor_case_reopen",channelId,caseId:latestCase.id});const selector=$("registeredChannelSelect");if(selector)selector.value=channelId;await refreshCheckupEligibility(channelId);alert("A new case has been opened. Your first checkup is now available.");$("channelWorkspace").scrollIntoView({behavior:"smooth",block:"start"})}catch(error){alert(error.message||"Could not reopen the case.");reopen.disabled=false}};
-   host.append(reopen);
+
+  const latestCase=cases.slice().sort((a,b)=>Number(b.case_number)-Number(a.case_number))[0];
+  if(latestCase?.status==="closed"&&!activeCases.length){
+   const reopenCard=document.createElement("section");reopenCard.className="history-reopen-card";
+   const copy=document.createElement("div"),eyebrow=document.createElement("span"),title=document.createElement("h3"),desc=document.createElement("p");
+   eyebrow.className="step-label";eyebrow.textContent="CASE CLOSED";title.textContent="Your previous care case is complete";desc.textContent="If a new problem appears, reopen a new case. Your previous medical history will remain preserved.";
+   copy.append(eyebrow,title,desc);
+   const reopen=document.createElement("button");reopen.type="button";reopen.className="button primary";reopen.textContent="Reopen a case";
+   reopen.onclick=async()=>{reopen.disabled=true;try{await workerRequest({action:"channel_doctor_case_reopen",channelId,caseId:latestCase.id});const selector=$("registeredChannelSelect");if(selector)selector.value=channelId;await openMedicalHistory(channelId);await refreshCheckupEligibility(channelId);alert("A new case has been opened. Your first checkup is now available.")}catch(error){alert(error.message||"Could not reopen the case.");reopen.disabled=false}};
+   reopenCard.append(copy,reopen);host.append(reopenCard);
   }
-  const checkups=data.checkups||[];
-  if(checkups.length>=2){
-   const current=checkups[0],previous=checkups[1],compare=document.createElement("section"),heading=document.createElement("h3"),note=document.createElement("p"),list=document.createElement("div");
-   compare.className="history-section comparison-section";heading.textContent="Previous vs Current Checkup";note.textContent="Compare only categories with assessed scores. Evidence coverage and rubric versions can change, so score differences are not guarantees of channel performance.";
-   list.className="history-record-list";
-   const summary=document.createElement("article");summary.className="history-record";const delta=current.overallScore==null||previous.overallScore==null?"Overall score comparison unavailable":("Overall health: "+previous.overallScore+" → "+current.overallScore+" ("+(current.overallScore-previous.overallScore>=0?"+":"")+(current.overallScore-previous.overallScore)+") · Coverage "+previous.scoreCoverage+"% → "+current.scoreCoverage+"%");summary.textContent=delta;list.append(summary);
-   for(const key of ["readiness","title","description","strategy"]){const a=previous.scores?.[key],b=current.scores?.[key];const row=document.createElement("article");row.className="history-record";const av=a?.score==null?"Not assessed":a.score+"/100",bv=b?.score==null?"Not assessed":b.score+"/100";const change=a?.score==null||b?.score==null?" · Change unavailable":" · Change "+(b.score-a.score>=0?"+":"")+(b.score-a.score);row.textContent=key.charAt(0).toUpperCase()+key.slice(1)+": "+av+" → "+bv+change;list.append(row)}
-   compare.append(heading,note,list);host.append(compare);
-  }
-  const timelineEvents=[];
-  for(const item of data.checkups||[])timelineEvents.push({at:Number(item.createdAt||0),label:"Checkup · "+(item.overallScore==null?"Score pending":item.overallScore+"/100")+" · "+(item.severity||"unknown")});
-  for(const item of data.cases||[])timelineEvents.push({at:Number(item.updated_at||item.opened_at||0),label:"Case "+item.case_number+" · "+item.status});
-  for(const item of data.treatments||[])timelineEvents.push({at:Number(item.updated_at||item.created_at||0),label:"Treatment · "+item.title+" · "+item.status});
-  for(const item of data.followups||[])timelineEvents.push({at:Number(item.created_at||0),label:"Follow-up scheduled · "+new Date(Number(item.due_at)*1000).toLocaleDateString()+" · "+item.status});
-  timelineEvents.sort((a,b)=>b.at-a.at);
-  const timeline=document.createElement("section"),timelineTitle=document.createElement("h3"),timelineList=document.createElement("div");timeline.className="history-section";timelineTitle.textContent="Health Timeline";timelineList.className="history-record-list";
-  if(!timelineEvents.length){const empty=document.createElement("p");empty.className="empty";empty.textContent="Your channel timeline will appear here.";timeline.append(timelineTitle,empty)}
-  else{for(const event of timelineEvents.slice(0,40)){const row=document.createElement("article");row.className="history-record";row.textContent=new Date(event.at*1000).toLocaleString()+" · "+event.label;timelineList.append(row)}timeline.append(timelineTitle,timelineList)}
-  host.append(timeline);
-  for(const [title,items,format] of sections){
-   const section=document.createElement("section"),heading=document.createElement("h3"),list=document.createElement("div");section.className="history-section";heading.textContent=title;section.append(heading);
-   if(!items.length){const empty=document.createElement("p");empty.className="empty";empty.textContent="No "+title.toLowerCase()+" saved yet.";section.append(empty)}
-   else{list.className="history-record-list";for(const item of items){const row=document.createElement("article");row.className="history-record";row.textContent=format(item);if(title==="Checkups"){const open=document.createElement("button");open.type="button";open.className="button secondary";open.textContent="Open full report";open.onclick=()=>showReportPage({id:item.id,checkupId:item.id,caseId:item.caseId,channelId:activeChannelId,channelName:data.channel?.channelName||"Channel",createdAt:Number(item.createdAt)*1000,scores:item.scores||{},overallScore:item.overallScore,scoreCoverage:item.scoreCoverage,diagnosis:item.diagnosisDetails||{summary:item.diagnosis,severity:item.severity,coverage:item.scoreCoverage},sections:item.sections||{},evidence:{},provider:"ai-provider"});row.append(open)}if(title==="Treatments"){const controls=document.createElement("div"),select=document.createElement("select"),save=document.createElement("button");controls.className="treatment-controls";for(const [value,label] of [["pending","Pending"],["in_progress","In Progress"],["completed","Completed"],["needs_improvement","Needs More Improvement"],["not_required","No Longer Required"]]){const option=document.createElement("option");option.value=value;option.textContent=label;select.append(option)}select.value=item.status;save.type="button";save.className="button secondary";save.textContent="Update status";save.onclick=async()=>{save.disabled=true;try{await workerRequest({action:"channel_doctor_treatment_update",treatmentId:item.id,status:select.value});await openMedicalHistory(activeChannelId)}catch(error){alert(error.message||"Treatment status could not be updated.");save.disabled=false}};controls.append(select,save);row.append(controls)}list.append(row)}section.append(list)}
-   host.append(section);
-  }
+
+  const events=[];
+  const addEvent=(kind,item,ts,label)=>{const at=Number(ts||0);if(!at)return;const dateKey=new Date(at*1000).toLocaleDateString("en-CA");events.push({kind,item,at,dateKey,label})};
+  for(const item of checkups)addEvent("Checkup",item,item.createdAt,(item.overallScore==null?"Score pending":item.overallScore+"/100")+" · "+(item.severity||"Not rated"));
+  for(const item of cases)addEvent("Case",item,item.updated_at||item.opened_at,"Case "+item.case_number+" · "+item.status);
+  for(const item of treatments)addEvent("Treatment",item,item.updated_at||item.created_at,item.title+" · "+item.status);
+  for(const item of followups)addEvent("Follow-up",item,item.created_at||item.due_at,new Date(Number(item.due_at)*1000).toLocaleDateString()+" · "+item.status);
+  for(const item of conversations)addEvent("Doctor conversation",item,item.created_at,item.role==="assistant"?"Doctor response":"Your question");
+  events.sort((a,b)=>b.at-a.at);
+  const latestCheckupDate=latestCheckup?new Date(Number(latestCheckup.createdAt)*1000).toLocaleDateString("en-CA"):"";
+  const latestDate=latestCheckupDate||events[0]?.dateKey||"";
+  const grouped=new Map();
+  for(const event of events){if(!grouped.has(event.dateKey))grouped.set(event.dateKey,[]);grouped.get(event.dateKey).push(event)}
+  const historyShell=document.createElement("section");historyShell.className="history-archive";
+  const archiveHead=document.createElement("div");archiveHead.className="history-archive-heading";
+  const archiveCopy=document.createElement("div"),archiveEyebrow=document.createElement("span"),archiveTitle=document.createElement("h3"),archiveNote=document.createElement("p");
+  archiveEyebrow.className="step-label";archiveEyebrow.textContent="YOUR CHANNEL JOURNEY";archiveTitle.textContent="Medical History";archiveNote.textContent="The latest checkup date is shown first. Expand the archive to review earlier dates and every saved record.";
+  archiveCopy.append(archiveEyebrow,archiveTitle,archiveNote);
+  const toggle=document.createElement("button");toggle.type="button";toggle.className="button secondary history-toggle";
+  const olderDates=[...grouped.keys()].filter(key=>key!==latestDate);
+  toggle.textContent=olderDates.length?"Show More · "+olderDates.length+" earlier date(s)":"All available history shown";
+  toggle.disabled=!olderDates.length;
+  const latestWrap=document.createElement("div");latestWrap.className="history-date-group latest-date-group";
+  const olderWrap=document.createElement("div");olderWrap.className="history-older-dates";olderWrap.hidden=true;
+  const renderEvent=(event)=>{
+   const row=document.createElement("article");row.className="history-record history-record-rich";
+   const main=document.createElement("div"),badge=document.createElement("span"),title=document.createElement("strong"),detail=document.createElement("p");
+   badge.className="history-kind";badge.textContent=event.kind;title.textContent=event.label;
+   detail.textContent=event.kind==="Checkup"?"Saved checkup report":event.kind==="Treatment"?(event.item.instructions||event.item.problem||"Treatment details saved"):event.kind==="Follow-up"?(event.item.recommendation||"Follow-up review"):event.kind==="Doctor conversation"?event.item.message:event.kind==="Case"?(event.item.close_reason||"Case status record"):"";
+   main.append(badge,title,detail);row.append(main);
+   if(event.kind==="Checkup"){
+    const open=document.createElement("button");open.type="button";open.className="button secondary";open.textContent="Open full report";
+    open.onclick=()=>showReportPage({id:event.item.id,checkupId:event.item.id,caseId:event.item.caseId,channelId,channelName:data.channel?.channelName||"Channel",createdAt:Number(event.item.createdAt)*1000,scores:event.item.scores||{},overallScore:event.item.overallScore,scoreCoverage:event.item.scoreCoverage,diagnosis:event.item.diagnosisDetails||{summary:event.item.diagnosis,severity:event.item.severity,coverage:event.item.scoreCoverage},sections:event.item.sections||{},evidence:{},provider:"ai-provider"});
+    row.append(open);
+   }
+   if(event.kind==="Treatment"){
+    const controls=document.createElement("div"),select=document.createElement("select"),saveButton=document.createElement("button");
+    controls.className="treatment-controls";
+    for(const [value,label] of [["pending","Pending"],["in_progress","In Progress"],["completed","Completed"],["needs_improvement","Needs More Improvement"],["not_required","No Longer Required"]]){const option=document.createElement("option");option.value=value;option.textContent=label;select.append(option)}
+    select.value=event.item.status;saveButton.type="button";saveButton.className="button secondary";saveButton.textContent="Update status";
+    saveButton.onclick=async()=>{saveButton.disabled=true;try{await workerRequest({action:"channel_doctor_treatment_update",treatmentId:event.item.id,status:select.value});await openMedicalHistory(channelId)}catch(error){alert(error.message||"Treatment status could not be updated.");saveButton.disabled=false}};
+    controls.append(select,saveButton);row.append(controls);
+   }
+   return row;
+  };
+  const renderDateGroup=(dateKey,items,isLatest)=>{
+   const group=document.createElement("section");group.className="history-date-card"+(isLatest?" is-latest":"");
+   const heading=document.createElement("div");heading.className="history-date-heading";
+   const date=document.createElement("h4");date.textContent=new Date(items[0].at*1000).toLocaleDateString(undefined,{weekday:"long",year:"numeric",month:"long",day:"numeric"});
+   const count=document.createElement("span");count.textContent=items.length+" record(s)";
+   heading.append(date,count);group.append(heading);
+   const list=document.createElement("div");list.className="history-record-list";
+   for(const event of items)list.append(renderEvent(event));
+   group.append(list);return group;
+  };
+  if(latestDate&&grouped.has(latestDate))latestWrap.append(renderDateGroup(latestDate,grouped.get(latestDate),true));
+  else{const empty=document.createElement("p");empty.className="empty";empty.textContent="No medical history has been saved for this channel yet.";latestWrap.append(empty)}
+  for(const dateKey of olderDates){olderWrap.append(renderDateGroup(dateKey,grouped.get(dateKey),false))}
+  historyShell.append(archiveHead,latestWrap);
+  if(olderDates.length){
+   const controls=document.createElement("div");controls.className="history-archive-controls";
+   const less=document.createElement("button");less.type="button";less.className="button quiet";less.textContent="Show Less";
+   const change=(expanded)=>{olderWrap.hidden=!expanded;toggle.hidden=expanded;less.hidden=!expanded;historyShell.classList.toggle("archive-expanded",expanded)};
+   toggle.onclick=()=>change(true);less.onclick=()=>change(false);less.hidden=true;
+   controls.append(toggle,less);historyShell.append(olderWrap,controls);
+  }else{const controls=document.createElement("div");controls.className="history-archive-controls";controls.append(toggle);historyShell.append(controls)}
+  archiveHead.append(archiveCopy);
+  host.append(historyShell);
  }catch(error){host.textContent=error.message||"Could not load medical history."}
 }
 
