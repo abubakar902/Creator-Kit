@@ -8,8 +8,8 @@ test("medical history returns saved score breakdowns for comparison",()=>{
  assert.match(worker,/scores:report\.scores/);
 });
 test("frontend compares current and previous checkups and builds health timeline",()=>{
- assert.match(app,/How your checkup score changed/);
- assert.match(app,/Previous checkup:/);
- assert.match(app,/Saved activity · Newest first/);
- assert.match(app,/does not guarantee more views or growth/);
+ assert.match(app,/YOUR CHANNEL SUMMARY/);
+ assert.match(app,/latestCheckup/);
+ assert.match(app,/Checkups and activity/);
+ assert.match(app,/Scores are rubric-based content assessments, not YouTube algorithm scores/);
 });

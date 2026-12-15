@@ -13,7 +13,7 @@ h1{font-size:26px;margin:22px 0 8px}.muted{color:var(--muted);line-height:1.6;fo
 .mark{width:26px;height:26px;flex:none;display:grid;place-items:center;border-radius:50%;background:#302346;color:#d8c9f0;font-weight:800;font-size:13px}
 .step h2{font-size:14px;margin:2px 0 4px}.detail{font-size:12px;color:var(--muted);line-height:1.5;overflow-wrap:anywhere}
 button,a.btn{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:10px 15px;margin:8px 8px 0 0;border:1px solid #493466;border-radius:10px;background:#2a2042;color:white;text-decoration:none;font:inherit;font-size:13px;font-weight:750;cursor:pointer}
-button.primary{background:linear-gradient(100deg,#a78bfa,#e879f9);color:#1b102d;border:0}button:disabled{opacity:.6;cursor:wait}
+button.primary{background:linear-gradient(100deg,#a78bfa,#e879f9);color:#1b102d;border:0}button:disabled{opacity:.6;cursor:wait}.friendly-card{display:flex;gap:14px;align-items:flex-start;padding:18px;border:1px solid rgba(155,108,255,.38);border-radius:13px;background:rgba(155,108,255,.09)}.friendly-icon{width:34px;height:34px;flex:none;display:grid;place-items:center;border-radius:50%;background:#39245e;font-weight:900}.friendly-label{font-size:10px;letter-spacing:.13em;color:#c9a9ff;font-weight:850}.friendly-card h2{font-size:17px;margin:5px 0}.friendly-card p{font-size:13px;line-height:1.55;color:var(--muted);margin:5px 0}.friendly-card .friendly-solution{color:var(--text);font-weight:650}
 #overall{font-size:13px;margin-top:16px;white-space:pre-wrap;overflow-wrap:anywhere}
 </style>
   <link rel="stylesheet" href="../shared/premium-polish.css?v=20261212">
@@ -21,11 +21,11 @@ button.primary{background:linear-gradient(100deg,#a78bfa,#e879f9);color:#1b102d;
 <body><main class="wrap">
 <a class="brand" href="../">Trivexa<span>AI</span></a>
 <h1>Account Connection Test</h1>
-<p class="muted">Yeh test login, Worker ka basic response, CORS preflight aur account read ko alag alag check karta hai. Yeh koi account change nahi karta. Firebase token screen par kabhi show nahi hota.</p>
+<p class="muted">Check your account connection and get simple steps if something needs attention.</p>
 <section class="panel">
-<div class="step"><div class="mark" id="m1">1</div><div><h2>Firebase setup</h2><div class="detail" id="s1">Waiting…</div></div></div><div class="step"><div class="mark" id="m2">2</div><div><h2>Google login session</h2><div class="detail" id="s2">Waiting…</div></div></div><div class="step"><div class="mark" id="m3">3</div><div><h2>Firebase token refresh</h2><div class="detail" id="s3">Waiting…</div></div></div><div class="step"><div class="mark" id="m4">4</div><div><h2>Cloudflare Worker reachability (simple GET)</h2><div class="detail" id="s4">Waiting…</div></div></div><div class="step"><div class="mark" id="m5">5</div><div><h2>Worker CORS + Authorization preflight</h2><div class="detail" id="s5">Waiting…</div></div></div><div class="step"><div class="mark" id="m6">6</div><div><h2>Secure account request (auth_me)</h2><div class="detail" id="s6">Waiting…</div></div></div><div class="step"><div class="mark" id="m7">7</div><div><h2>Admin users list request (read-only)</h2><div class="detail" id="s7">Waiting…</div></div></div>
-<div id="overall" class="muted" role="status" aria-live="polite">Test starting…</div>
-<button class="primary" id="run" type="button">Run test again</button>
+<section class="friendly-card" id="friendlySummary" role="status" aria-live="polite"><div class="friendly-icon" id="friendlyIcon">…</div><div><span class="friendly-label">CONNECTION STATUS</span><h2 id="friendlyTitle">Checking your connection…</h2><p id="friendlyBody">Please wait while we securely check your account and website connection.</p><p class="friendly-solution" id="friendlySolution">No action is needed yet.</p></div></section><div id="technicalReport" hidden><div class="step"><div class="mark" id="m1">1</div><div><h2>Firebase setup</h2><div class="detail" id="s1">Waiting…</div></div></div><div class="step"><div class="mark" id="m2">2</div><div><h2>Google login session</h2><div class="detail" id="s2">Waiting…</div></div></div><div class="step"><div class="mark" id="m3">3</div><div><h2>Firebase token refresh</h2><div class="detail" id="s3">Waiting…</div></div></div><div class="step"><div class="mark" id="m4">4</div><div><h2>Cloudflare Worker reachability (simple GET)</h2><div class="detail" id="s4">Waiting…</div></div></div><div class="step"><div class="mark" id="m5">5</div><div><h2>Worker CORS + Authorization preflight</h2><div class="detail" id="s5">Waiting…</div></div></div><div class="step"><div class="mark" id="m6">6</div><div><h2>Secure account request (auth_me)</h2><div class="detail" id="s6">Waiting…</div></div></div><div class="step"><div class="mark" id="m7">7</div><div><h2>Admin users list request (read-only)</h2><div class="detail" id="s7">Waiting…</div></div></div>
+<div id="overall" class="muted" role="status" aria-live="polite">Test starting…</div></div>
+<button class="primary" id="run" type="button">Check again</button>
 <a class="btn" href="./account.html">Back to My Account</a>
 <a class="btn" id="adminDashboardLink" href="./admin.html" hidden>Open Admin Dashboard</a>
 </section></main>
@@ -38,10 +38,29 @@ function setStep(n,state,detail){
  $("s"+n).textContent=detail;
 }
 function safeJson(value){return value&&typeof value==="object"?value:{};}
+function setFriendly(ok,title,body,solution){
+ $("friendlyIcon").textContent=ok?"✓":"!";
+ $("friendlyIcon").style.background=ok?"#174b3a":"#54283e";
+ $("friendlyTitle").textContent=title;
+ $("friendlyBody").textContent=body;
+ $("friendlySolution").textContent=solution;
+}
+function friendlyFailure(stage){
+ const help={
+  1:["Sign-in service is unavailable","We could not load the account sign-in service.","Refresh this page. If the problem continues, open My Account and try again later."],
+  2:["Please sign in again","Your account session could not be confirmed.","Open My Account, sign in with Google again, then return here."],
+  3:["Your sign-in needs refreshing","Your account could not complete a secure sign-in refresh.","Sign out, sign in again, and run this check once more."],
+  4:["Website connection problem","Your browser could not reach one of TrivexaAI's services.","Check your internet connection, then press Check again."],
+  5:["Secure connection could not be completed","Your browser could not complete the secure website connection.","Refresh the page and try again. If it continues, try another network."],
+  6:["Account connection needs attention","TrivexaAI could not confirm your account details.","Open My Account and sign in again. If the issue remains, contact support."],
+  7:["Administrator check could not be completed","The administrator-only check did not finish successfully.","Please contact the site owner. Your account data was not changed."]
+ };
+ const item=help[stage]||help[6];setFriendly(false,item[0],item[1],item[2]);
+}
 async function readBody(response){try{return safeJson(await response.json());}catch{return {};}}
 async function run(){
  $("adminDashboardLink").hidden=true;
- $("run").disabled=true;$("overall").textContent="Testing…";
+ $("run").disabled=true;$("overall").textContent="Testing…";$("technicalReport").hidden=true;$("friendlySummary").hidden=false;setFriendly(true,"Checking your connection…","Please wait while we securely check your account and website connection.","No action is needed yet.");
  for(let n=1;n<=7;n++)setStep(n,"wait","Waiting…");
  let token="";
  try{
@@ -89,10 +108,14 @@ async function run(){
   const data=await readBody(response);
   if(!response.ok)throw Object.assign(new Error("Worker returned HTTP "+response.status+(data.code?" ("+data.code+")":"")+": "+(data.error||"No error detail.")),{stage:6});
   if(!data.user||!data.access)throw Object.assign(new Error("Worker response missing user/access fields."),{stage:6});
-  // Never expose the Admin Dashboard shortcut unless the authenticated Worker confirms the admin role.
-  $("adminDashboardLink").hidden=data.user.role!=="admin";
+  // Detailed technical diagnostics are shown only after the authenticated Worker confirms an administrator role.
+  const isAdmin=data.user.role==="admin";
+  $("adminDashboardLink").hidden=!isAdmin;
+  $("technicalReport").hidden=!isAdmin;
+  $("friendlySummary").hidden=isAdmin;
   setStep(6,"pass","Account request succeeded. Signed-in role: "+(data.user.role||"user")+".");
-  if(data.user.role!=="admin"){
+  if(!isAdmin){
+   setFriendly(true,"Everything is connected","Your account and TrivexaAI website connection are working normally.","You are all set. No further action is needed.");
    setStep(7,"wait","Skipped: this extra check is available only for an administrator account.");
    $("overall").textContent="SUCCESS: Firebase, Worker connection, CORS preflight, and account request are working. Admin list test skipped because this account is not an admin.";
   }else{
@@ -115,8 +138,9 @@ async function run(){
   }
  }catch(error){
   const stage=Number(error?.stage)||6;
+  friendlyFailure(stage);
   for(let n=stage;n<=7;n++)if($("s"+n).textContent==="Waiting…"||n===stage)setStep(n,"fail",n===stage?(error?.message||"Test failed."):"Not tested because an earlier step failed.");
-  $("overall").textContent="FAILED AT STEP "+stage+": "+(error?.message||"Unknown error.")+"\n\nKoi token ya password display nahi hua.";
+  $("overall").textContent="FAILED AT STEP "+stage+": "+(error?.message||"Unknown error.")+"\n\nNo token or password was displayed.";
  }finally{$("run").disabled=false;token="";}
 }
 $("run").addEventListener("click",run);run();

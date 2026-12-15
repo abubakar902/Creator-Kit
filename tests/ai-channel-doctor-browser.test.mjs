@@ -54,7 +54,7 @@ function makeBrowser({ accessError = null, auditResult = null, providerDiagnosti
       calls.push(payload);
       if (payload.action === "channel_doctor_workspace_access") {
         if (accessError) throw accessError;
-        return { ok: true, providerDiagnosticsAvailable };
+        return { ok: true, allowed: true, access: "approved", providerDiagnosticsAvailable };
       }
       if (payload.action === "channel_doctor_channel_list") return { channels: [{ id: "test-channel-id", channelName: "Sample Channel", niche: "Technology", channelUrl: "", language: "English", format: "Shorts", description: "A channel for beginners", audience: "", goal: "Build a consistent content strategy", subscribers: null, averageViews: null, profileDetails: {recentVideos:["How to start coding"],competitors:[],totalVideos:12} }] };
       if (payload.action === "channel_doctor_checkup_status") return checkupStatus;

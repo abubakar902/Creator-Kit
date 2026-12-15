@@ -22,7 +22,7 @@ test("collapsed activity shows only the latest checkup, its task update and its 
  assert.match(app,/e\.item\.checkup_id===latestCheckup\.id/);
  assert.match(app,/const featuredEvents=\[latestCheckupEvent,latestTreatment,latestFollowup\]/);
  assert.match(app,/LATEST CHECKUP/);
- assert.match(app,/Show More · \+olderDates\.length\+" earlier date\(s\)"/);
+ assert.match(app,/Show More · "\+olderDates\.length\+" earlier date\(s\)"/);
  assert.match(app,/history-archive-date/);
- assert.doesNotMatch(app,/Saved activity · Newest first/);
+ assert.match(app,/Checkups and activity/);
 });

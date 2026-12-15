@@ -32,10 +32,10 @@ test("duplicate registration summary is removed while the primary Add New Channe
 });
 
 test("medical history defaults to the latest checkup date and expands older dates on demand",()=>{
- assert.match(app,/latestCheckupDate/);
+ assert.match(app,/latestCheckupEvent/);
  assert.match(app,/latest-date-group/);
  assert.match(app,/history-older-dates/);
- assert.match(app,/Show More/);
+ assert.match(app,/Show More · /);
  assert.match(app,/Show Less/);
  assert.match(app,/olderWrap\.hidden=true/);
  assert.match(app,/history-date-group/);
