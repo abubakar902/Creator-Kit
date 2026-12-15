@@ -218,5 +218,5 @@ $("exportMedicalPdf").addEventListener("click",()=>exportAsPdf($("medicalHistory
 $("copyReport").onclick=async()=>{if(active)try{await navigator.clipboard.writeText(reportText(active));$("copyReport").textContent="Copied"}catch{$("copyReport").textContent="Unavailable"}};
 $("downloadReport").onclick=()=>{if(!active)return;const u=URL.createObjectURL(new Blob([reportText(active)],{type:"text/plain"})),a=document.createElement("a");a.href=u;a.download="TrivexaAI-Channel-Doctor-Report.txt";a.click();URL.revokeObjectURL(u)};
 $("deleteReport").onclick=()=>{if(!active)return;save(load().filter(x=>x.id!==active.id));active=null;savedList();closeReportPage()};
-$("clearReports").onclick=()=>{if(confirm("Delete all reports saved in this browser?")){save([]);$("report").hidden=true;active=null;savedList()}};
+$("clearReports").onclick=()=>{if(confirm("Delete all reports saved in this browser?")){save([]);active=null;if(!$("reportPage").hidden)closeReportPage();else $("report").hidden=true;savedList()}};
 init();
