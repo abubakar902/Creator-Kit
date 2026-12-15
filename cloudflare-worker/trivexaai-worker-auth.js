@@ -1140,7 +1140,7 @@ async function accountAction(body, env, user, reply) {
       if(message.length<2||message.length>1800)return reply({error:"Your message must be between 2 and 1,800 characters."},400);
       const channel=await env.TRIVEXA_DB.prepare("SELECT id,channel_name,niche,language,content_format,description,audience,goal,subscribers,average_views FROM channel_doctor_channels WHERE id=? AND uid=? AND archived_at IS NULL").bind(channelId,user.uid).first();
       if(!channel)return reply({error:"Saved channel not found."},404);
-      const checkup=await env.TRIVEXA_DB.prepare("SELECT id,report_json FROM channel_doctor_checkups WHERE id=? AND channel_id=? AND uid=?").bind(checkupId,channelId,user.uid).first();
+      const checkup=await env.TRIVEXA_DB.prepare("SELECT id,case_id,report_json FROM channel_doctor_checkups WHERE id=? AND channel_id=? AND uid=?").bind(checkupId,channelId,user.uid).first();
       if(!checkup)return reply({error:"This report was not found for the selected channel."},404);
       let report={};try{report=JSON.parse(checkup.report_json||"{}")}catch{}
       const recent=await env.TRIVEXA_DB.prepare("SELECT role,message FROM channel_doctor_conversations WHERE uid=? AND channel_id=? AND checkup_id=? ORDER BY created_at DESC LIMIT 12").bind(user.uid,channelId,checkupId).all();
@@ -1161,14 +1161,7 @@ async function accountAction(body, env, user, reply) {
         }catch(error){lastError=error;console.warn("Channel Doctor conversation model failed:",model,error?.message||error)}
       }
       if(!answer)return reply({error:"The Doctor could not prepare a clarification right now. Your answer was not saved; please retry.",code:"DOCTOR_CONVERSATION_FAILED"},502);
-      let caseRow=await env.TRIVEXA_DB.prepare("SELECT id FROM channel_doctor_cases WHERE uid=? AND channel_id=? AND status='active' ORDER BY opened_at DESC LIMIT 1").bind(user.uid,channelId).first();
-      if(!caseRow){
-        const lastCase=await env.TRIVEXA_DB.prepare("SELECT COALESCE(MAX(case_number),0) AS last_number FROM channel_doctor_cases WHERE uid=? AND channel_id=?").bind(user.uid,channelId).first();
-        const newCaseId=crypto.randomUUID();
-        await env.TRIVEXA_DB.prepare("INSERT INTO channel_doctor_cases(id,uid,channel_id,status,case_number,opened_at,created_at,updated_at) VALUES(?,?,?,'active',?,?,?,?)").bind(newCaseId,user.uid,channelId,Number(lastCase?.last_number||0)+1,now,now,now).run();
-        caseRow={id:newCaseId};
-      }
-      const caseId=caseRow.id;
+      const caseId=checkup.case_id;
       await env.TRIVEXA_DB.prepare("INSERT INTO channel_doctor_conversations(id,uid,channel_id,case_id,checkup_id,role,message,question_key,created_at) VALUES(?,?,?,?,?,?,?,?,?)").bind(crypto.randomUUID(),user.uid,channelId,caseId,checkupId,"user",message,"",now).run();
       await env.TRIVEXA_DB.prepare("INSERT INTO channel_doctor_conversations(id,uid,channel_id,case_id,checkup_id,role,message,question_key,created_at) VALUES(?,?,?,?,?,?,?,?,?)").bind(crypto.randomUUID(),user.uid,channelId,caseId,checkupId,"assistant",answer,"",now+1).run();
       return reply({success:true,answer,model:usedModel,conversationSaved:true});
