@@ -1294,11 +1294,11 @@ async function accountAction(body, env, user, reply) {
       const todayStart=Math.floor(now/86400)*86400,tomorrowStart=todayStart+86400;
       await env.TRIVEXA_DB.prepare("UPDATE channel_doctor_followups SET status=CASE WHEN due_at<? THEN 'overdue' WHEN due_at<? THEN 'due_today' ELSE 'upcoming' END,updated_at=? WHERE uid=? AND channel_id=? AND status IN ('upcoming','due_today','overdue')").bind(todayStart,tomorrowStart,now,user.uid,channelId).run();
       const [cases,checkups,treatments,followups,conversations]=await Promise.all([
-        env.TRIVEXA_DB.prepare("SELECT id,status,case_number,opened_at,closed_at,close_reason,updated_at FROM channel_doctor_cases WHERE uid=? AND channel_id=? ORDER BY case_number DESC LIMIT 50").bind(user.uid,channelId).all(),
-        env.TRIVEXA_DB.prepare("SELECT id,case_id,report_json,overall_score,score_coverage,diagnosis,severity,evidence_version,created_at FROM channel_doctor_checkups WHERE uid=? AND channel_id=? ORDER BY created_at DESC LIMIT 20").bind(user.uid,channelId).all(),
-        env.TRIVEXA_DB.prepare("SELECT id,case_id,checkup_id,title,problem,evidence,severity,instructions,priority,status,created_at,updated_at,completed_at FROM channel_doctor_treatments WHERE uid=? AND channel_id=? ORDER BY created_at DESC LIMIT 100").bind(user.uid,channelId).all(),
-        env.TRIVEXA_DB.prepare("SELECT id,case_id,checkup_id,due_at,status,recommendation,created_at,updated_at,completed_at FROM channel_doctor_followups WHERE uid=? AND channel_id=? ORDER BY due_at DESC LIMIT 50").bind(user.uid,channelId).all(),
-        env.TRIVEXA_DB.prepare("SELECT id,case_id,checkup_id,role,message,question_key,created_at FROM channel_doctor_conversations WHERE uid=? AND channel_id=? ORDER BY created_at DESC LIMIT 100").bind(user.uid,channelId).all()
+        env.TRIVEXA_DB.prepare("SELECT id,status,case_number,opened_at,closed_at,close_reason,updated_at FROM channel_doctor_cases WHERE uid=? AND channel_id=? ORDER BY case_number DESC").bind(user.uid,channelId).all(),
+        env.TRIVEXA_DB.prepare("SELECT id,case_id,report_json,overall_score,score_coverage,diagnosis,severity,evidence_version,created_at FROM channel_doctor_checkups WHERE uid=? AND channel_id=? ORDER BY created_at DESC").bind(user.uid,channelId).all(),
+        env.TRIVEXA_DB.prepare("SELECT id,case_id,checkup_id,title,problem,evidence,severity,instructions,priority,status,created_at,updated_at,completed_at FROM channel_doctor_treatments WHERE uid=? AND channel_id=? ORDER BY created_at DESC").bind(user.uid,channelId).all(),
+        env.TRIVEXA_DB.prepare("SELECT id,case_id,checkup_id,due_at,status,recommendation,created_at,updated_at,completed_at FROM channel_doctor_followups WHERE uid=? AND channel_id=? ORDER BY due_at DESC").bind(user.uid,channelId).all(),
+        env.TRIVEXA_DB.prepare("SELECT id,case_id,checkup_id,role,message,question_key,created_at FROM channel_doctor_conversations WHERE uid=? AND channel_id=? ORDER BY created_at DESC").bind(user.uid,channelId).all()
       ]);
       const normalizedCheckups=(checkups.results||[]).map(row=>{let report={};try{report=JSON.parse(row.report_json||"{}")}catch{}return{id:row.id,caseId:row.case_id,overallScore:row.overall_score===null?null:Number(row.overall_score),scoreCoverage:Number(row.score_coverage||0),diagnosis:row.diagnosis,severity:row.severity,evidenceVersion:row.evidence_version,createdAt:Number(row.created_at),scores:report.scores||{},diagnosisDetails:report.diagnosis||{},sections:report.sections||{}}});
       const normalizedConversations=(conversations.results||[]).reverse();
@@ -1366,6 +1366,26 @@ async function accountAction(body, env, user, reply) {
         const result=await env.TRIVEXA_DB.prepare("UPDATE channel_doctor_channels SET channel_name=?,niche=?,language=?,content_format=?,description=?,audience=?,goal=?,subscribers=?,average_views=?,recent_videos_json=?,updated_at=? WHERE id=? AND uid=? AND archived_at IS NULL").bind(channelName,niche,clean(body.language,60),clean(body.format,60),clean(body.description,5000),clean(body.audience,200),clean(body.goal,160),subscribers,averageViews,profileDetails,now,id,user.uid).run();
         if(!result.meta?.changes)return reply({error:"Saved channel not found."},404);
         return reply({success:true,updatedAt:now});
+      }
+      if (a === "channel_doctor_channel_delete") {
+        const id=String(body.channelId||"");
+        if(!validId(id))return reply({error:"A valid saved channel is required."},400);
+        const owned=await env.TRIVEXA_DB.prepare("SELECT id FROM channel_doctor_channels WHERE id=? AND uid=?").bind(id,user.uid).first();
+        if(!owned)return reply({error:"Saved channel not found.",code:"CHANNEL_NOT_FOUND"},404);
+        // Explicit child-first deletion keeps the operation complete even if a future schema
+        // change alters a foreign-key cascade. D1 batch executes this deletion set atomically.
+        const results=await env.TRIVEXA_DB.batch([
+          env.TRIVEXA_DB.prepare("DELETE FROM channel_doctor_treatments WHERE channel_id=? AND uid=?").bind(id,user.uid),
+          env.TRIVEXA_DB.prepare("DELETE FROM channel_doctor_followups WHERE channel_id=? AND uid=?").bind(id,user.uid),
+          env.TRIVEXA_DB.prepare("DELETE FROM channel_doctor_conversations WHERE channel_id=? AND uid=?").bind(id,user.uid),
+          env.TRIVEXA_DB.prepare("DELETE FROM channel_doctor_checkups WHERE channel_id=? AND uid=?").bind(id,user.uid),
+          env.TRIVEXA_DB.prepare("DELETE FROM channel_doctor_cases WHERE channel_id=? AND uid=?").bind(id,user.uid),
+          env.TRIVEXA_DB.prepare("DELETE FROM channel_doctor_due_date_repairs WHERE channel_id=? AND uid=?").bind(id,user.uid),
+          env.TRIVEXA_DB.prepare("DELETE FROM channel_doctor_checkup_claims WHERE channel_id=? AND uid=?").bind(id,user.uid),
+          env.TRIVEXA_DB.prepare("DELETE FROM channel_doctor_channels WHERE id=? AND uid=?").bind(id,user.uid)
+        ]);
+        if(!results?.length||Number(results[results.length-1]?.meta?.changes||0)!==1)return reply({error:"The saved channel could not be deleted. Please refresh and try again.",code:"CHANNEL_DELETE_FAILED"},409);
+        return reply({success:true,deletedChannelId:id,deletedRecords:true});
       }
       if (a === "channel_doctor_channel_archive") {
         const id=String(body.channelId||"");

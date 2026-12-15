@@ -153,9 +153,11 @@ test("test-shifted due dates are repaired once per active case without deleting 
  assert.match(worker,/CHECKUP_IN_PROGRESS/);
  assert.match(worker,/DELETE FROM channel_doctor_checkup_claims WHERE claim_key=\? AND uid=\?/);
  assert.match(worker,/DELETE FROM channel_doctor_checkup_claims WHERE claimed_at</);
- assert.doesNotMatch(worker,/DELETE FROM channel_doctor_checkups/);
- assert.doesNotMatch(worker,/DELETE FROM channel_doctor_treatments/);
- assert.doesNotMatch(worker,/DELETE FROM channel_doctor_conversations/);
+ const eligibility=worker.slice(worker.indexOf("async function getChannelDoctorCheckupEligibility"),worker.indexOf("\nasync function ",worker.indexOf("async function getChannelDoctorCheckupEligibility")+20));
+ assert.ok(eligibility.length>0,"checkup eligibility helper must be present");
+ assert.doesNotMatch(eligibility,/DELETE FROM channel_doctor_checkups/);
+ assert.doesNotMatch(eligibility,/DELETE FROM channel_doctor_treatments/);
+ assert.doesNotMatch(eligibility,/DELETE FROM channel_doctor_conversations/);
 });
 
 test("premium visual polish keeps report Q&A and responsive layouts intact",()=>{
@@ -191,9 +193,11 @@ test("test-shifted due dates are repaired once per active case without deleting 
  assert.match(worker,/CHECKUP_IN_PROGRESS/);
  assert.match(worker,/DELETE FROM channel_doctor_checkup_claims WHERE claim_key=\? AND uid=\?/);
  assert.match(worker,/DELETE FROM channel_doctor_checkup_claims WHERE claimed_at</);
- assert.doesNotMatch(worker,/DELETE FROM channel_doctor_checkups/);
- assert.doesNotMatch(worker,/DELETE FROM channel_doctor_treatments/);
- assert.doesNotMatch(worker,/DELETE FROM channel_doctor_conversations/);
+ const eligibility=worker.slice(worker.indexOf("async function getChannelDoctorCheckupEligibility"),worker.indexOf("\nasync function ",worker.indexOf("async function getChannelDoctorCheckupEligibility")+20));
+ assert.ok(eligibility.length>0,"checkup eligibility helper must be present");
+ assert.doesNotMatch(eligibility,/DELETE FROM channel_doctor_checkups/);
+ assert.doesNotMatch(eligibility,/DELETE FROM channel_doctor_treatments/);
+ assert.doesNotMatch(eligibility,/DELETE FROM channel_doctor_conversations/);
 });
 
 test("premium visual polish keeps report Q&A and responsive layouts intact",()=>{

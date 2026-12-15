@@ -222,3 +222,66 @@ footer{color:#9385aa;padding:32px 16px}
 @media(max-width:800px){.hero{grid-template-columns:1fr;padding-top:34px}.hero-art{height:170px;max-width:360px;width:100%;margin:0 auto}.workspace-grid{grid-template-columns:1fr}.panel-heading{align-items:flex-start}.saved-channel-card{flex-direction:column;align-items:stretch}.saved-channel-actions{display:flex;flex-wrap:wrap}.report-header{gap:14px}.report-actions{display:flex;flex-wrap:wrap}.conversation-message{max-width:96%}}
 @media(max-width:520px){.shell{width:min(100% - 24px,1180px)}.topbar{height:62px;padding:0 14px}.brand{font-size:17px}.hero h1{font-size:42px;letter-spacing:-1.8px}.hero p{font-size:14px}.hero-pills{gap:6px}.hero-pills span{font-size:9px}.notice{display:block;font-size:11px}.notice strong{display:block;margin-bottom:4px}.panel-heading{flex-direction:column}.panel-heading>.button{width:100%}.form-panel{padding:18px}.run-checkup-card{padding:20px 16px}.health-metrics{grid-template-columns:1fr 1fr}.health-metric{padding:13px}.health-metric strong{font-size:23px}.report-header{display:block}.report-actions{margin-top:14px}.report-actions .button{flex:1 1 auto}.report-card{padding:16px}.overall-score{font-size:44px}.report-qa{padding:17px}.doctor-conversation-form{padding:12px}.saved-heading{gap:12px;align-items:flex-start}.checkup-schedule-status{font-size:11px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+
+
+/* Channel Doctor — deeper premium information architecture */
+:root{--cd-panel-glass:rgba(28,19,47,.88);--cd-line:rgba(197,165,255,.2);--cd-soft:rgba(155,108,255,.09)}
+.saved-channel-card{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:22px;padding:24px;background:linear-gradient(115deg,rgba(41,29,67,.96),rgba(22,15,39,.98) 68%);border:1px solid var(--cd-line);border-radius:22px}
+.saved-channel-card>div:first-child{min-width:0}
+.saved-channel-card h3{font-size:19px;letter-spacing:-.35px;margin:0 0 7px}
+.saved-channel-card p{color:#c2b4d8;line-height:1.6;margin:0 0 8px}
+.saved-channel-card a{display:inline-flex;margin-top:5px;color:#d5baff;font-size:12px}
+.saved-channel-actions{display:flex;justify-content:flex-end;align-items:center;gap:8px;flex-wrap:wrap}
+.button.danger{color:#ffdbe3;border:1px solid rgba(255,115,145,.38);background:linear-gradient(145deg,rgba(150,38,75,.24),rgba(76,22,49,.34))}
+.button.danger:hover{border-color:rgba(255,130,155,.72);background:rgba(164,43,82,.34)}
+.channel-register:not([open]){display:none}
+.medical-history-content{display:grid;gap:20px;max-width:100%;min-width:0}
+.medical-history-panel{overflow:hidden;position:relative}
+.medical-history-panel:before{content:"";display:block;height:2px;background:linear-gradient(90deg,transparent,#9b6cff 22%,#e879f9 55%,#9b6cff 82%,transparent);opacity:.8}
+.medical-history-panel>.panel-heading{padding-bottom:22px;border-bottom:1px solid rgba(190,157,255,.12)}
+.medical-history-panel .panel-heading h2{font-size:clamp(23px,3vw,31px);letter-spacing:-.8px;font-weight:900}
+.health-dashboard{padding:clamp(20px,3vw,30px);border-radius:23px;background:radial-gradient(ellipse at 95% 0%,rgba(232,121,249,.13),transparent 36%),linear-gradient(135deg,rgba(43,30,70,.98),rgba(19,13,34,.98));box-shadow:0 18px 48px rgba(4,2,12,.3),inset 0 1px rgba(255,255,255,.045)}
+.health-dashboard-heading h3{font-size:23px;letter-spacing:-.7px;margin:7px 0}
+.health-dashboard-heading p{font-size:13px;line-height:1.65}
+.health-metrics{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.health-metric{position:relative;overflow:hidden;min-height:116px;padding:17px;border-radius:17px;background:linear-gradient(145deg,rgba(155,108,255,.12),rgba(13,9,25,.55));border:1px solid rgba(197,165,255,.17)}
+.health-metric:after{content:"";position:absolute;inset:auto 14px 0;height:2px;background:linear-gradient(90deg,rgba(155,108,255,.75),rgba(232,121,249,.55),transparent)}
+.health-metric span{font-size:10px;letter-spacing:.8px;text-transform:uppercase}
+.health-metric strong{display:block;margin:11px 0 7px;font-size:clamp(19px,2vw,27px);line-height:1.1}
+.health-metric small{font-size:11px;line-height:1.55}
+.history-reopen-card{display:flex;justify-content:space-between;align-items:center;gap:20px;padding:22px 24px;border:1px solid rgba(140,240,189,.23);border-radius:20px;background:radial-gradient(ellipse at 90% 0%,rgba(140,240,189,.1),transparent 42%),linear-gradient(120deg,rgba(28,54,48,.34),rgba(27,18,45,.94))}
+.history-reopen-card h3{font-size:18px;margin:6px 0}
+.history-reopen-card p{font-size:12px;color:#c5b9d8;line-height:1.6;margin:0}
+.history-archive{padding:clamp(17px,3vw,26px);border:1px solid rgba(190,157,255,.2);border-radius:24px;background:linear-gradient(150deg,rgba(32,22,53,.97),rgba(17,11,30,.98));box-shadow:0 20px 55px rgba(4,2,12,.27)}
+.history-archive-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:18px;margin-bottom:18px}
+.history-archive-heading h3{font-size:clamp(22px,3vw,29px);letter-spacing:-.8px;margin:6px 0}
+.history-archive-heading p{max-width:680px;color:#bcaed2;font-size:12px;line-height:1.65;margin:0}
+.history-date-card{padding:18px;border:1px solid rgba(190,157,255,.16);border-radius:19px;background:linear-gradient(135deg,rgba(155,108,255,.075),rgba(255,255,255,.018))}
+.history-date-card.is-latest{border-color:rgba(190,157,255,.32);box-shadow:inset 3px 0 rgba(155,108,255,.8),0 10px 28px rgba(5,2,14,.16)}
+.history-date-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px;padding-bottom:13px;border-bottom:1px solid rgba(190,157,255,.13)}
+.history-date-heading h4{font-size:15px;font-weight:850;margin:0;letter-spacing:-.2px}
+.history-date-heading span{flex:none;padding:5px 9px;border:1px solid rgba(190,157,255,.17);border-radius:99px;background:rgba(155,108,255,.09);font-size:10px;color:#d6c3f2}
+.history-record-list{display:grid;gap:10px}
+.history-record-rich{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:14px;padding:15px 16px;border:1px solid rgba(190,157,255,.12);border-radius:15px;background:rgba(7,5,15,.25)}
+.history-record-rich>div:first-child{min-width:0}
+.history-record-rich strong{display:block;font-size:13px;line-height:1.5;margin:5px 0}
+.history-record-rich p{font-size:11px;line-height:1.6;color:#b9accd;white-space:pre-wrap;overflow-wrap:anywhere;margin:0}
+.history-kind{display:inline-flex;padding:4px 8px;border-radius:99px;background:rgba(155,108,255,.12);border:1px solid rgba(190,157,255,.16);font-size:9px;font-weight:850;letter-spacing:.7px;text-transform:uppercase;color:#d7c2ff}
+.history-record-rich .button{white-space:nowrap}
+.history-older-dates{display:grid;gap:12px;margin-top:13px}
+.history-archive-controls{display:flex;justify-content:center;gap:10px;margin-top:18px;padding-top:16px;border-top:1px solid rgba(190,157,255,.12)}
+.history-toggle{min-width:210px}
+.treatment-controls{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px}
+.treatment-controls select{min-width:155px}
+.history-date-group{min-width:0}
+@media(max-width:900px){.saved-channel-card{grid-template-columns:1fr}.saved-channel-actions{justify-content:flex-start}.health-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.history-archive-heading,.history-reopen-card{flex-direction:column;align-items:stretch}.history-record-rich{grid-template-columns:1fr}.history-record-rich>.button{width:100%}.history-date-heading{align-items:flex-start;flex-direction:column}.history-toggle{width:100%}.health-metrics{grid-template-columns:1fr 1fr}.health-metric{min-height:105px;padding:13px}.saved-channel-actions .button{flex:1 1 42%}}
+@media(max-width:380px){.health-metrics{grid-template-columns:1fr}.saved-channel-actions{display:grid;grid-template-columns:1fr 1fr}.saved-channel-actions .button{width:100%}}
+
+.history-category-legend{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.history-category-legend span{padding:5px 9px;border:1px solid rgba(190,157,255,.13);border-radius:99px;background:rgba(255,255,255,.025);font-size:9px;color:#c7b7dc}
+.history-timeline-label{font-size:11px;letter-spacing:1.1px;text-transform:uppercase;color:#bba7d9;margin:0 0 -8px}
+.history-comparison{margin-top:12px}
+.history-comparison h4{font-size:15px;margin:0 0 8px}
+.history-comparison p{font-size:11px;line-height:1.6;color:#c1b4d5}
+.history-comparison-summary{padding:12px 14px;border-radius:12px;background:rgba(155,108,255,.08);border:1px solid rgba(190,157,255,.13);color:#eee5ff!important}
