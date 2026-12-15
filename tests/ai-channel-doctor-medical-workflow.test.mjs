@@ -75,7 +75,8 @@ test("care dashboard displays an actionable next follow-up due date and refreshe
 test("saved-history reports do not claim missing thumbnails or competitors without original evidence",()=>{
  assert.match(app,/Thumbnail submission details are unavailable in this saved-history view/);
  assert.match(app,/Competitor comparison details are unavailable in this saved-history view/);
- assert.match(app,/Assessment details are unavailable in this report/);
+ assert.match(app,/Missing information summary/);
+  assert.match(app,/Original input details are unavailable in this saved-history view/);
 });
 
 
