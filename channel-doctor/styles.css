@@ -285,3 +285,66 @@ footer{color:#9385aa;padding:32px 16px}
 .history-comparison h4{font-size:15px;margin:0 0 8px}
 .history-comparison p{font-size:11px;line-height:1.6;color:#c1b4d5}
 .history-comparison-summary{padding:12px 14px;border-radius:12px;background:rgba(155,108,255,.08);border:1px solid rgba(190,157,255,.13);color:#eee5ff!important}
+
+
+/* Channel Doctor layout repair — prevent intrinsic-width collapse on narrow screens */
+#channelList,.saved-channels,.saved-channel-card,.saved-channel-card>div:first-child,
+.saved-channel-actions,#medicalHistoryPanel,#medicalHistoryContent,
+.medical-history-content>.health-dashboard,.history-archive,.history-date-group,
+.history-date-card,.history-record-list,.history-record-rich{min-width:0;max-width:100%;box-sizing:border-box}
+.saved-channels{width:100%;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr))}
+.saved-channel-card{
+ display:flex!important;flex-direction:column!important;align-items:stretch!important;
+ width:100%;min-width:0;padding:clamp(16px,2.5vw,22px);gap:16px
+}
+.saved-channel-card>div:first-child{display:block;width:100%;min-width:0}
+.saved-channel-card h3{
+ display:block;width:100%;max-width:100%;white-space:normal;overflow-wrap:anywhere;
+ word-break:normal;writing-mode:horizontal-tb;line-height:1.3
+}
+.saved-channel-card p{white-space:normal;overflow-wrap:anywhere;word-break:normal;line-height:1.55}
+.saved-channel-actions{
+ display:flex!important;width:100%;min-width:0;justify-content:flex-start;align-items:stretch;
+ flex-wrap:wrap;gap:9px;padding-top:14px;border-top:1px solid rgba(190,157,255,.12)
+}
+.saved-channel-actions .button{flex:1 1 auto;min-width:0;white-space:normal}
+.saved-channel-actions .button.primary{flex:1 1 100%}
+.medical-history-panel{display:block;width:100%;min-width:0;max-width:100%;overflow:hidden}
+.medical-history-panel>.panel-heading{width:100%;min-width:0}
+.medical-history-content{
+ display:grid!important;grid-template-columns:minmax(0,1fr)!important;
+ gap:16px;width:100%;min-width:0;max-width:100%;margin:18px 0 0
+}
+.medical-history-content>*{grid-column:1/-1;width:100%;min-width:0;max-width:100%}
+.health-dashboard,.history-reopen-card,.history-archive{width:100%;min-width:0;max-width:100%}
+.history-archive{padding:clamp(14px,2.5vw,26px)}
+.history-archive-heading,.history-date-heading{min-width:0}
+.history-record-rich{grid-template-columns:minmax(0,1fr) auto;min-width:0}
+.history-record-rich>div:first-child{min-width:0;max-width:100%}
+.history-record-rich strong,.history-record-rich p{
+ max-width:100%;white-space:normal;overflow-wrap:anywhere;word-break:normal;writing-mode:horizontal-tb
+}
+.history-record-rich p{white-space:pre-wrap}
+.history-record-rich .button{max-width:100%;white-space:normal}
+.health-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(max-width:600px){
+ .saved-channel-card{padding:16px!important}
+ .saved-channel-actions{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .saved-channel-actions .button{width:100%;min-width:0;padding:9px 8px;font-size:11px}
+ .saved-channel-actions .button.primary{grid-column:1/-1}
+ .medical-history-panel{padding:16px}
+ .medical-history-panel>.panel-heading{align-items:flex-start;flex-direction:column}
+ .medical-history-panel .report-actions{width:100%;display:flex;flex-wrap:wrap}
+ .medical-history-panel .report-actions .button{flex:1 1 auto}
+ .history-archive-heading,.history-reopen-card{align-items:stretch;flex-direction:column}
+ .history-record-rich{grid-template-columns:minmax(0,1fr)}
+ .history-record-rich .button{width:100%}
+ .history-date-heading{align-items:flex-start;flex-direction:column}
+ .health-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .health-metric{min-width:0}
+}
+@media(max-width:350px){
+ .health-metrics{grid-template-columns:minmax(0,1fr)}
+ .saved-channel-actions{grid-template-columns:minmax(0,1fr)}
+ .saved-channel-actions .button.primary{grid-column:auto}
+}

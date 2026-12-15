@@ -47,3 +47,11 @@ test("high-score auto-close and user reopen behavior remain unchanged",()=>{
  assert.match(worker,/channel_doctor_case_reopen/);
  assert.match(app,/Reopen a case and start a new checkup/);
 });
+
+test("channel cards and medical history keep full-width readable layout on narrow screens",()=>{
+ assert.match(css,/\.saved-channel-card\{[\s\S]*?display:flex!important;flex-direction:column!important/);
+ assert.match(css,/\.saved-channel-card h3\{[\s\S]*?writing-mode:horizontal-tb/);
+ assert.match(css,/\.medical-history-content\{[\s\S]*?grid-template-columns:minmax\(0,1fr\)!important/);
+ assert.match(css,/@media\(max-width:600px\)/);
+ assert.match(css,/\.history-record-rich\{grid-template-columns:minmax\(0,1fr\)/);
+});
