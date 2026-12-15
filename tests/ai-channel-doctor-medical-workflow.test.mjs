@@ -29,10 +29,10 @@ test("audit flow remains Gemini-only and saves server-computed health records",(
 
 test("frontend provides cloud channel registration, treatment tracking and PDF exports",()=>{
  for(const id of ["channelRegisterForm","channelList","registeredChannelSelect","medicalHistoryPanel","doctorConversationForm","exportPdf","exportMedicalPdf"])assert.ok(html.includes('id="'+id+'"'));
- assert.match(app,/How your checkup score changed/);
+ assert.match(app,/YOUR CHANNEL SUMMARY/);
  assert.match(app,/Open full report/);
  assert.match(worker,/sections:report\.sections\|\|\{\}/);
- assert.match(app,/Saved activity · Newest first/);
+ assert.match(app,/Checkups and activity/);
  assert.match(app,/channel_doctor_case_reopen/);
  assert.match(css,/@media print/);
 });
