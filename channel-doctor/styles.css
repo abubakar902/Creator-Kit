@@ -112,3 +112,10 @@
 .health-metric small{font-size:10px;color:#c5b5dc;line-height:1.45}
 @media(max-width:760px){.health-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:420px){.health-metrics{grid-template-columns:1fr}.register-actions .button{width:100%}}
+
+#channelRegister.register-screen>summary{display:none}
+.register-screen-heading{margin:0 0 22px}
+.register-screen-heading h2{font-size:clamp(24px,3vw,32px);margin:6px 0}
+.register-screen-heading p{color:var(--muted);font-size:13px;margin:0}
+#registerUrl:disabled{opacity:.7;cursor:not-allowed}
+#channelLibraryStatus:empty{display:none}
