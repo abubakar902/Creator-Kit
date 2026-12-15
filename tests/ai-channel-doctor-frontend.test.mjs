@@ -30,11 +30,11 @@ test("audit requests have a hard client timeout and restore submit state", () =>
   assert.match(app, /signal:controller\.signal/);
   assert.match(app, /finally\{busy=false;\$\("runAudit"\)\.disabled=false/);
 });
-test("thumbnail file count, types, and size are bounded", () => {
-  assert.match(app, /files\.length>5/);
-  assert.match(app, /image\/jpeg.*image\/png.*image\/webp/);
-  assert.match(app, /5\*1024\*1024/);
+test("saved report context title and competitor counts are bounded", () => {
+  assert.match(app, /recentVideos.length>15/);
+  assert.match(app, /competitors.length>3/);
 });
+
 test("report labels avoid claiming algorithmic outcomes", () => {
   assert.match(app, /not YouTube algorithm scores/i);
   assert.match(app, /No views, CTR, subscribers, rankings or growth are guaranteed/i);
