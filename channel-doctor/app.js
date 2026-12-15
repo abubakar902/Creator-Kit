@@ -130,15 +130,20 @@ async function deleteChannel(ch,button){
  const warning="Permanently delete “"+ch.channelName+"” and ALL of its cloud medical history (checkups, reports, cases, treatments, follow-ups and Doctor conversations), plus report copies saved in this browser? This cannot be undone. Other channels will not be affected.";
  if(!confirm(warning))return;
  button.disabled=true;button.textContent="Deleting…";
+ let cloudDeleted=false;
  try{
-  await workerRequest({action:"channel_doctor_channel_delete",channelId:ch.id});
-  save(load().filter(report=>report.channelId!==ch.id));
+  await workerRequest({action:"channel_doctor_channel_delete",channelId:ch.id});cloudDeleted=true;
+  const localSaved=save(load().filter(report=>report.channelId!==ch.id));
   if(active?.channelId===ch.id){active=null;$("reportPage").hidden=true;$("report").hidden=true}
   if(activeChannelId===ch.id){activeChannelId=null;if(eligibilityTimer){clearInterval(eligibilityTimer);eligibilityTimer=null}$("channelWorkspace").hidden=true;$("medicalHistoryPanel").hidden=true}
   const selector=$("registeredChannelSelect");if(selector&&selector.value===ch.id)selector.value="";
-  $("channelLibraryStatus").textContent="Channel and its associated cloud and browser-local records were permanently deleted.";
-  savedList();await refreshChannels();
- }catch(error){alert(error.message||"The channel could not be deleted. No local copies were removed.");button.disabled=false;button.textContent="Delete"}
+  $("channelLibraryStatus").textContent=localSaved?"Channel and its associated cloud and browser-local records were permanently deleted.":"Cloud channel deleted. This browser could not update its local report cache; clear this browser's Channel Doctor report cache if an old copy remains.";
+  savedList();
+  try{await refreshChannels()}catch(refreshError){$("channelLibraryStatus").textContent="Channel deleted successfully. Refresh My Channels to update the list."}
+ }catch(error){
+  alert(cloudDeleted?"The channel was deleted, but the page could not finish refreshing. Refresh My Channels.":(error.message||"The channel could not be deleted. No local copies were removed."));
+  if(!cloudDeleted){button.disabled=false;button.textContent="Delete"}
+ }
 }
 function openRegister(ch=null){
  const details=$("channelRegister"),form=$("channelRegisterForm");if(!details||!form)return;
