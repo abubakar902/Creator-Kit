@@ -108,6 +108,7 @@ test("successful audit saves a UID-scoped report and renders it", async () => {
   elements.consent.checked = true;
   await elements.runAudit.fire("click");
   assert.equal(calls.filter(x => x.action === "channel_doctor_audit").length, 1, "Audit request was not sent. Alert: " + String(sandbox.lastAlert || "none"));
+  assert.equal(elements.reportPage.hidden, false);
   assert.equal(elements.report.hidden, false);
   assert.equal(elements.reportTitle.textContent, "Sample Channel");
   const saved = JSON.parse(store.get("trivexaai-channel-doctor-v1:test-user"));
@@ -162,4 +163,11 @@ test("HTML collects report context once during channel registration", () => {
   assert.match(html, /id="registerRecentVideos"/);
   assert.match(html, /id="registerCompetitors"/);
   assert.match(html, /id="registerTotalVideos"/);
+});
+
+test("report question area is only inside the separate report page",()=>{
+  assert.match(html,/id="reportPage" class="report-page" hidden/);
+  assert.match(html,/id="reportConversationMessages"/);
+  assert.match(html,/id="backFromReport"/);
+  assert.doesNotMatch(html,/id="answerMissingEvidence"/);
 });
