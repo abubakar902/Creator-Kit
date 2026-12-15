@@ -84,7 +84,7 @@ async function openChannelWorkspace(ch){
  $("channelWorkspace").scrollIntoView({behavior:"smooth",block:"start"});
 }
 function showChannelLibrary(){
- editingChannelId=null;$("registerUrl").disabled=false;$("channelWorkspace").hidden=true;$("channelsPanel").hidden=false;$("channelRegister").open=false;$("channelRegister").classList.remove("register-screen");$("medicalHistoryPanel").hidden=true;$("report").hidden=true;$("progress").hidden=true;
+ editingChannelId=null;$("registerUrl").disabled=false;$("channelWorkspace").hidden=true;$("channelsPanel").hidden=false;$("localReportsSection").hidden=false;savedList();$("channelRegister").open=false;$("channelRegister").classList.remove("register-screen");$("medicalHistoryPanel").hidden=true;$("report").hidden=true;$("progress").hidden=true;
  $("channelsPanel").scrollIntoView({behavior:"smooth",block:"start"});
 }
 
@@ -167,7 +167,7 @@ async function registerChannel(e){
  }catch(error){message.textContent=error.message||"Channel could not be saved."}
  finally{button.disabled=false}
 }
-async function init(){try{await authReady;const access=await workerRequest({action:"channel_doctor_workspace_access"});if(access?.providerDiagnosticsAvailable) $("providerDiagnostics").hidden=false;$("loading").hidden=true;$("app").hidden=false;savedList();await refreshChannels();$("showRegister").addEventListener("click",openRegister);$("cancelRegister").addEventListener("click",showChannelLibrary);$("backToChannels").addEventListener("click",showChannelLibrary)}catch(e){$("loading").hidden=true;$("blocked").hidden=false;$("blockedTitle").textContent=e.code==="ADVANCED_ACCESS_REQUIRED"?"Advanced Access Required":"Could Not Open AI Channel Doctor";$("blockedText").textContent=e.code==="ADVANCED_ACCESS_REQUIRED"?"Your account is signed in, but AI Channel Doctor requires Advanced Access approval. Open My Account to review your access status.":e.message||"Please sign in again."}}
+async function init(){try{await authReady;const access=await workerRequest({action:"channel_doctor_workspace_access"});if(access?.providerDiagnosticsAvailable) $("providerDiagnostics").hidden=false;$("loading").hidden=true;$("app").hidden=false;$("localReportsSection").hidden=false;savedList();await refreshChannels();$("showRegister").addEventListener("click",openRegister);$("cancelRegister").addEventListener("click",showChannelLibrary);$("backToChannels").addEventListener("click",showChannelLibrary)}catch(e){$("loading").hidden=true;$("blocked").hidden=false;$("blockedTitle").textContent=e.code==="ADVANCED_ACCESS_REQUIRED"?"Advanced Access Required":"Could Not Open AI Channel Doctor";$("blockedText").textContent=e.code==="ADVANCED_ACCESS_REQUIRED"?"Your account is signed in, but AI Channel Doctor requires Advanced Access approval. Open My Account to review your access status.":e.message||"Please sign in again."}}
 async function runProviderDiagnostic(){
  const button=$("runProviderDiagnostic"),output=$("providerDiagnosticResult");
  button.disabled=true;button.textContent="Testing Gemini 3.1 Flash-Lite…";
