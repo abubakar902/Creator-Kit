@@ -810,7 +810,7 @@ function scoreChannelDoctorRubric(key, source, forceUnassessed = false) {
   let assessedWeight = 0, weighted = 0, assessed = 0;
   const criteria = definitions.map(([name, weight]) => {
     if (forceUnassessed) {
-      return { name, weight, rating: null, reason: "Insufficient evidence supplied for this rubric." };
+      return { name, weight, rating: null, reason: "Not assessed — see the Missing information summary." };
     }
     const item = raw.find(x => x && typeof x === "object" && String(x.name || "").trim().toLowerCase() === name.toLowerCase());
     const rawRating = item?.rating;
@@ -829,7 +829,7 @@ function scoreChannelDoctorRubric(key, source, forceUnassessed = false) {
       name,
       weight,
       rating,
-      reason: String(item?.reason || "Insufficient evidence for a criterion-level explanation.").trim().slice(0, 240)
+      reason: rating === null ? "Not assessed — see the Missing information summary." : String(item?.reason || "Evidence-based assessment.").trim().slice(0, 240)
     };
   });
   return {
