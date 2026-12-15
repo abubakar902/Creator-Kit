@@ -54,3 +54,45 @@
  body.printing .print-target .report-grid,body.printing .print-target .medical-history-content{display:block!important}
  body.printing .print-target .report-card,body.printing .print-target .history-section{margin:0 0 10px!important}
 }
+
+/* Channel Health Center — dedicated library and channel workspace */
+#introHero,#introNotice{display:none}
+.channels-panel{margin:34px 0 24px;padding:clamp(22px,3.5vw,34px)}
+.channels-panel>.panel-heading{align-items:center}
+.channels-panel>.panel-heading h2{font-size:clamp(25px,3vw,34px);letter-spacing:-1px}
+.channels-panel>.panel-heading p{max-width:650px;font-size:13px}
+.saved-channels{grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:16px}
+.saved-channel-card{min-height:210px;padding:22px;background:linear-gradient(145deg,rgba(43,30,70,.9),rgba(24,16,42,.98));transition:transform .2s,border-color .2s,box-shadow .2s}
+.saved-channel-card:hover{transform:translateY(-3px);border-color:#9b6cff88;box-shadow:0 18px 40px #05020e55}
+.saved-channel-card h3{font-size:19px;letter-spacing:-.35px}
+.saved-channel-card p{font-size:12px}
+.saved-channel-actions .button{min-height:42px}
+.saved-channel-actions .button.primary{flex:1}
+.channel-register{margin-top:18px}
+.channel-register[open]{padding:20px;border:1px solid var(--border);border-radius:16px;background:#100b20}
+.channel-register[open]>summary{display:none}
+.register-form{max-width:820px}
+.register-form label{font-size:12px}
+.channel-workspace-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:28px 0 16px;padding:12px 16px;border:1px solid var(--border);border-radius:14px;background:#1a1230}
+#workspaceChannelName{font-weight:800;color:#e6d7ff}
+#channelWorkspace .workspace-grid{grid-template-columns:minmax(0,1.7fr) minmax(250px,.7fr)}
+#channelWorkspace .form-panel{border-color:#5b4380}
+#channelWorkspace .form-panel>.panel-heading h2{font-size:25px}
+#channelWorkspace .form-panel>.panel-heading .step-label{color:#e2c9ff}
+#channelWorkspace .medical-history-panel{margin:0 0 20px}
+#channelWorkspace .doctor-conversation-form{background:#17102a}
+#channelWorkspace .report{margin:22px 0}
+#channelWorkspace .report-card{background:linear-gradient(150deg,#21183a,#17102a)}
+.evidence-ledger{grid-column:1/-1;border:1px solid #8265b855;border-radius:16px;padding:18px;background:#9b6cff0b}
+.evidence-ledger h3{margin:0 0 8px}
+.evidence-ledger p{color:var(--muted);font-size:12px}
+.evidence-ledger ul{margin:10px 0;padding-left:20px}
+.evidence-ledger li{margin:7px 0;color:#e5d9f5;font-size:12px}
+.evidence-ledger .not-assessed{color:#ffd99b}
+@media(max-width:700px){
+ .channels-panel>.panel-heading{align-items:flex-start;flex-direction:column}
+ .channels-panel>.panel-heading #showRegister{width:100%}
+ .channel-workspace-bar{align-items:flex-start;flex-direction:column}
+ #channelWorkspace .workspace-grid{grid-template-columns:1fr}
+ .saved-channel-card{min-height:0}
+}
