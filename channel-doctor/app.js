@@ -12,23 +12,25 @@ function card(title,value,src="ai_interpretation"){let body=Array.isArray(value)
 function score(label,s,provider){const tag=source(provider==="local-rules"?"estimated":"ai_interpretation");const details=Array.isArray(s?.criteria)?'<details><summary>Why this score?</summary><ul>'+s.criteria.map(x=>"<li>"+esc(x.name)+" ("+esc(x.weight)+"%): "+(x.rating===null?"Not assessed":esc(x.rating)+"/5")+" — "+esc(x.reason)+"</li>").join("")+"</ul></details>":"";return'<article class="report-card">'+tag+'<span class="step-label">QUALITY RUBRIC</span><h3>'+label+"</h3>"+(s&&s.score!=null?'<div class="score">'+esc(s.score)+'<small> / 100</small></div><p class="score-note">Coverage: '+esc(s.coverage??0)+'%. '+esc(s.limitations||"Rubric-based review only.")+"</p>":"<p>Not assessed — insufficient information.</p>")+details+"</article>"}
 
 function evidenceLedger(r,s,x){
- const missing=[];
- for(const [key,label] of [["readiness","Channel readiness"],["title","Title quality"],["description","Description quality"],["strategy","Content strategy"]]){
+ const labels={readiness:"Channel readiness",title:"Title quality",description:"Description quality",strategy:"Content strategy"};
+ const groups=[];
+ for(const [key,label] of Object.entries(labels)){
   const criteria=Array.isArray(s?.[key]?.criteria)?s[key].criteria:[];
-  if(!criteria.length)missing.push(label+" — Assessment details are unavailable in this report; this category is not confirmed as checked.");
-  for(const c of criteria){if(c.rating===null||c.rating===undefined)missing.push(label+" — "+c.name+": "+(c.reason||"Not assessed; more information is needed."))}
+  const unchecked=criteria.filter(c=>c.rating===null||c.rating===undefined).map(c=>c.name);
+  if(unchecked.length)groups.push(label+": "+unchecked.join(", "));
  }
- const notes=[];
- if(!r.input)notes.push("Original submission details are not included in this saved-history view; input-level evidence status is unavailable here.");
- else if(!r.input.description)notes.push("A full channel description was not supplied; description-related findings may be limited.");
- if(r.input&&!(r.input.recentVideos||[]).length)notes.push("No recent video titles were supplied by you. Only titles independently available from a public feed can be reviewed.");
- if(r.input&&!r.input.audience)notes.push("Target audience details were not supplied; audience fit may remain unassessed.");
- if(!r.input)notes.push("Thumbnail submission status is unavailable in this history payload; do not interpret this as proof that no thumbnail was submitted.");
- else if(!r.evidence?.thumbnailMetadata?.length)notes.push("No thumbnail files were provided. Thumbnail visual quality was not checked.");
- else notes.push("Thumbnail visual readability, text, subject and click appeal were NOT checked. Only local dimensions and sampled brightness were measured.");
- if(r.input&&!(r.input.competitors||[]).length)notes.push("No competitor channels were supplied, so competitor positioning was not assessed.");
- const entries=[...new Set([...missing,...notes])];
- return '<section class="evidence-ledger"><h3>What was not checked yet</h3><p>These items are intentionally not scored or presented as findings. You can provide details or answer the Doctor’s questions to assess them in a future checkup.</p>'+(entries.length?'<ul>'+entries.map(v=>'<li class="not-assessed">'+esc(v)+'</li>').join("")+'</ul>':'<p>No additional missing evidence was detected in the supplied inputs. This does not mean every aspect of the channel was checked.</p>')+'</section>';
+ const entries=[];
+ if(!r.input){
+  entries.push("Original input details are unavailable in this saved-history view, so evidence completeness cannot be fully confirmed.");
+ }else{
+  if(!(r.input.recentVideos||[]).length && !(x.publicUploads||[]).some(v=>typeof v==="string"&&!/no public rss/i.test(v)&&!/public feed title/i.test(v))){
+   entries.push("Recent video titles: none could be verified from the supplied profile or public feed.");
+  }
+  if(!r.input.description)entries.push("Channel description: not supplied.");
+  if(!r.input.audience)entries.push("Target audience: not supplied.");
+ }
+ if(groups.length)entries.unshift(...groups);
+ return '<section class="evidence-ledger"><h3>Missing information summary</h3><p>Only the items below could not be assessed from the information available. They are not negative findings and were excluded from the relevant rubric scores.</p>'+(entries.length?'<ul>'+[...new Set(entries)].map(v=>'<li class="not-assessed">'+esc(v)+'</li>').join("")+'</ul>':'<p>No important missing evidence was detected for the assessed criteria. Optional competitor and thumbnail uploads are not required for this report.</p>')+'</section>';
 }
 function render(r){active=r;$("reportTitle").textContent=r.channelName;$("reportSubtitle").textContent=new Date(r.createdAt).toLocaleString()+" · "+(r.channelId?"Saved to your cloud medical record":"Local report preview");const s=r.scores||{},x=r.sections||{};$("reportContent").innerHTML='<section class="overall-diagnosis"><span class="step-label">OVERALL CHANNEL HEALTH</span><div class="overall-score">' +(r.overallScore==null?"Not enough evidence":esc(r.overallScore)+" / 100")+'</div><p>'+esc(r.diagnosis?.summary||"Evidence-based editorial assessment.")+'</p><p>Coverage: '+esc(r.scoreCoverage??r.diagnosis?.coverage??0)+'% · Severity: '+esc(r.diagnosis?.severity||"unknown")+' · Confidence: '+esc(r.diagnosis?.confidence||"limited")+'</p></section><div class="report-grid">'+score("Channel readiness",s.readiness,r.provider)+score("Title quality",s.title,r.provider)+score("Description quality",s.description,r.provider)+score("Content strategy",s.strategy,r.provider)+card("Doctor-prescribed treatments",(x.treatments||[]).map(t=>t.title+" — "+t.instructions+" Priority "+t.priority+" · Follow-up in "+t.followupDays+" days"),"ai_interpretation")+card("User-provided channel details",x.userProvidedFacts||[],x.userProvidedFactsSource||"user_provided")+card("Channel overview",x.overview||"Not enough information.",x.overviewSource||"ai_interpretation")+card("Recent public uploads",x.publicUploads||"No public feed data available.",x.publicUploadsSource||"verified_public")+card("Title & description review",x.seo,r.provider==="local-rules"?"estimated":"ai_interpretation")+card("Thumbnail visual review",String(x.thumbnail||"AI visual review is not available in this MVP.")+((r.evidence?.thumbnailMetadata||[]).length?"\n\nLocal technical checks (not AI visual analysis): "+r.evidence.thumbnailMetadata.map(t=>t.name+": "+t.width+"×"+t.height+", aspect "+t.aspectRatio+", sampled brightness range "+t.sampledLuminanceRange+"/255").join("; "):(!r.evidence?"\n\nThumbnail submission details are unavailable in this saved-history view; no claim is made about whether a file was submitted.":"\n\nNo thumbnail image was supplied in this checkup.")),x.thumbnailSource||"estimated")+card("Content strategy",x.strategy,r.provider==="local-rules"?"estimated":"ai_interpretation")+card("Video ideas",x.ideas,r.provider==="local-rules"?"estimated":"ai_interpretation")+card("Competitor comparison",x.competitors||(r.input?"No competitors provided in this checkup.":"Competitor comparison details are unavailable in this saved-history view."),x.competitorSource||"user_provided")+card("Competitor public uploads",x.competitorPublicUploads||"No competitor public feed data available.",x.competitorPublicUploadsSource||"verified_public")+'</div>'+evidenceLedger(r,s,x)+'<p class="score-note">Scores are rubric-based content assessments, not YouTube algorithm scores. Public feed facts are tied to the channel ID supplied by the user; channel ownership is not verified. No views, CTR, subscribers, rankings or growth are guaranteed.</p>';$("report").hidden=false;}
 let returnHistoryVisible=true,returnWorkspaceVisible=true,returnLibraryVisible=false,returnLocalReportsVisible=false;
