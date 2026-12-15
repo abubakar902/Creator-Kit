@@ -140,7 +140,7 @@ test("checkup scheduling is enforced by the Worker and a checkup can run only on
  assert.match(app,/action:"channel_doctor_checkup_status",channelId/);
  assert.match(app,/button\.disabled=!data\.eligible/);
  assert.match(app,/if\(!eligibility\?\.eligible\)return/);
- assert.match(html,/id="runAudit" type="button" disabled/);
+ assert.match(html,/id="runAudit" type="button"[^>]*disabled/);
  assert.match(html,/id="checkupScheduleStatus"/);
 });
 
@@ -178,7 +178,7 @@ test("checkup scheduling is enforced by the Worker and a checkup can run only on
  assert.match(app,/action:"channel_doctor_checkup_status",channelId/);
  assert.match(app,/button\.disabled=!data\.eligible/);
  assert.match(app,/if\(!eligibility\?\.eligible\)return/);
- assert.match(html,/id="runAudit" type="button" disabled/);
+ assert.match(html,/id="runAudit" type="button"[^>]*disabled/);
  assert.match(html,/id="checkupScheduleStatus"/);
 });
 
