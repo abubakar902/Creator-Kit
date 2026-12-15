@@ -88,3 +88,22 @@ test("recent local report copies are visible in the channel library and refreshe
  assert.match(html,/id="savedReports"/);
  assert.match(html,/id="clearReports"/);
 });
+
+test("channel profile stores reusable report context and one-click checkup is the only audit action",()=>{
+ for(const id of ["registerRecentVideos","registerCompetitors","registerTotalVideos","runAudit","consent"])assert.ok(html.includes('id="'+id+'"'));
+ assert.match(html,/Help with Better Report/);
+ assert.match(html,/Recommended: 5–10/);
+ assert.match(html,/id="runAudit" type="button"[\s\S]*?Run Checkup/);
+ assert.doesNotMatch(html,/id="auditForm"/);
+ assert.doesNotMatch(html,/id="recentVideos"/);
+ assert.doesNotMatch(html,/id="competitors"/);
+ assert.match(app,/async function run\(\)/);
+ assert.match(app,/action:"channel_doctor_channel_list"/);
+ assert.match(app,/profileDetails\|\|\{\}/);
+ assert.match(app,/recentVideos:rawTitles/);
+ assert.match(app,/competitors:rawCompetitors/);
+ assert.match(app,/action:"channel_doctor_audit",toolId:"channel-doctor",channelId:savedChannelId,input,evidence/);
+ assert.match(worker,/recent_videos_json/);
+ assert.match(worker,/profileDetails:/);
+ assert.match(worker,/totalVideos/);
+});
