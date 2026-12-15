@@ -119,3 +119,13 @@
 .register-screen-heading p{color:var(--muted);font-size:13px;margin:0}
 #registerUrl:disabled{opacity:.7;cursor:not-allowed}
 #channelLibraryStatus:empty{display:none}
+
+.profile-help{margin:20px 0;padding:16px 18px;border:1px solid #392951;border-radius:16px;background:#21183a}
+.profile-help summary{cursor:pointer;display:flex;flex-direction:column;gap:6px;color:#f7f2ff}
+.profile-help summary::marker{color:#9b6cff}
+.profile-help textarea,.profile-help input{margin-top:8px}
+.run-checkup-card{padding:24px;border:1px solid #493468;border-radius:20px;background:linear-gradient(145deg,#21183a,#1a1230);text-align:center}
+.run-checkup-card .large-icon{font-size:34px;color:#9b6cff}
+.run-checkup-card h3{margin:10px 0}
+.run-checkup-card>p{max-width:620px;margin:0 auto 18px;color:#b8accd}
+.run-checkup-card .check-row{text-align:left;margin:18px 0}
