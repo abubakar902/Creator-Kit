@@ -33,13 +33,6 @@ function makeBrowser({ accessError = null, auditResult = null, providerDiagnosti
     if (/\shidden(?:\s|>)/.test(match[0])) elements[match[1]].hidden = true;
   }
   elements.registeredChannelSelect.value = "test-channel-id";
-  elements.auditForm.values = {
-    channelName: "Sample Channel", niche: "Technology",
-    channelUrl: "", description: "A channel for beginners",
-    recentVideos: "", competitors: "", language: "English",
-    format: "Shorts", audience: "", goal: "Build a consistent content strategy",
-    subscribers: "", averageViews: ""
-  };
   const store = new Map();
   const calls = [];
   const createdElements = [];
@@ -61,7 +54,7 @@ function makeBrowser({ accessError = null, auditResult = null, providerDiagnosti
         if (accessError) throw accessError;
         return { ok: true, providerDiagnosticsAvailable };
       }
-      if (payload.action === "channel_doctor_channel_list") return { channels: [{ id: "test-channel-id", channelName: "Sample Channel", niche: "Technology", channelUrl: "", language: "English", format: "Shorts", description: "A channel for beginners", audience: "", goal: "Build a consistent content strategy", subscribers: null, averageViews: null }] };
+      if (payload.action === "channel_doctor_channel_list") return { channels: [{ id: "test-channel-id", channelName: "Sample Channel", niche: "Technology", channelUrl: "", language: "English", format: "Shorts", description: "A channel for beginners", audience: "", goal: "Build a consistent content strategy", subscribers: null, averageViews: null, profileDetails: {recentVideos:["How to start coding"],competitors:[],totalVideos:12} }] };
       if (payload.action === "channel_doctor_provider_diagnostic") {
         return diagnosticResult || { ok: true, auditQuotaUsed: false, providers: { gemini: { ok: true, configured: true, message: "Connected" }, openrouter: { ok: true, configured: true, message: "Connected" } }, message: "Provider check completed." };
       }
@@ -97,25 +90,23 @@ test("signed-in approved workspace opens; denied access shows the blocked state"
   assert.match(denied.elements.blockedTitle.textContent, /Advanced Access Required/);
 });
 
-test("audit submission requires consent and valid channel details before calling the audit service", async () => {
+test("one-click checkup requires consent before calling the audit service", async () => {
   const { elements, calls, sandbox } = makeBrowser();
   await settle();
-  await elements.auditForm.fire("submit");
+  await elements.runAudit.fire("click");
   assert.equal(calls.filter(x => x.action === "channel_doctor_audit").length, 0);
   assert.equal(elements.consent.focused, true);
-
   elements.consent.checked = true;
-  elements.auditForm.values.channelName = "";
-  await elements.auditForm.fire("submit");
-  assert.equal(calls.filter(x => x.action === "channel_doctor_audit").length, 0);
-  assert.match(sandbox.lastAlert, /Channel name and niche are required/);
+  await elements.runAudit.fire("click");
+  assert.equal(calls.filter(x => x.action === "channel_doctor_audit").length, 1);
+  assert.equal(sandbox.lastAlert, undefined);
 });
 
 test("successful audit saves a UID-scoped report and renders it", async () => {
   const { elements, store, calls, sandbox } = makeBrowser();
   await settle();
   elements.consent.checked = true;
-  await elements.auditForm.fire("submit");
+  await elements.runAudit.fire("click");
   assert.equal(calls.filter(x => x.action === "channel_doctor_audit").length, 1, "Audit request was not sent. Alert: " + String(sandbox.lastAlert || "none"));
   assert.equal(elements.report.hidden, false);
   assert.equal(elements.reportTitle.textContent, "Sample Channel");
