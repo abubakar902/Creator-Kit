@@ -183,7 +183,8 @@ async function openMedicalHistory(channelId){
   const data=await workerRequest({action:"channel_doctor_medical_history",channelId});
   $("medicalHistoryTitle").textContent=(data.channel?.channelName||"Channel")+" · Medical History";
   host.replaceChildren();
-  // Cloud medical history independently loads Cases, Checkups, Treatments, Follow-ups, and Doctor conversation records.\n  const cases=data.cases||[],checkups=data.checkups||[],treatments=data.treatments||[],followups=data.followups||[],conversations=data.conversations||[];
+  // Cloud medical history independently loads Cases, Checkups, Treatments, Follow-ups, and Doctor conversation records.
+  const cases=data.cases||[],checkups=data.checkups||[],treatments=data.treatments||[],followups=data.followups||[],conversations=data.conversations||[];
   const activeCases=cases.filter(x=>x.status==="active");
   const activeTreatments=treatments.filter(x=>["pending","in_progress","needs_improvement"].includes(x.status));
   const upcoming=followups.filter(x=>!["completed","cancelled"].includes(x.status)).sort((a,b)=>Number(a.due_at)-Number(b.due_at));
