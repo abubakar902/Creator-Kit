@@ -56,3 +56,24 @@ test("saved channel selection fills the audit form and explains cloud history ve
  assert.match(app,/const save=x=>\{try\{localStorage\.setItem\(key\(\),JSON\.stringify\(x\.slice\(0,25\)\)\);return true\}catch\{return false\}\}/);
  assert.match(app,/Your cloud medical record is saved\. This browser could not keep a local report copy\./);
 });
+
+test("channel profile editing uses the dedicated accessible form, not browser prompts",()=>{
+ assert.match(app,/function openRegister\(ch=null\)/);
+ assert.match(app,/edit\.onclick=\(\)=>openRegister\(ch\)/);
+ assert.match(app,/channel_doctor_channel_update/);
+ assert.match(html,/id="registerHeading"/);
+ assert.match(html,/id="registerUrlHelp"/);
+ assert.match(app,/registerUrl"\)\.disabled=!!editingChannelId/);
+ assert.doesNotMatch(app,/prompt\(/);
+});
+test("care dashboard displays an actionable next follow-up due date and refreshes after checkup",()=>{
+ assert.match(app,/Math\.ceil\(\(Number\(upcoming\[0\]\.due_at\)\*1000-Date\.now\(\)\)\/86400000\)/);
+ assert.match(app,/Due today/);
+ assert.match(app,/day\(s\) overdue/);
+ assert.match(app,/await openMedicalHistory\(savedChannelId\);render\(r\)/);
+});
+test("saved-history reports do not claim missing thumbnails or competitors without original evidence",()=>{
+ assert.match(app,/Thumbnail submission details are unavailable in this saved-history view/);
+ assert.match(app,/Competitor comparison details are unavailable in this saved-history view/);
+ assert.match(app,/Assessment details are unavailable in this report/);
+});
