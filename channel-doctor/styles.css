@@ -277,3 +277,11 @@ footer{color:#9385aa;padding:32px 16px}
 @media(max-width:900px){.saved-channel-card{grid-template-columns:1fr}.saved-channel-actions{justify-content:flex-start}.health-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){.history-archive-heading,.history-reopen-card{flex-direction:column;align-items:stretch}.history-record-rich{grid-template-columns:1fr}.history-record-rich>.button{width:100%}.history-date-heading{align-items:flex-start;flex-direction:column}.history-toggle{width:100%}.health-metrics{grid-template-columns:1fr 1fr}.health-metric{min-height:105px;padding:13px}.saved-channel-actions .button{flex:1 1 42%}}
 @media(max-width:380px){.health-metrics{grid-template-columns:1fr}.saved-channel-actions{display:grid;grid-template-columns:1fr 1fr}.saved-channel-actions .button{width:100%}}
+
+.history-category-legend{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.history-category-legend span{padding:5px 9px;border:1px solid rgba(190,157,255,.13);border-radius:99px;background:rgba(255,255,255,.025);font-size:9px;color:#c7b7dc}
+.history-timeline-label{font-size:11px;letter-spacing:1.1px;text-transform:uppercase;color:#bba7d9;margin:0 0 -8px}
+.history-comparison{margin-top:12px}
+.history-comparison h4{font-size:15px;margin:0 0 8px}
+.history-comparison p{font-size:11px;line-height:1.6;color:#c1b4d5}
+.history-comparison-summary{padding:12px 14px;border-radius:12px;background:rgba(155,108,255,.08);border:1px solid rgba(190,157,255,.13);color:#eee5ff!important}
