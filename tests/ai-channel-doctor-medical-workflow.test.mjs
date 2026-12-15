@@ -167,3 +167,41 @@ test("premium visual polish keeps report Q&A and responsive layouts intact",()=>
  assert.match(html,/id="reportConversationMessages"/);
  assert.match(html,/id="doctorConversationForm"/);
 });
+
+test("checkup scheduling is enforced by the Worker and a checkup can run only on the exact due date",()=>{
+ assert.match(worker,/channel_doctor_checkup_status/);
+ assert.match(worker,/getChannelDoctorCheckupEligibility/);
+ assert.match(worker,/dueAt >= todayStart && dueAt < tomorrowStart/);
+ assert.match(worker,/CHECKUP_NOT_DUE/);
+ assert.match(worker,/case_reopen_required/);
+ assert.match(worker,/due_date_passed/);
+ assert.match(app,/action:"channel_doctor_checkup_status",channelId/);
+ assert.match(app,/button\.disabled=!data\.eligible/);
+ assert.match(app,/if\(!eligibility\?\.eligible\)return/);
+ assert.match(html,/id="runAudit" type="button" disabled/);
+ assert.match(html,/id="checkupScheduleStatus"/);
+});
+
+test("test-shifted due dates are repaired once per active case without deleting medical history",()=>{
+ assert.match(worker,/CREATE TABLE IF NOT EXISTS channel_doctor_due_date_repairs/);
+ assert.match(worker,/Math\.min\(\.\.\.dates\)/);
+ assert.match(worker,/UPDATE channel_doctor_followups SET due_at=\?,status=\?,updated_at=\?/);
+ assert.match(worker,/INSERT INTO channel_doctor_due_date_repairs/);
+ assert.match(worker,/CREATE TABLE IF NOT EXISTS channel_doctor_checkup_claims/);
+ assert.match(worker,/CHECKUP_IN_PROGRESS/);
+ assert.match(worker,/DELETE FROM channel_doctor_checkup_claims WHERE claim_key=\? AND uid=\?/);
+ assert.match(worker,/DELETE FROM channel_doctor_checkup_claims WHERE claimed_at</);
+ assert.doesNotMatch(worker,/DELETE FROM channel_doctor_checkups/);
+ assert.doesNotMatch(worker,/DELETE FROM channel_doctor_treatments/);
+ assert.doesNotMatch(worker,/DELETE FROM channel_doctor_conversations/);
+});
+
+test("premium visual polish keeps report Q&A and responsive layouts intact",()=>{
+ assert.match(css,/Premium Channel Doctor visual system/);
+ assert.match(css,/\.conversation-message\.doctor/);
+ assert.match(css,/\.conversation-message\.creator/);
+ assert.match(css,/@media\(max-width:520px\)/);
+ assert.match(css,/prefers-reduced-motion/);
+ assert.match(html,/id="reportConversationMessages"/);
+ assert.match(html,/id="doctorConversationForm"/);
+});
