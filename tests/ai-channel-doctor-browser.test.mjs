@@ -16,7 +16,6 @@ class Element {
   }
   setAttribute(name, value) { this.attributes[name] = String(value); }
   removeAttribute(name) { delete this.attributes[name]; }
-  }
   addEventListener(type, fn) { (this.listeners[type] ||= []).push(fn); }
   async fire(type, event = {}) {
     const payload = { preventDefault() {}, target: this, ...event };
