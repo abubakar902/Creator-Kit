@@ -18,5 +18,5 @@ test("closed cases are preserved and reopening creates a new case",()=>{
 test("follow-up statuses update by date and next checkup completes previous follow-up",()=>{
  assert.match(worker,/due_today/);
  assert.match(worker,/status='completed',completed_at/);
- assert.match(html,/Run Checkup/);
+ assert.match(app,/channelWorkspace.*scrollIntoView/);
 });
