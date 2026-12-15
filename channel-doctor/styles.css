@@ -530,3 +530,13 @@ footer{color:#9385aa;padding:32px 16px}
 #medicalHistoryPanel .history-archive-controls{display:grid}
 #medicalHistoryPanel .history-archive-controls .button{width:100%}
 }
+
+
+/* Medical History: make the featured checkup date read as a distinct date marker. */
+#medicalHistoryPanel .history-featured-date{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:0 0 14px;margin:0 0 14px;border-bottom:1px solid rgba(190,157,255,.18)}
+#medicalHistoryPanel .history-featured-date .history-date-kicker{display:inline-flex;align-items:center;padding:7px 11px;border:1px solid rgba(155,108,255,.34);border-radius:999px;background:rgba(155,108,255,.13);color:#e8d9ff;font-size:10px;font-weight:800;letter-spacing:.8px}
+#medicalHistoryPanel .history-featured-date strong,#medicalHistoryPanel .history-archive-date strong{color:#f7f2ff;font-size:15px;line-height:1.45}
+#medicalHistoryPanel .history-archive-date{align-items:center}
+#medicalHistoryPanel .history-record-rich{align-items:center}
+#medicalHistoryPanel .history-record-rich p{margin:0;color:#d7cce7;font-size:12px;line-height:1.6}
+@media(max-width:600px){#medicalHistoryPanel .history-featured-date{align-items:flex-start;flex-direction:column}#medicalHistoryPanel .history-archive-date{align-items:flex-start}}
