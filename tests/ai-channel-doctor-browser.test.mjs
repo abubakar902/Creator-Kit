@@ -121,7 +121,7 @@ test("copy, export, single-delete and clear-all controls are interactive", async
   const { elements, store, sandbox, calls } = makeBrowser();
   await settle();
   elements.consent.checked = true;
-  await elements.auditForm.fire("submit");
+  await elements.runAudit.fire("click");
   assert.equal(calls.filter(x => x.action === "channel_doctor_audit").length, 1, "Copy test audit request was not sent. Alert: " + String(sandbox.lastAlert || "none"));
 
   await elements.copyReport.fire("click");
@@ -135,7 +135,7 @@ test("copy, export, single-delete and clear-all controls are interactive", async
   assert.equal(elements.report.hidden, true);
 
   // Create one report again, then exercise the clear-all confirmation path.
-  await elements.auditForm.fire("submit");
+  await elements.runAudit.fire("click");
   await elements.clearReports.fire("click");
   assert.equal(JSON.parse(store.get("trivexaai-channel-doctor-v1:test-user")).length, 0);
 });
@@ -155,9 +155,11 @@ test("owner-only Gemini 3.1 Flash-Lite diagnostic button is shown only when the 
   assert.equal(regular.elements.providerDiagnostics.hidden, true);
 });
 
-test("HTML retains native required fields and bounded thumbnail input", () => {
-  assert.match(html, /id="channelName"[^>]*required/);
-  assert.match(html, /id="niche"[^>]*required/);
+test("HTML collects report context once during channel registration", () => {
+  assert.match(html, /id="registerName"[^>]*required/);
+  assert.match(html, /id="registerNiche"[^>]*required/);
   assert.match(html, /id="consent"[^>]*required/);
-  assert.match(html, /id="thumbnailFiles"[^>]*accept="image\/jpeg,image\/png,image\/webp" multiple/);
+  assert.match(html, /id="registerRecentVideos"/);
+  assert.match(html, /id="registerCompetitors"/);
+  assert.match(html, /id="registerTotalVideos"/);
 });
