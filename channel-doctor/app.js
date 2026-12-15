@@ -280,6 +280,9 @@ async function openMedicalHistory(channelId){
    dateHeader.append(dateLabel,date);dateCard.append(dateHeader);
    const list=document.createElement("div");list.className="history-record-list";
    for(const event of featuredEvents)list.append(renderEvent(event));
+   const addMissingFeatured=(kind,label,message)=>{const row=document.createElement("article");row.className="history-record history-record-rich history-empty-record";const main=document.createElement("div"),badge=document.createElement("span"),title=document.createElement("strong"),detail=document.createElement("p");badge.className="history-kind";badge.textContent=kind;title.textContent=label;detail.textContent=message;main.append(badge,title,detail);row.append(main);list.append(row)};
+   if(!latestTreatment)addMissingFeatured("Task update","No task update recorded","There is no treatment task update linked to this checkup yet.");
+   if(!latestFollowup)addMissingFeatured("Follow-up review","No follow-up review recorded","There is no follow-up review linked to this checkup yet.");
    dateCard.append(list);latestWrap.append(dateCard);
   }else{
    const empty=document.createElement("p");empty.className="empty";empty.textContent="No checkup has been saved for this channel yet.";latestWrap.append(empty);
