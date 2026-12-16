@@ -37,7 +37,8 @@
 
     // Keep the Explore Tools count in sync with the real directory inventory.
     function refreshCreatorToolDirectoryCount() {
-      const count = document.querySelectorAll("#all-tool-pages .seo-tool-directory > li").length;
+      // Count the real launchable tool cards (not the number of SEO guide pages).
+      const count = document.querySelectorAll(".tool[data-tool]").length;
       if (!count) return;
       document.querySelectorAll(".hub-tool-directory-toggle-count, .hub-tool-directory-count").forEach(node => {
         node.textContent = count + " TOOLS";
@@ -47,6 +48,8 @@
       });
       const heading = document.getElementById("all-tool-pages-title");
       if (heading) heading.textContent = "Explore all " + count + " free online tools";
+      const heroCount = document.getElementById("toolCount");
+      if (heroCount) heroCount.textContent = count + " tools across 3 categories";
     }
     refreshCreatorToolDirectoryCount();
 
@@ -783,23 +786,37 @@
       const state = { ...(window.history.state || {}) };
       delete state.trivexaToolView;
       const nextUrl = new URL(window.location.href);
-      if (/^#tool=/.test(nextUrl.hash)) nextUrl.hash = "";
+      if (/^#tool(?:=|-)/.test(nextUrl.hash)) nextUrl.hash = "";
       window.history.replaceState(state, "", nextUrl);
       closeToolWorkspaceView();
     }
 
     toolWorkspaceBackButton.addEventListener("click", requestToolWorkspaceBack);
-    window.addEventListener("popstate", event => {
-      const nextTool = event.state && typeof event.state.trivexaToolView === "string"
-        ? event.state.trivexaToolView
-        : null;
-      if (nextTool && toolWorkspaceByName[nextTool]) {
+    function toolNameFromLocation() {
+      const stateTool = window.history.state && typeof window.history.state.trivexaToolView === "string"
+        ? window.history.state.trivexaToolView : "";
+      if (stateTool && toolWorkspaceByName[stateTool]) return stateTool;
+      const match = window.location.hash.match(/^#tool(?:=|-)([A-Za-z0-9_-]+)$/);
+      if (!match) return "";
+      const hashTool = decodeURIComponent(match[1]);
+      return toolWorkspaceByName[hashTool] ? hashTool : "";
+    }
+
+    function syncToolWorkspaceFromLocation() {
+      const nextTool = toolNameFromLocation();
+      if (nextTool) {
+        if (!toolWorkspaceView.hidden && activeToolViewName === nextTool) return;
         const trigger = document.querySelector(`.tool[data-tool="${nextTool}"], .website-guide-nav-trigger[data-tool="${nextTool}"]`);
         openToolWorkspaceView(nextTool, trigger, toolWorkspaceByName[nextTool], false);
       } else if (!toolWorkspaceView.hidden) {
         closeToolWorkspaceView();
       }
-    });
+    }
+
+    window.addEventListener("popstate", syncToolWorkspaceFromLocation);
+    window.addEventListener("hashchange", syncToolWorkspaceFromLocation);
+    // Guide-page CTAs arrive as #tool-<key> URLs without a History API state.
+    if (window.location.hash) requestAnimationFrame(syncToolWorkspaceFromLocation);
     document.addEventListener("keydown", event => {
       if (toolWorkspaceView.hidden) return;
 
