@@ -35,6 +35,21 @@
       }
     }
 
+    // Keep the Explore Tools count in sync with the real directory inventory.
+    function refreshCreatorToolDirectoryCount() {
+      const count = document.querySelectorAll("#all-tool-pages .seo-tool-directory > li").length;
+      if (!count) return;
+      document.querySelectorAll(".hub-tool-directory-toggle-count, .hub-tool-directory-count").forEach(node => {
+        node.textContent = count + " TOOLS";
+      });
+      document.querySelectorAll(".hub-tool-directory-toggle-copy small").forEach(node => {
+        node.textContent = "Browse all " + count + " free tools and their dedicated guides";
+      });
+      const heading = document.getElementById("all-tool-pages-title");
+      if (heading) heading.textContent = "Explore all " + count + " free online tools";
+    }
+    refreshCreatorToolDirectoryCount();
+
     // TAB SWITCHING MANAGEMENT
     const tabNavHub = document.getElementById("tabNavHub");
     const panelHub = document.getElementById("panelHub");
@@ -160,6 +175,47 @@
       await recentTransactionDone(transaction);
     }
 
+    async function saveRecentTextToCloud(record) {
+      if (!record || record.kind !== "text" || !record.text) return false;
+      try {
+        const response = await workerFetch(WORKER_URL, {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action:"recent_text_save", id:record.id, tool:record.tool, title:record.title, text:record.text, createdAt:Math.floor(record.createdAt/1000) })
+        }, 30000);
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(data.error || "Cloud history could not be saved.");
+        return true;
+      } catch (error) {
+        console.info("Cloud text history sync skipped:", error?.message || error);
+        return false;
+      }
+    }
+
+    async function loadRecentTextFromCloud() {
+      try {
+        const response = await workerFetch(WORKER_URL, {
+          method:"POST", headers:{"Content-Type":"application/json"},
+          body:JSON.stringify({action:"recent_text_list"})
+        },30000);
+        if (!response.ok) return;
+        const data=await response.json();
+        const remote=Array.isArray(data.results)?data.results:[];
+        if (!remote.length) return;
+        const db=await openRecentResultsDb();
+        const transaction=db.transaction(RECENT_STORE_NAME,"readwrite");
+        const store=transaction.objectStore(RECENT_STORE_NAME);
+        remote.forEach(item=>{
+          if(!item||typeof item.id!=="string"||typeof item.text!=="string")return;
+          store.put({id:item.id,kind:"text",tool:String(item.tool||"TrivexaAI tool"),title:String(item.title||"Saved text"),text:item.text,blob:null,filename:"TrivexaAI-result",mimeType:"",createdAt:Number(item.createdAt||0)*1000});
+        });
+        await recentTransactionDone(transaction);
+        await trimRecentResults();
+      } catch (error) {
+        // Signed-out visitors and temporary network failures continue using local history.
+        console.info("Cloud text history is not available right now:",error?.message||error);
+      }
+    }
+
     async function saveRecentResult(entry) {
       try {
         if (!entry || !entry.kind || !entry.tool || !entry.title) return;
@@ -183,9 +239,16 @@
         transaction.objectStore(RECENT_STORE_NAME).put(record);
         await recentTransactionDone(transaction);
         await trimRecentResults();
+        if (record.kind === "text") {
+          const synced = await saveRecentTextToCloud(record);
+          if (recentResultsStatus) recentResultsStatus.textContent = synced
+            ? "Text result saved to your account and this device."
+            : "Text result saved on this device. Sign in and reconnect to sync it across devices.";
+        } else if (recentResultsStatus) {
+          recentResultsStatus.textContent = "Media result saved on this device only.";
+        }
         // Always refresh the history after a successful save, even if another workspace view is open.
         await renderRecentResults();
-        if (recentResultsStatus) recentResultsStatus.textContent = "Latest result saved on this device.";
       } catch (error) {
         console.warn("Recent Results could not save this item:", error);
         if (recentResultsStatus) recentResultsStatus.textContent = "This result was created, but could not be saved in browser history. Check available device storage.";
@@ -223,6 +286,9 @@
         const transaction = db.transaction(RECENT_STORE_NAME, "readwrite");
         transaction.objectStore(RECENT_STORE_NAME).delete(id);
         await recentTransactionDone(transaction);
+        try {
+          await workerFetch(WORKER_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"recent_text_delete",id})},30000);
+        } catch (error) { console.info("Cloud history delete will sync later:",error?.message||error); }
         await renderRecentResults();
         if (recentResultsStatus) recentResultsStatus.textContent = "Result removed from history.";
       } catch (error) {
@@ -347,6 +413,8 @@
         const transaction = db.transaction(RECENT_STORE_NAME, "readwrite");
         transaction.objectStore(RECENT_STORE_NAME).clear();
         await recentTransactionDone(transaction);
+        try { await workerFetch(WORKER_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"recent_text_clear"})},30000); }
+        catch (error) { console.info("Cloud history clear could not sync:",error?.message||error); }
         await renderRecentResults();
         if (recentResultsStatus) recentResultsStatus.textContent = "Recent Results history cleared.";
       } catch (error) {
@@ -356,7 +424,7 @@
 
     // Load saved results immediately on page startup so history is never left showing
     // the static empty-state message while local records already exist.
-    void renderRecentResults();
+    void (async () => { await loadRecentTextFromCloud(); await renderRecentResults(); })();
 
     const toolInfo = {
       titles: {
@@ -710,11 +778,14 @@
 
     function requestToolWorkspaceBack() {
       if (toolWorkspaceView.hidden) return;
-      if (toolWorkspaceHistoryActive) {
-        window.history.back();
-      } else {
-        closeToolWorkspaceView();
-      }
+      // Close immediately instead of asking mobile browsers to traverse a possibly
+      // stale hash entry. Keep the user on the Creator Hub document.
+      const state = { ...(window.history.state || {}) };
+      delete state.trivexaToolView;
+      const nextUrl = new URL(window.location.href);
+      if (/^#tool=/.test(nextUrl.hash)) nextUrl.hash = "";
+      window.history.replaceState(state, "", nextUrl);
+      closeToolWorkspaceView();
     }
 
     toolWorkspaceBackButton.addEventListener("click", requestToolWorkspaceBack);
