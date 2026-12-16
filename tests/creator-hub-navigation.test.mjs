@@ -59,6 +59,9 @@ test("directory and hero counts use the actual launchable tool cards", async () 
   const listEnd = html.indexOf("</ul>", sectionStart);
   const directoryCount = (html.slice(sectionStart, listEnd).match(/<li>/g) || []).length;
   assert.equal(cardCount, 18, "Creator Hub must retain all 18 launchable tools");
+  assert.match(html, /Explore 18 AI Tools/, "hero CTA must show all 18 tools");
+  assert.match(html, /id="tabBadgeSearch">18<\/span>/, "Search tab badge must start at 18");
+  assert.ok(tools.includes('getElementById("tabBadgeSearch")'), "Search tab badge must update from the live tool count");
   assert.equal(directoryCount, 18, "the Explore All Tools directory must list all 18 tools");
   assert.equal(cardCount, directoryCount, "all launchable tools should be represented in the directory");
 });
