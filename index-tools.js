@@ -50,6 +50,8 @@
       if (heading) heading.textContent = "Explore all " + count + " free online tools";
       const heroCount = document.getElementById("toolCount");
       if (heroCount) heroCount.textContent = count + " tools across 3 categories";
+      const searchBadge = document.getElementById("tabBadgeSearch");
+      if (searchBadge) searchBadge.textContent = String(count);
     }
     refreshCreatorToolDirectoryCount();
 
