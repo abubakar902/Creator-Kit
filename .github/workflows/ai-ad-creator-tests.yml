@@ -1,0 +1,25 @@
+name: AI Ad Creator regression tests
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "ai-ad-creator/**"
+      - "tests/ai-ad-creator.test.mjs"
+      - "index.html"
+      - ".github/workflows/ai-ad-creator-tests.yml"
+  push:
+    branches: [main]
+    paths:
+      - "ai-ad-creator/**"
+      - "tests/ai-ad-creator.test.mjs"
+      - "index.html"
+      - ".github/workflows/ai-ad-creator-tests.yml"
+jobs:
+  ad-creator-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test tests/ai-ad-creator.test.mjs
