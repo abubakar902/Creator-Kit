@@ -23,7 +23,7 @@ test("Storyboard generation uses authenticated Worker image action with supporte
 test("Storyboard projects are isolated by signed-in owner in local IndexedDB",async()=>{
  const js=await read("ai-storyboard-maker/storyboard.js");
  assert.match(js,/ownerUid:uid/);
- assert.match(js,/p\.ownerUid===auth\?\.currentUser\?\.uid/);
+ assert.ok(js.includes("p.ownerUid===uid"));
 });
 
 test("Storyboard scene breakdown calls the dedicated Gemini-only Worker action",async()=>{
@@ -42,7 +42,7 @@ test("Storyboard breakdown validates and bounds generated scene data",async()=>{
  const worker=await read("cloudflare-worker/trivexaai-worker-auth.js");
  assert.match(worker,/story\.length > 12000/);
  assert.match(worker,/value\.scenes\.length>30/);
- assert.match(worker,/scene\.description\) throw new Error/);
+ assert.ok(worker.includes("if(scenes.some(scene=>!scene.description)) throw new Error"));
 });
 
 test("Storyboard dashboard stays hidden until Premium access verification and saved-project initialization finish",async()=>{
@@ -56,4 +56,20 @@ test("Storyboard dashboard stays hidden until Premium access verification and sa
  assert.ok(js.indexOf("await refreshSaved();")<js.indexOf('$("workspace").hidden=false'));
  assert.ok(js.indexOf('$("workspace").hidden=false')<js.indexOf('$("stateScreen").hidden=true'));
  assert.match(js,/retryAccess/);
+});
+
+test("Storyboard puts scene creation after character look and provides a dedicated generated-image preview",async()=>{
+ const html=await read("ai-storyboard-maker/index.html");
+ const js=await read("ai-storyboard-maker/storyboard.js");
+ const css=await read("ai-storyboard-maker/storyboard.css");
+ assert.ok(html.indexOf('id="characterLook"')<html.indexOf('id="breakStory"'));
+ assert.match(html,/<dialog id="imagePreview"/);
+ assert.match(html,/id="previewImage"/);
+ assert.match(js,/function openPreview\(scene\)/);
+ assert.match(js,/act==="preview"/);
+ assert.match(js,/scene\.isGenerating=true;render\(\)/);
+ assert.match(js,/scene\.isGenerating\?"Generating…":"Generate image"/);
+ assert.match(js,/scene\.isGenerating=false;render\(\)/);
+ assert.match(css,/\.image-loading-mark/);
+ assert.match(css,/\.preview-dialog/);
 });
