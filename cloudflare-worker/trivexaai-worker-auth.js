@@ -1048,12 +1048,79 @@ async function getChannelDoctorCheckupEligibility(env, uid, channelId, now) {
   };
 }
 
+let recentTextResultSchemaReady = false;
+async function ensureRecentTextResultSchema(env) {
+  if (recentTextResultSchemaReady) return;
+  await env.TRIVEXA_DB.prepare(`CREATE TABLE IF NOT EXISTS user_recent_text_results (
+    id TEXT PRIMARY KEY NOT NULL,
+    uid TEXT NOT NULL REFERENCES users(uid) ON DELETE CASCADE,
+    tool TEXT NOT NULL,
+    title TEXT NOT NULL,
+    text TEXT NOT NULL,
+    created_at INTEGER NOT NULL
+  )`).run();
+  await env.TRIVEXA_DB.prepare("CREATE INDEX IF NOT EXISTS idx_recent_text_results_uid_created ON user_recent_text_results(uid,created_at DESC)").run();
+  recentTextResultSchemaReady = true;
+}
+async function handleRecentTextResultAction(body, env, user, reply, now) {
+  try {
+    await ensureRecentTextResultSchema(env);
+    const action = String(body.action || "");
+    if (action === "recent_result_list") {
+      const rows = await env.TRIVEXA_DB.prepare(
+        "SELECT id,tool,title,text,created_at FROM user_recent_text_results WHERE uid=? ORDER BY created_at DESC LIMIT 10"
+      ).bind(user.uid).all();
+      return reply({ results:(rows.results || []).map(row => ({
+        id:row.id,kind:"text",tool:row.tool,title:row.title,text:row.text,createdAt:Number(row.created_at || 0)
+      })) });
+    }
+    if (action === "recent_result_save") {
+      const id = String(body.id || "").trim();
+      const tool = String(body.tool || "").trim().slice(0,100);
+      const title = String(body.title || "").trim().slice(0,160);
+      const text = typeof body.text === "string" ? body.text : "";
+      if (!/^[A-Za-z0-9_-]{8,80}$/.test(id) || !tool || !title || !text.trim() || text.length > 40000) {
+        return reply({error:"The text result is invalid or exceeds the 40,000-character limit.",code:"INVALID_RECENT_RESULT"},400);
+      }
+      const requestedAt = Number(body.createdAt);
+      const createdAt = Number.isFinite(requestedAt) && requestedAt > 0
+        ? Math.min(now * 1000 + 60000, Math.max(now * 1000 - 90 * 86400000, Math.floor(requestedAt)))
+        : now * 1000;
+      const saved = await env.TRIVEXA_DB.prepare(
+        "INSERT INTO user_recent_text_results(id,uid,tool,title,text,created_at) VALUES(?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET tool=excluded.tool,title=excluded.title,text=excluded.text,created_at=excluded.created_at WHERE user_recent_text_results.uid=excluded.uid"
+      ).bind(id,user.uid,tool,title,text,createdAt).run();
+      if (!saved.meta || Number(saved.meta.changes || 0) !== 1) {
+        return reply({error:"This result could not be saved to this account.",code:"RECENT_RESULT_CONFLICT"},409);
+      }
+      await env.TRIVEXA_DB.prepare(
+        "DELETE FROM user_recent_text_results WHERE uid=? AND id NOT IN (SELECT id FROM user_recent_text_results WHERE uid=? ORDER BY created_at DESC LIMIT 10)"
+      ).bind(user.uid,user.uid).run();
+      return reply({success:true,id,createdAt});
+    }
+    if (action === "recent_result_delete") {
+      const id = String(body.id || "").trim();
+      if (!/^[A-Za-z0-9_-]{8,80}$/.test(id)) return reply({error:"A valid result ID is required.",code:"INVALID_RECENT_RESULT_ID"},400);
+      await env.TRIVEXA_DB.prepare("DELETE FROM user_recent_text_results WHERE uid=? AND id=?").bind(user.uid,id).run();
+      return reply({success:true});
+    }
+    if (action === "recent_result_clear") {
+      await env.TRIVEXA_DB.prepare("DELETE FROM user_recent_text_results WHERE uid=?").bind(user.uid).run();
+      return reply({success:true});
+    }
+    return reply({error:"Unknown recent result action."},400);
+  } catch (error) {
+    console.error("Recent text result request failed:",error?.message || error);
+    return reply({error:"Cloud text history is temporarily unavailable.",code:"RECENT_RESULTS_UNAVAILABLE"},503);
+  }
+}
+
 async function accountAction(body, env, user, reply) {
   const now = Math.floor(Date.now()/1000), a = String(body.action||"");
   if (a.startsWith("channel_doctor_") && a !== "channel_doctor_workspace_access") {
     const allowed = user.status === "active" && (user.role === "admin" || user.advanced_access === "approved");
     if (!allowed) return reply({error:"AI Channel Doctor requires Advanced Access approval.",code:"ADVANCED_ACCESS_REQUIRED"},403);
   }
+  if (a.startsWith("recent_result_")) return handleRecentTextResultAction(body,env,user,reply,now);
   if(a==="calendar_reminder_sync")return handleCalendarReminderSync(body,env,user,reply,now);
   if(a.startsWith("notification_")){
     try{
