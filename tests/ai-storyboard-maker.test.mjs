@@ -25,3 +25,22 @@ test("Storyboard projects are isolated by signed-in owner in local IndexedDB",as
  assert.match(js,/ownerUid:uid/);
  assert.match(js,/p\.ownerUid===auth\?\.currentUser\?\.uid/);
 });
+
+test("Storyboard scene breakdown calls the dedicated Gemini-only Worker action",async()=>{
+ const js=await read("ai-storyboard-maker/storyboard.js");
+ const worker=await read("cloudflare-worker/trivexaai-worker-auth.js");
+ assert.match(js,/action:"storyboard_breakdown",toolId:"ai-storyboard-maker"/);
+ assert.match(worker,/if \(body\.action === "storyboard_breakdown"\)/);
+ assert.match(worker,/gemini-3\.5-flash-lite/);
+ assert.match(worker,/gemini-3\.1-flash-lite/);
+ assert.match(worker,/ADVANCED_ACTIONS[\s\S]*storyboard_breakdown/);
+ assert.match(worker,/GEMINI_API_KEY/);
+ assert.match(worker,/INVALID_STORY/);
+ assert.match(worker,/STORYBOARD_BREAKDOWN_FAILED/);
+});
+test("Storyboard breakdown validates and bounds generated scene data",async()=>{
+ const worker=await read("cloudflare-worker/trivexaai-worker-auth.js");
+ assert.match(worker,/story\.length > 12000/);
+ assert.match(worker,/value\.scenes\.length>30/);
+ assert.match(worker,/scene\.description\) throw new Error/);
+});
