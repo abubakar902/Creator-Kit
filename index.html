@@ -7,13 +7,13 @@
   <meta name="theme-color" content="#100b20">
   <meta name="color-scheme" content="dark">
   <meta name="robots" content="index,follow,max-image-preview:large">
-  <title>TrivexaAI — 18 Free AI Creator Tools for YouTube, Images & Social Media</title>
-  <meta name="description" content="Use 18 free TrivexaAI creator tools for YouTube titles, captions, hashtags, video scripts, AI images, logos, thumbnails, voiceovers and image editing.">
+  <title>TrivexaAI — Free AI Creator Tools for YouTube, Images & Social Media</title>
+  <meta name="description" content="Explore TrivexaAI creator tools for YouTube titles, captions, hashtags, video scripts, AI images, logos, thumbnails, voiceovers and image editing.">
   <link rel="canonical" href="https://abubakar902.github.io/Creator-Kit/">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="TrivexaAI">
   <meta property="og:title" content="TrivexaAI — 18 Free AI Creator Tools for YouTube, Images & Social Media">
-  <meta property="og:description" content="Explore 18 free tools for YouTube content, social media, AI images, logos, thumbnails, voiceovers and image editing.">
+  <meta property="og:description" content="Explore free tools for YouTube content, social media, AI images, logos, thumbnails, voiceovers and image editing.">
   <meta property="og:url" content="https://abubakar902.github.io/Creator-Kit/">
   <meta property="og:image" content="https://abubakar902.github.io/Creator-Kit/trivexaai-social-preview.jpg">
   <meta property="og:image:width" content="1200">
@@ -24,7 +24,7 @@
   <link rel="apple-touch-icon" href="trivexaai-icon.png">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="TrivexaAI — 18 Free AI Creator Tools for YouTube, Images & Social Media">
-  <meta name="twitter:description" content="18 free tools for YouTube content, social media, AI images, logos, thumbnails, voiceovers and image editing.">
+  <meta name="twitter:description" content="Free tools for YouTube content, social media, AI images, logos, thumbnails, voiceovers and image editing.">
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -3340,7 +3340,7 @@
             <div class="showcase-dots" aria-hidden="true">
               <span>✍️</span><span>🎨</span><span>🎙️</span>
             </div>
-            <span>18 free tools on one dashboard</span>
+            <span id="hubToolCountSummary">18 free tools on one dashboard</span>
           </div>
         </div>
       </div>
@@ -3355,7 +3355,7 @@
         <button type="button" class="tab-btn" id="tabNavSearch" role="tab" aria-selected="false" aria-controls="panelSearch">
           <span class="tab-icon">🔍</span>
           <span>Explore Tools</span>
-          <span class="tab-badge" id="tabBadgeSearch">16</span>
+          <span class="tab-badge" id="tabBadgeSearch">18</span>
         </button>
         <button type="button" class="tab-btn" id="tabNavFavourites" role="tab" aria-selected="false" aria-controls="panelFavourites">
           <span class="tab-icon">⭐</span>
@@ -5247,6 +5247,10 @@
         if (directoryTitle) directoryTitle.textContent = `Explore all ${count} free online tools`;
         const toolCount = document.getElementById("toolCount");
         if (toolCount) toolCount.textContent = `${count} tools across ${categories.length} categories`;
+        const searchBadge = document.getElementById("tabBadgeSearch");
+        if (searchBadge) searchBadge.textContent = String(count);
+        const hubSummary = document.getElementById("hubToolCountSummary");
+        if (hubSummary) hubSummary.textContent = `${count} free tools on one dashboard`;
 
         const list = document.querySelector(".seo-tool-directory");
         if (list) {
