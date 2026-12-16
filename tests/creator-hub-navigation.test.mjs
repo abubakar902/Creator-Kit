@@ -49,6 +49,7 @@ test("directory and hero counts use the actual launchable tool cards", async () 
 test("cloud history sends text only; media remains browser-local", async () => {
   const tools = await read("index-tools.js");
   const worker = await read("cloudflare-worker/trivexaai-worker-auth.js");
+  const html = await read("index.html");
   const saveBlock = tools.slice(tools.indexOf("async function saveRecentResult"), tools.indexOf("async function saveRecentBlobFromUrl"));
   assert.ok(saveBlock.includes('if (record.kind === "text")'));
   assert.ok(saveBlock.includes("saveRecentTextToCloud(record)"));
@@ -56,5 +57,5 @@ test("cloud history sends text only; media remains browser-local", async () => {
   assert.ok(worker.includes("WHERE id=? AND uid=?"));
   assert.ok(worker.includes("recent_text_clear"));
   assert.ok(saveBlock.includes("Media result saved on this device only"));
-  assert.ok(tools.includes("Images, audio and video stay on this device only"));
+  assert.ok(html.includes("Images, audio and video stay on this device only"));
 });
