@@ -136,7 +136,7 @@
       });
     }
 
-    async function readRecentResults() {
+    async function readLocalRecentResults() {
       const db = await openRecentResultsDb();
       return new Promise((resolve, reject) => {
         const transaction = db.transaction(RECENT_STORE_NAME, "readonly");
@@ -150,8 +150,88 @@
       });
     }
 
+    async function getRecentHistoryAuth() {
+      const api = window.TrivexaAuth;
+      if (!api?.workerRequest) return null;
+      try {
+        await api.ready;
+        return api.auth?.currentUser ? api : null;
+      } catch {
+        return null;
+      }
+    }
+
+    async function readCloudRecentResults() {
+      const api = await getRecentHistoryAuth();
+      if (!api) return null;
+      try {
+        const response = await api.workerRequest({ action: "recent_result_list" });
+        return Array.isArray(response.results) ? response.results : [];
+      } catch (error) {
+        console.warn("Cloud text history could not load:", error);
+        return false;
+      }
+    }
+
+    async function saveCloudRecentResult(record) {
+      const api = await getRecentHistoryAuth();
+      if (!api) return null;
+      try {
+        await api.workerRequest({
+          action: "recent_result_save",
+          id: record.id,
+          tool: record.tool,
+          title: record.title,
+          text: record.text,
+          createdAt: record.createdAt
+        });
+        return true;
+      } catch (error) {
+        console.warn("Cloud text history could not save:", error);
+        return false;
+      }
+    }
+
+    async function deleteCloudRecentResult(id) {
+      const api = await getRecentHistoryAuth();
+      if (!api) return null;
+      try {
+        await api.workerRequest({ action: "recent_result_delete", id });
+        return true;
+      } catch (error) {
+        console.warn("Cloud text history could not delete:", error);
+        return false;
+      }
+    }
+
+    async function clearCloudRecentResults() {
+      const api = await getRecentHistoryAuth();
+      if (!api) return null;
+      try {
+        await api.workerRequest({ action: "recent_result_clear" });
+        return true;
+      } catch (error) {
+        console.warn("Cloud text history could not clear:", error);
+        return false;
+      }
+    }
+
+    async function readRecentResults() {
+      const localItems = await readLocalRecentResults();
+      const cloudItems = await readCloudRecentResults();
+      if (!Array.isArray(cloudItems)) {
+        if (cloudItems === false && recentResultsStatus) {
+          recentResultsStatus.textContent = "Cloud text history could not sync. Showing results saved on this device.";
+        }
+        return localItems;
+      }
+      const merged = new Map(localItems.map(item => [item.id, item]));
+      cloudItems.forEach(item => merged.set(item.id, { ...item, blob: null, mimeType: "", filename: "TrivexaAI-result.txt" }));
+      return Array.from(merged.values()).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+    }
+
     async function trimRecentResults() {
-      const items = await readRecentResults();
+      const items = await readLocalRecentResults();
       if (items.length <= MAX_RECENT_RESULTS) return;
       const db = await openRecentResultsDb();
       const transaction = db.transaction(RECENT_STORE_NAME, "readwrite");
@@ -183,9 +263,20 @@
         transaction.objectStore(RECENT_STORE_NAME).put(record);
         await recentTransactionDone(transaction);
         await trimRecentResults();
+        const cloudSaved = record.kind === "text" ? await saveCloudRecentResult(record) : null;
         // Always refresh the history after a successful save, even if another workspace view is open.
         await renderRecentResults();
-        if (recentResultsStatus) recentResultsStatus.textContent = "Latest result saved on this device.";
+        if (recentResultsStatus) {
+          if (record.kind === "text" && cloudSaved === true) {
+            recentResultsStatus.textContent = "Text result synced to your TrivexaAI account. Sign in on another device to access it.";
+          } else if (record.kind === "text" && cloudSaved === false) {
+            recentResultsStatus.textContent = "Text result saved on this device, but cloud sync failed. Please try again later.";
+          } else if (record.kind === "text") {
+            recentResultsStatus.textContent = "Text result saved on this device. Sign in to sync it across devices.";
+          } else {
+            recentResultsStatus.textContent = "Media file saved on this device only. It is not uploaded to cloud.";
+          }
+        }
       } catch (error) {
         console.warn("Recent Results could not save this item:", error);
         if (recentResultsStatus) recentResultsStatus.textContent = "This result was created, but could not be saved in browser history. Check available device storage.";
@@ -219,6 +310,12 @@
 
     async function deleteRecentResult(id) {
       try {
+        const localItems = await readLocalRecentResults();
+        const localItem = localItems.find(item => item.id === id);
+        if (!localItem || localItem.kind === "text") {
+          const cloudDeleted = await deleteCloudRecentResult(id);
+          if (cloudDeleted === false) throw new Error("Could not remove this result from cloud history. Please try again.");
+        }
         const db = await openRecentResultsDb();
         const transaction = db.transaction(RECENT_STORE_NAME, "readwrite");
         transaction.objectStore(RECENT_STORE_NAME).delete(id);
@@ -343,12 +440,17 @@
     clearRecentResultsButton?.addEventListener("click", async () => {
       if (!window.confirm("Clear all saved Recent Results from this browser?")) return;
       try {
+        const cloudCleared = await clearCloudRecentResults();
         const db = await openRecentResultsDb();
         const transaction = db.transaction(RECENT_STORE_NAME, "readwrite");
         transaction.objectStore(RECENT_STORE_NAME).clear();
         await recentTransactionDone(transaction);
         await renderRecentResults();
-        if (recentResultsStatus) recentResultsStatus.textContent = "Recent Results history cleared.";
+        if (recentResultsStatus) {
+          recentResultsStatus.textContent = cloudCleared === false
+            ? "Local history cleared, but cloud text history could not be cleared. Please try again."
+            : "Recent Results history cleared.";
+        }
       } catch (error) {
         if (recentResultsStatus) recentResultsStatus.textContent = error.message || "Could not clear history.";
       }
