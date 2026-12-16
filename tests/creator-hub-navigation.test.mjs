@@ -14,12 +14,22 @@ const guidePages = [
   "photo-text-editor.html"
 ];
 
-test("every guide CTA points to a registered Creator Hub workspace", async () => {
+test("every guide and directory CTA points to a registered Creator Hub workspace", async () => {
   const tools = await read("index-tools.js");
+  const hub = await read("index.html");
   const start = tools.indexOf("const toolWorkspaceByName = {");
   const end = tools.indexOf("\n    };", start);
   assert.ok(start >= 0 && end > start, "toolWorkspaceByName registry must exist");
   const mapping = tools.slice(start, end);
+  const directoryStart = hub.indexOf('<section id="all-tool-pages"');
+  const directoryEnd = hub.indexOf("</ul>", directoryStart);
+  assert.ok(directoryStart >= 0 && directoryEnd > directoryStart, "tool directory list must exist");
+  const directory = hub.slice(directoryStart, directoryEnd);
+  const directoryKeys = [...directory.matchAll(/href=["']#tool-([A-Za-z0-9_-]+)["']/g)].map((match) => match[1]);
+  assert.ok(directoryKeys.length > 0, "tool directory must contain workspace links");
+  for (const key of directoryKeys) {
+    assert.ok(mapping.includes(key + ":") || mapping.includes('"' + key + '":'), "directory link " + key + " must exist in tool registry");
+  }
   for (const page of guidePages) {
     const html = await read(page);
     const href = html.match(/href=["']https:\/\/abubakar902\.github\.io\/Creator-Kit\/#tool-([A-Za-z0-9_-]+)["']/);
@@ -44,6 +54,11 @@ test("directory and hero counts use the actual launchable tool cards", async () 
   assert.ok(tools.includes('querySelectorAll(".tool[data-tool]").length'));
   assert.ok(tools.includes('getElementById("toolCount")'));
   assert.ok(html.includes('id="toolCount"'));
+  const cardCount = [...html.matchAll(/class="tool"[^>]*data-tool=/g)].length;
+  const sectionStart = html.indexOf('<section id="all-tool-pages"');
+  const listEnd = html.indexOf("</ul>", sectionStart);
+  const directoryCount = (html.slice(sectionStart, listEnd).match(/<li>/g) || []).length;
+  assert.equal(cardCount, directoryCount, "all launchable tools should be represented in the directory");
 });
 
 test("cloud history sends text only; media remains browser-local", async () => {
