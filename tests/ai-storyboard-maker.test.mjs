@@ -42,7 +42,7 @@ test("Storyboard breakdown validates and bounds generated scene data",async()=>{
  const worker=await read("cloudflare-worker/trivexaai-worker-auth.js");
  assert.match(worker,/story\.length > 12000/);
  assert.match(worker,/value\.scenes\.length>30/);
- assert.ok(worker.includes("scenes.some(scene=>!scene.description) throw new Error"));
+ assert.ok(worker.includes("if(scenes.some(scene=>!scene.description)) throw new Error"));
 });
 
 test("Storyboard dashboard stays hidden until Premium access verification and saved-project initialization finish",async()=>{
