@@ -1187,3 +1187,64 @@ test("24. Existing test-shifted follow-up date is restored to the earliest sched
     assert.equal(db.sqlite.prepare("SELECT COUNT(*) AS total FROM channel_doctor_checkups WHERE uid=?").get("repair-due-user").total,1,"Repair must preserve the original checkup");
   }finally{restore()}
 });
+
+test("cloud recent text history is account-scoped and supports save, list, delete and clear", async () => {
+  const db = createTestD1();
+  seedUser(db,{uid:"history-user-1",email:"history1@gmail.com"});
+  seedUser(db,{uid:"history-user-2",email:"history2@gmail.com"});
+  const env = makeEnv(db);
+  const token1 = await signTestJwt({sub:"history-user-1",email:"history1@gmail.com"});
+  const token2 = await signTestJwt({sub:"history-user-2",email:"history2@gmail.com"});
+  const id = "result_12345678";
+
+  const saved = await sendWorker(env,{
+    action:"recent_result_save",id,tool:"titles",title:"Saved title ideas",
+    text:"1. A useful title\n2. Another useful title",createdAt:Date.now()
+  },{token:token1});
+  assert.equal(saved.status,200);
+  assert.equal((await saved.json()).success,true);
+
+  const ownList = await sendWorker(env,{action:"recent_result_list"},{token:token1});
+  assert.equal(ownList.status,200);
+  const ownItems = (await ownList.json()).results;
+  assert.equal(ownItems.length,1);
+  assert.equal(ownItems[0].id,id);
+  assert.equal(ownItems[0].text,"1. A useful title\n2. Another useful title");
+
+  const otherList = await sendWorker(env,{action:"recent_result_list"},{token:token2});
+  assert.equal(otherList.status,200);
+  assert.equal((await otherList.json()).results.length,0);
+
+  const otherDelete = await sendWorker(env,{action:"recent_result_delete",id},{token:token2});
+  assert.equal(otherDelete.status,200);
+  const stillOwned = await sendWorker(env,{action:"recent_result_list"},{token:token1});
+  assert.equal((await stillOwned.json()).results.length,1);
+
+  const deleted = await sendWorker(env,{action:"recent_result_delete",id},{token:token1});
+  assert.equal(deleted.status,200);
+  const emptyAfterDelete = await sendWorker(env,{action:"recent_result_list"},{token:token1});
+  assert.equal((await emptyAfterDelete.json()).results.length,0);
+
+  await sendWorker(env,{
+    action:"recent_result_save",id,tool:"titles",title:"Saved title ideas",
+    text:"A result to clear",createdAt:Date.now()
+  },{token:token1});
+  const cleared = await sendWorker(env,{action:"recent_result_clear"},{token:token1});
+  assert.equal(cleared.status,200);
+  const emptyAfterClear = await sendWorker(env,{action:"recent_result_list"},{token:token1});
+  assert.equal((await emptyAfterClear.json()).results.length,0);
+});
+
+test("cloud recent text history rejects oversized or malformed results", async () => {
+  const db = createTestD1();
+  seedUser(db,{uid:"history-invalid-user",email:"history-invalid@gmail.com"});
+  const env = makeEnv(db);
+  const token = await signTestJwt({sub:"history-invalid-user",email:"history-invalid@gmail.com"});
+  const response = await sendWorker(env,{
+    action:"recent_result_save",id:"bad",tool:"titles",title:"Invalid",
+    text:"x".repeat(40001),createdAt:Date.now()
+  },{token});
+  assert.equal(response.status,400);
+  assert.equal((await response.json()).code,"INVALID_RECENT_RESULT");
+});
+
