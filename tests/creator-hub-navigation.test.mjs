@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
-const read = (path) => readFile(new URL(\`../\${path}\`, import.meta.url), "utf8");
+const read = (path) => readFile(new URL("../" + path, import.meta.url), "utf8");
 const guidePages = [
   "youtube-title-generator.html", "social-media-caption-generator.html",
   "hashtag-generator.html", "youtube-description-generator.html",
@@ -23,9 +23,9 @@ test("every guide CTA points to a registered Creator Hub workspace", async () =>
   for (const page of guidePages) {
     const html = await read(page);
     const href = html.match(/href=["']https:\/\/abubakar902\.github\.io\/Creator-Kit\/#tool-([A-Za-z0-9_-]+)["']/);
-    assert.ok(href, \`\${page} must have a workspace CTA\`);
+    assert.ok(href, page + " must have a workspace CTA");
     const key = href[1];
-    assert.ok(mapping.includes(\`\${key}:\`) || mapping.includes(\`"\${key}":\`), \`\${page} CTA key \${key} must exist in tool registry\`);
+    assert.ok(mapping.includes(key + ":") || mapping.includes('"' + key + '":'), page + " CTA key " + key + " must exist in tool registry");
   }
 });
 
