@@ -1,5 +1,5 @@
 import{authReady,getAccountProfile,authConfigured,auth}from"../auth/auth-client.js";
-const $=id=>document.getElementById(id);let db,project,layers=[],selected=null,canvas,ctx,zoom=1,history=[],historyAt=-1,drag=null,renderQueued=false;
+const $=id=>document.getElementById(id);let db,project,layers=[],selected=null,canvas=$("designCanvas"),ctx=canvas.getContext("2d"),zoom=1,history=[],historyAt=-1,drag=null,renderQueued=false;
 const uid=()=>Math.random().toString(36).slice(2,10);
 function toast(s){const e=$("toast");e.textContent=s;e.classList.add("show");clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove("show"),2400)}
 function openDB(){return new Promise((res,rej)=>{const r=indexedDB.open("trivexaai-ad-studio",1);r.onupgradeneeded=()=>r.result.createObjectStore("projects",{keyPath:"id"});r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
