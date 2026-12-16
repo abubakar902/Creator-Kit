@@ -1,0 +1,25 @@
+name: AI Storyboard Maker regression tests
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "ai-storyboard-maker/**"
+      - "tests/ai-storyboard-maker.test.mjs"
+      - ".github/workflows/ai-storyboard-maker-tests.yml"
+  push:
+    branches: [main]
+    paths:
+      - "ai-storyboard-maker/**"
+      - "tests/ai-storyboard-maker.test.mjs"
+      - ".github/workflows/ai-storyboard-maker-tests.yml"
+
+jobs:
+  storyboard-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test tests/ai-storyboard-maker.test.mjs
