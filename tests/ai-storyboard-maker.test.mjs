@@ -44,3 +44,16 @@ test("Storyboard breakdown validates and bounds generated scene data",async()=>{
  assert.match(worker,/value\.scenes\.length>30/);
  assert.match(worker,/scene\.description\) throw new Error/);
 });
+
+test("Storyboard dashboard stays hidden until Premium access verification and saved-project initialization finish",async()=>{
+ const html=await read("ai-storyboard-maker/index.html");
+ const css=await read("ai-storyboard-maker/storyboard.css");
+ const js=await read("ai-storyboard-maker/storyboard.js");
+ assert.match(html,/<main id="workspace" class="workspace" hidden>/);
+ assert.match(css,/\[hidden\]\{display:none!important\}/);
+ assert.match(js,/async function boot\(\)\{\$\("workspace"\)\.hidden=true/);
+ assert.match(js,/await getAccountProfile\(\)/);
+ assert.ok(js.indexOf("await refreshSaved();")<js.indexOf('$("workspace").hidden=false'));
+ assert.ok(js.indexOf('$("workspace").hidden=false')<js.indexOf('$("stateScreen").hidden=true'));
+ assert.match(js,/retryAccess/);
+});
