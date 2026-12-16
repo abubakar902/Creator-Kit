@@ -136,6 +136,13 @@
       });
     }
 
+    async function removeLocalRecentResult(id) {
+      const db = await openRecentResultsDb();
+      const transaction = db.transaction(RECENT_STORE_NAME, "readwrite");
+      transaction.objectStore(RECENT_STORE_NAME).delete(id);
+      await recentTransactionDone(transaction);
+    }
+
     async function readLocalRecentResults() {
       const db = await openRecentResultsDb();
       return new Promise((resolve, reject) => {
@@ -225,7 +232,26 @@
         }
         return localItems;
       }
-      const merged = new Map(localItems.map(item => [item.id, item]));
+      const cloudIds = new Set(cloudItems.map(item => item.id));
+      const remainingLocal = [];
+      for (const item of localItems) {
+        if (item.kind === "text") {
+          if (cloudIds.has(item.id)) {
+            await removeLocalRecentResult(item.id);
+            continue;
+          }
+          // Migrate older device-only text results to the signed-in account once.
+          const migrated = await saveCloudRecentResult(item);
+          if (migrated === true) {
+            cloudIds.add(item.id);
+            cloudItems.push({ id:item.id,kind:"text",tool:item.tool,title:item.title,text:item.text,createdAt:item.createdAt });
+            await removeLocalRecentResult(item.id);
+            continue;
+          }
+        }
+        remainingLocal.push(item);
+      }
+      const merged = new Map(remainingLocal.map(item => [item.id, item]));
       cloudItems.forEach(item => merged.set(item.id, { ...item, blob: null, mimeType: "", filename: "TrivexaAI-result.txt" }));
       return Array.from(merged.values()).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
     }
@@ -264,6 +290,7 @@
         await recentTransactionDone(transaction);
         await trimRecentResults();
         const cloudSaved = record.kind === "text" ? await saveCloudRecentResult(record) : null;
+        if (record.kind === "text" && cloudSaved === true) await removeLocalRecentResult(record.id);
         // Always refresh the history after a successful save, even if another workspace view is open.
         await renderRecentResults();
         if (recentResultsStatus) {
