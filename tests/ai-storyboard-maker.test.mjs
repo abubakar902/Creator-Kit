@@ -23,7 +23,7 @@ test("Storyboard generation uses authenticated Worker image action with supporte
 test("Storyboard projects are isolated by signed-in owner in local IndexedDB",async()=>{
  const js=await read("ai-storyboard-maker/storyboard.js");
  assert.match(js,/ownerUid:uid/);
- assert.match(js,/p\.ownerUid===auth\?\.currentUser\?\.uid/);
+ assert.match(js,/p\\.ownerUid===uid/);
 });
 
 test("Storyboard scene breakdown calls the dedicated Gemini-only Worker action",async()=>{
@@ -42,7 +42,7 @@ test("Storyboard breakdown validates and bounds generated scene data",async()=>{
  const worker=await read("cloudflare-worker/trivexaai-worker-auth.js");
  assert.match(worker,/story\.length > 12000/);
  assert.match(worker,/value\.scenes\.length>30/);
- assert.match(worker,/scene\.description\) throw new Error/);
+ assert.match(worker,/scenes\\.some\\(scene=>!scene\\.description\\) throw new Error/);
 });
 
 test("Storyboard dashboard stays hidden until Premium access verification and saved-project initialization finish",async()=>{
