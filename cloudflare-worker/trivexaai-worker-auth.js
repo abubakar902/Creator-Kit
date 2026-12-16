@@ -8,7 +8,7 @@ const TRACKED_TOOL_ACTIONS = new Set([
   "video_studio_create", "video_studio_export", "video_studio_ai_assistant",
   "transcribe_audio", "shorts_analyze", "shorts_caption",
   "ai_editing_assistant", "ai_prompt_writer", "creator_intelligence_generate", "channel_doctor_audit", "channel_doctor_provider_diagnostic",
-  "photo_editor_prompt_writer", "photo_editor_thumbnail_critic"
+  "photo_editor_prompt_writer", "photo_editor_thumbnail_critic", "storyboard_breakdown"
 ]);
 const TRACKED_TOOL_IDS = new Set([
   "titles", "caption", "hashtags", "description", "hooks", "script",
@@ -18,7 +18,7 @@ const ADVANCED_ACTIONS = new Set([
   "generate_image", "generate_voice", "video_studio", "video_studio_create",
   "video_studio_export", "video_studio_ai_assistant", "transcribe_audio", "shorts_analyze", "shorts_caption", "ai_editing_assistant", "ai_prompt_writer",
   "advanced_feature", "creator_intelligence_generate", "channel_doctor_audit",
-  "photo_editor_prompt_writer", "photo_editor_thumbnail_critic"
+  "photo_editor_prompt_writer", "photo_editor_thumbnail_critic", "storyboard_breakdown"
 ]);
 
 const ACTIVITY_TOOL_LABELS = Object.freeze({
@@ -2081,6 +2081,39 @@ const legacyWorker = {
             details: voiceError?.message || "Unknown TTS error."
           }, 502);
         }
+      }
+
+      // AI STORYBOARD BREAKDOWN — Gemini-only; never routes through generic text providers.
+      if (body.action === "storyboard_breakdown") {
+        const story = typeof body.story === "string" ? body.story.trim() : "";
+        const characterLook = typeof body.characterLook === "string" ? body.characterLook.trim().slice(0, 1200) : "";
+        if (!story || story.length > 12000) return reply({error:"Enter a story between 1 and 12,000 characters.",code:"INVALID_STORY"},400);
+        if (!env.GEMINI_API_KEY) return reply({error:"Gemini is not configured for Storyboard Maker.",code:"GEMINI_NOT_CONFIGURED"},503);
+        const prompt = `Turn the supplied story into a faithful visual storyboard. Do not add events, characters, dialogue, or outcomes that are not supported by the story. Preserve the original order and meaning. Split into clear visual moments; return 2 to 30 scenes when the story length supports it. Each scene must have a concise title and a visual description suitable for generating one 16:9 cinematic frame. Keep recurring character appearance consistent using the optional character reference. Return ONLY valid JSON in this exact shape: {"scenes":[{"title":"...","description":"..."}]}. No markdown fences or extra text.
+CHARACTER REFERENCE: ${characterLook || "No fixed character reference supplied."}
+STORY:
+${story}`;
+        let parsed=null, usedModel="";
+        for (const model of ["gemini-3.5-flash-lite","gemini-3.1-flash-lite"]) {
+          try {
+            const controller=new AbortController(), timer=setTimeout(()=>controller.abort(),20000);
+            let response;
+            try { response=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+model+":generateContent",{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":env.GEMINI_API_KEY},body:JSON.stringify({contents:[{role:"user",parts:[{text:prompt}]}],generationConfig:{temperature:0.25,maxOutputTokens:5000,responseMimeType:"application/json"}}),signal:controller.signal}); }
+            finally { clearTimeout(timer); }
+            let data={}; try { data=await response.json(); } catch {}
+            if(!response.ok) throw new Error(String(data.error?.message||"Gemini request failed").slice(0,220));
+            const text=(data.candidates?.[0]?.content?.parts||[]).map(p=>typeof p.text==="string"?p.text:"").join("").trim();
+            if(!text) throw new Error("Gemini returned an empty storyboard.");
+            const clean=text.replace(/^`{3}(?:json)?\s*/i,"").replace(/\s*`{3}$/,"");
+            const value=JSON.parse(clean);
+            if(!Array.isArray(value.scenes)||value.scenes.length<1||value.scenes.length>30) throw new Error("Gemini returned an invalid scene list.");
+            const scenes=value.scenes.map((scene,index)=>({title:String(scene?.title||"Scene "+(index+1)).trim().slice(0,100),description:String(scene?.description||"").trim().slice(0,1600)}));
+            if(scenes.some(scene=>!scene.description)) throw new Error("Gemini returned an incomplete scene.");
+            parsed=scenes; usedModel=model; break;
+          } catch(error) { console.warn("Storyboard Gemini model failed:",model,error?.message||error); }
+        }
+        if(!parsed) return reply({error:"AI scene breakdown is temporarily unavailable. Your story has not been changed; please try again.",code:"STORYBOARD_BREAKDOWN_FAILED"},502);
+        return reply({success:true,scenes:parsed,model:usedModel});
       }
 
       // AI IMAGE GENERATOR
