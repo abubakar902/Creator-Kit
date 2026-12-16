@@ -486,6 +486,7 @@
     // Load saved results immediately on page startup so history is never left showing
     // the static empty-state message while local records already exist.
     void renderRecentResults();
+    window.addEventListener("trivexaai-auth-state", () => { void renderRecentResults(); });
 
     const toolInfo = {
       titles: {
