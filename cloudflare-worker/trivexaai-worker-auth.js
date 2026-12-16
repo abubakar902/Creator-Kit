@@ -1048,6 +1048,21 @@ async function getChannelDoctorCheckupEligibility(env, uid, channelId, now) {
   };
 }
 
+let recentTextSchemaReady = false;
+async function ensureRecentTextSchema(env) {
+  if (recentTextSchemaReady) return;
+  await env.TRIVEXA_DB.prepare(`CREATE TABLE IF NOT EXISTS recent_text_results (
+    id TEXT PRIMARY KEY NOT NULL,
+    uid TEXT NOT NULL REFERENCES users(uid) ON DELETE CASCADE,
+    tool TEXT NOT NULL,
+    title TEXT NOT NULL,
+    text_content TEXT NOT NULL,
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL
+  )`).run();
+  await env.TRIVEXA_DB.prepare("CREATE INDEX IF NOT EXISTS idx_recent_text_uid_created ON recent_text_results(uid,created_at DESC)").run();
+  recentTextSchemaReady = true;
+}
 async function accountAction(body, env, user, reply) {
   const now = Math.floor(Date.now()/1000), a = String(body.action||"");
   if (a.startsWith("channel_doctor_") && a !== "channel_doctor_workspace_access") {
@@ -1071,6 +1086,52 @@ async function accountAction(body, env, user, reply) {
       if(a==="notification_mark_all_read"){await env.TRIVEXA_DB.prepare("UPDATE user_notifications SET read_at=? WHERE uid=? AND read_at IS NULL").bind(now,user.uid).run();return reply({success:true});}
       return reply({error:"Unknown notification action."},400);
     }catch(error){console.error("Notification request failed:",error?.message||error);return reply({error:"Notifications are temporarily unavailable.",code:"NOTIFICATIONS_UNAVAILABLE"},503);}
+  }
+  if (a.startsWith("recent_text_")) {
+    try {
+      await ensureRecentTextSchema(env);
+      if (a === "recent_text_list") {
+        const rows = await env.TRIVEXA_DB.prepare(
+          "SELECT id,tool,title,text_content,created_at FROM recent_text_results WHERE uid=? ORDER BY created_at DESC LIMIT 10"
+        ).bind(user.uid).all();
+        return reply({results:(rows.results||[]).map(row=>({
+          id:row.id,kind:"text",tool:row.tool,title:row.title,text:row.text_content,
+          createdAt:Number(row.created_at||0),filename:"TrivexaAI-result"
+        }))});
+      }
+      if (a === "recent_text_save") {
+        const id=String(body.id||"").trim();
+        const tool=String(body.tool||"").trim().slice(0,120);
+        const title=String(body.title||"").trim().slice(0,180);
+        const content=typeof body.text==="string"?body.text:"";
+        if(!/^[A-Za-z0-9_-]{8,100}$/.test(id)||!tool||!title||!content.trim()||content.length>24000)
+          return reply({error:"This text result is invalid or too large.",code:"INVALID_RECENT_TEXT"},400);
+        const createdAt=Math.max(1,Math.min(now,Number(body.createdAt)||now));
+        await env.TRIVEXA_DB.prepare(`INSERT INTO recent_text_results(id,uid,tool,title,text_content,created_at,updated_at)
+          VALUES(?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET
+          tool=excluded.tool,title=excluded.title,text_content=excluded.text_content,updated_at=excluded.updated_at
+          WHERE recent_text_results.uid=excluded.uid`)
+          .bind(id,user.uid,tool,title,content,createdAt,now).run();
+        const owned=await env.TRIVEXA_DB.prepare("SELECT id FROM recent_text_results WHERE id=? AND uid=?").bind(id,user.uid).first();
+        if(!owned)return reply({error:"This result ID belongs to another account.",code:"RECENT_TEXT_CONFLICT"},409);
+        await env.TRIVEXA_DB.prepare("DELETE FROM recent_text_results WHERE uid=? AND id NOT IN (SELECT id FROM recent_text_results WHERE uid=? ORDER BY created_at DESC LIMIT 100)").bind(user.uid,user.uid).run();
+        return reply({success:true,id});
+      }
+      if (a === "recent_text_delete") {
+        const id=String(body.id||"").trim();
+        if(!/^[A-Za-z0-9_-]{8,100}$/.test(id))return reply({error:"A valid result ID is required."},400);
+        await env.TRIVEXA_DB.prepare("DELETE FROM recent_text_results WHERE id=? AND uid=?").bind(id,user.uid).run();
+        return reply({success:true});
+      }
+      if (a === "recent_text_clear") {
+        await env.TRIVEXA_DB.prepare("DELETE FROM recent_text_results WHERE uid=?").bind(user.uid).run();
+        return reply({success:true});
+      }
+      return reply({error:"Unknown text history action."},400);
+    } catch(error) {
+      console.error("Cloud text history failed:",error?.message||error);
+      return reply({error:"Cloud text history is temporarily unavailable.",code:"RECENT_TEXT_UNAVAILABLE"},503);
+    }
   }
   if (a.startsWith("cloud_project_")) {
     try {
@@ -4523,17 +4584,18 @@ export default {
   // Protect invite-code guessing and sensitive admin mutations. These routes
   // are handled before legacyWorker, so they need their own limiter check.
   const cloudProjectRequest=accountActionName.startsWith("cloud_project_");
+  const recentTextRequest=accountActionName.startsWith("recent_text_");
   const calendarReminderRequest=accountActionName==="calendar_reminder_sync";
   const channelDoctorWorkspaceRequest=accountActionName.startsWith("channel_doctor_")&&accountActionName!=="channel_doctor_audit"&&accountActionName!=="channel_doctor_provider_diagnostic";
-  const needsAccountRateLimit=accountActionName==="auth_redeem_invite"||accountActionName==="dashboard_data"||accountActionName==="activity_heartbeat"||accountActionName.startsWith("admin_")||accountActionName.startsWith("support_")||cloudProjectRequest||calendarReminderRequest||channelDoctorWorkspaceRequest;
+  const needsAccountRateLimit=accountActionName==="auth_redeem_invite"||accountActionName==="dashboard_data"||accountActionName==="activity_heartbeat"||accountActionName.startsWith("admin_")||accountActionName.startsWith("support_")||cloudProjectRequest||recentTextRequest||calendarReminderRequest||channelDoctorWorkspaceRequest;
   if(needsAccountRateLimit && user.role!=="admin"){
    try{
     const clientIP=request.headers.get("CF-Connecting-IP")||"unknown";
     const ipHash=await shaHex(clientIP);
     const heartbeatRequest=accountActionName==="activity_heartbeat";
-    const userAllowed=await consumeD1RateLimit(env,`account:${user.uid}:${accountActionName}`,heartbeatRequest||channelDoctorWorkspaceRequest?30:(cloudProjectRequest?60:10),60);
+    const userAllowed=await consumeD1RateLimit(env,`account:${user.uid}:${accountActionName}`,heartbeatRequest||channelDoctorWorkspaceRequest?30:((cloudProjectRequest||recentTextRequest)?60:10),60);
     const ipAllowed=userAllowed
-      ?await consumeD1RateLimit(env,`ip:${ipHash}:account:${accountActionName}`,heartbeatRequest||channelDoctorWorkspaceRequest?60:(cloudProjectRequest?90:30),60)
+      ?await consumeD1RateLimit(env,`ip:${ipHash}:account:${accountActionName}`,heartbeatRequest||channelDoctorWorkspaceRequest?60:((cloudProjectRequest||recentTextRequest)?90:30),60)
       :false;
     if(!userAllowed||!ipAllowed){await recordRejectedToolUsage(env,user.uid,usageAction,429);return reply({error:"Too many account requests. Please wait a minute and try again.",code:"ACCOUNT_RATE_LIMITED"},429);}
    }catch(e){
