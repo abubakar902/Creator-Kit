@@ -58,6 +58,8 @@ test("directory and hero counts use the actual launchable tool cards", async () 
   const sectionStart = html.indexOf('<section id="all-tool-pages"');
   const listEnd = html.indexOf("</ul>", sectionStart);
   const directoryCount = (html.slice(sectionStart, listEnd).match(/<li>/g) || []).length;
+  assert.equal(cardCount, 18, "Creator Hub must retain all 18 launchable tools");
+  assert.equal(directoryCount, 18, "the Explore All Tools directory must list all 18 tools");
   assert.equal(cardCount, directoryCount, "all launchable tools should be represented in the directory");
 });
 
