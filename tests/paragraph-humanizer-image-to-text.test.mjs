@@ -19,7 +19,7 @@ test("both new tools are registered in the directory and workspaces", () => {
 });
 
 test("Image to Text uses local OCR and validates file types and size", () => {
-  assert.match(client, /Tesseract\.createWorker/);
+  assert.match(client, /T\.createWorker/);
   assert.match(client, /10\*1024\*1024/);
   assert.match(client, /image\/png/);
   assert.match(client, /worker\.recognize\(file\)/);
