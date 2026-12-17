@@ -23,7 +23,7 @@ test("Image to Text uses local OCR and validates file types and size", () => {
   assert.match(client, /10\*1024\*1024/);
   assert.match(client, /image\/png/);
   assert.match(client, /worker\.recognize\(file\)/);
-  assert.match(privacy, /recognized text locally/);
+  assert.match(privacy, /recognize text locally/);
 });
 
 test("Paragraph Humanizer is authenticated, rate-limited and Gemini-only", () => {
