@@ -24,6 +24,11 @@ test("Image to Text uses local OCR and validates file types and size", () => {
   assert.match(client, /image\/png/);
   assert.match(client, /worker\.recognize\(file\)/);
   assert.match(privacy, /recognize text locally/);
+  const ocrStart = client.indexOf("// IMAGE TO TEXT");
+  const humanizerStart = client.indexOf("// AI PARAGRAPH HUMANIZER", ocrStart);
+  const ocrCode = client.slice(ocrStart, humanizerStart);
+  assert.doesNotMatch(ocrCode, /workerFetch|saveRecentResult/);
+  assert.match(client, /tesseract.js-core@v5.0.0/);
 });
 
 test("Paragraph Humanizer is authenticated, rate-limited and Gemini-only", () => {
