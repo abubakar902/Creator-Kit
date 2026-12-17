@@ -157,9 +157,9 @@ export async function finalizeVideoExport(blob, options = {}) {
     args.push(outputName);
     const result = await ffmpeg.exec(args);
     checkCancelled();
-    if (result !== 0) {
+    if (result !== 0 || logLines.some(line => /non-monotonically increasing dts|non-monotonous dts|invalid data found|error while decoding/i.test(line))) {
       const detail = logLines.slice(-8).join(" ").replace(/\s+/g, " ").slice(-350);
-      throw new Error("The video could not be finalized. " + (detail || "Please retry using a lower resolution."));
+      throw new Error("The video could not be finalized with clean timestamps. " + (detail || "Please retry using a lower resolution."));
     }
     const output = await ffmpeg.readFile(outputName);
     checkCancelled();
