@@ -4,14 +4,14 @@ const FIREBASE_CERTS_URL = "https://www.googleapis.com/service_accounts/v1/jwk/s
 let firebaseKeys = null;
 let firebaseKeysExpiry = 0;
 const TRACKED_TOOL_ACTIONS = new Set([
-  "generate_text", "generate_image", "generate_voice", "video_studio",
+  "generate_text", "generate_image", "generate_voice", "paragraph_humanize", "video_studio",
   "video_studio_create", "video_studio_export", "video_studio_ai_assistant",
   "transcribe_audio", "shorts_analyze", "shorts_caption",
   "ai_editing_assistant", "ai_prompt_writer", "creator_intelligence_generate", "channel_doctor_audit", "channel_doctor_provider_diagnostic",
   "photo_editor_prompt_writer", "photo_editor_thumbnail_critic", "storyboard_breakdown"
 ]);
 const TRACKED_TOOL_IDS = new Set([
-  "titles", "caption", "hashtags", "description", "hooks", "script",
+  "titles", "caption", "hashtags", "description", "hooks", "script", "paragraph-humanizer",
   "ai-question-answer", "trivexaai-website-guide", "creator-intelligence-studio", "channel-doctor"
 ]);
 const ADVANCED_ACTIONS = new Set([
@@ -51,7 +51,8 @@ const ACTIVITY_TOOL_LABELS = Object.freeze({
   "tool-image-enhancer": "Image Enhancer",
   "tool-upscaler": "Image Upscaler",
   "tool-voice": "AI Voice Generator",
-  "tool-downloader": "Video Downloader"
+  "tool-downloader": "Video Downloader",
+  "tool-paragraph-humanizer": "AI Paragraph Humanizer"
 });
 let activitySessionSchemaReady = false;
 let activitySessionCleanupAt = 0;
@@ -1955,6 +1956,7 @@ const legacyWorker = {
             : false;
           const actionLimits = {
             generate_image: 5,
+            paragraph_humanize: 8,
             generate_voice: 8,
             transcribe_audio: 5,
             shorts_analyze: 6,
@@ -4425,6 +4427,31 @@ Use the uploaded reference photo as the exact same person, not a lookalike. Pres
           }, 502);
         }
         return reply({ text: generatedText.trim() });
+      }
+
+      // AI PARAGRAPH HUMANIZER — Gemini only, with a Gemini model fallback.
+      if (body.action === "paragraph_humanize") {
+        const sourceText = typeof body.text === "string" ? body.text.trim() : "";
+        const tone = String(body.tone || "natural"), style = String(body.style || "balanced");
+        const tones = new Set(["natural","conversational","formal","friendly"]);
+        const styles = new Set(["balanced","simpler","polished","concise"]);
+        if (body.toolId !== "paragraph-humanizer") return reply({error:"This request is not from the AI Paragraph Humanizer.",code:"HUMANIZER_TOOL_MISMATCH"},400);
+        if (sourceText.length < 20 || sourceText.length > 8000) return reply({error:"Enter a paragraph between 20 and 8,000 characters.",code:"HUMANIZER_INPUT_INVALID"},400);
+        if (!tones.has(tone) || !styles.has(style)) return reply({error:"Choose a valid writing tone and rewrite style.",code:"HUMANIZER_OPTIONS_INVALID"},400);
+        if (!env.GEMINI_API_KEY) return reply({error:"Gemini is not configured for the Paragraph Humanizer.",code:"HUMANIZER_AI_NOT_CONFIGURED"},503);
+        const toneText={natural:"natural and balanced",conversational:"conversational",formal:"formal and professional",friendly:"friendly and approachable"}[tone];
+        const styleText={balanced:"balanced, preserving the same level of detail",simpler:"simpler and easier to understand",polished:"polished and fluent",concise:"more concise without removing essential information"}[style];
+        const prompt=["You are TrivexaAI's careful paragraph editor.","Rewrite the paragraph so it reads naturally and clearly.","Preserve the meaning, factual claims, names, numbers, dates, qualifications and important details. Do not add facts, examples, citations or unsupported details.","Do not change the author's position or intent. Keep the same language as the source text.","Use a "+toneText+" tone and a "+styleText+" approach.","Return only the rewritten paragraph, without a heading or commentary.","","SOURCE PARAGRAPH:",sourceText].join("\n");
+        let text="",failure=null,model="";
+        for(const candidate of ["gemini-3.5-flash-lite","gemini-3.1-flash-lite"]){try{
+          const response=await fetchGeminiWithRetry("https://generativelanguage.googleapis.com/v1beta/models/"+candidate+":generateContent",{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":env.GEMINI_API_KEY},body:JSON.stringify({contents:[{role:"user",parts:[{text:prompt}]}],generationConfig:{temperature:0.45,maxOutputTokens:4500}})});
+          let data={};try{data=await response.json();}catch{}
+          if(!response.ok)throw Object.assign(Error(String(data.error?.message||"Gemini request failed.").slice(0,350)),{status:response.status});
+          text=(data.candidates?.[0]?.content?.parts||[]).map(part=>typeof part.text==="string"?part.text:"").join("").trim();
+          if(!text)throw Error("Gemini returned an empty paragraph.");model=candidate;break;
+        }catch(e){failure=e;console.warn("Paragraph Humanizer Gemini model failed:",candidate,e?.message||e);}}
+        if(!text)return reply({error:"The Paragraph Humanizer is temporarily unavailable. Please try again shortly.",details:String(failure?.message||"Gemini could not complete the request.").slice(0,350),code:"HUMANIZER_GEMINI_FAILED"},failure?.status===429?429:502);
+        return reply({text,model});
       }
 
       // EXISTING TEXT AI TOOLS — Gemini primary, OpenRouter free-only fallback.
