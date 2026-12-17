@@ -553,6 +553,8 @@
 
     function hideAllToolWorkspaces() {
       downloaderWorkspace.style.display = "none";
+      document.getElementById("imageToTextWorkspace").style.display = "none";
+      document.getElementById("paragraphHumanizerWorkspace").style.display = "none";
       generatorWorkspace.style.display = "none";
       aiAssistantWorkspace.style.display = "none";
       imageWorkspace.style.display = "none";
@@ -585,7 +587,9 @@
       voice: "Use clear text with punctuation and natural sentence breaks. Preview the audio before downloading it.",
       downloader: "Paste a public video link and inspect the available formats. Only download content you have permission to use.",
       "ai-assistant": "Enter one video topic to create five connected content assets. Review names, facts and claims before publishing.",
-      qa: "Write your question clearly. Add optional context when the answer depends on your level, topic or a specific situation. Check fast-changing facts with a current source."
+      qa: "Write your question clearly. Add optional context when the answer depends on your level, topic or a specific situation. Check fast-changing facts with a current source.",
+      "image-to-text": "Use a sharp, well-lit image with readable text. OCR runs locally in your browser; complex layouts and handwriting may need correction.",
+      "paragraph-humanizer": "Paste a complete paragraph and choose a tone. Review the rewrite to ensure every fact and nuance remains accurate."
     };
     const toolWorkspaceByName = {
       titles: generatorWorkspace, caption: generatorWorkspace, hashtags: generatorWorkspace,
@@ -595,6 +599,8 @@
       "photo-text": photoTextWorkspace, "image-enhancer": imageEnhancerWorkspace,
       "image-compressor": imageCompressorWorkspace, voice: voiceWorkspace,
       downloader: downloaderWorkspace,
+      "image-to-text": document.getElementById("imageToTextWorkspace"),
+      "paragraph-humanizer": document.getElementById("paragraphHumanizerWorkspace"),
       "ai-assistant": aiAssistantWorkspace,
       "website-guide": generatorWorkspace
     };
@@ -931,6 +937,11 @@
 
         if (toolName === "image-compressor") {
           openToolWorkspaceView(toolName, button, imageCompressorWorkspace);
+          return;
+        }
+
+        if (toolName === "image-to-text" || toolName === "paragraph-humanizer") {
+          openToolWorkspaceView(toolName, button, toolWorkspaceByName[toolName]);
           return;
         }
 
@@ -5211,3 +5222,23 @@
       }
     });
   
+
+    (() => {
+      const fileInput=document.getElementById("ocrImageFile"),drop=document.getElementById("ocrDropZone"),wrap=document.getElementById("ocrPreviewWrap"),preview=document.getElementById("ocrPreview"),name=document.getElementById("ocrFileName"),run=document.getElementById("ocrExtractButton"),clear=document.getElementById("ocrClearButton"),status=document.getElementById("ocrProgress"),out=document.getElementById("ocrOutput"),copy=document.getElementById("ocrCopyButton"),download=document.getElementById("ocrDownloadButton"),lang=document.getElementById("ocrLanguage"),count=document.getElementById("ocrCharCount");
+      if(!fileInput||!drop)return;let file=null,url="",lib=null;
+      const update=()=>{count.textContent=out.value.length+" characters";copy.disabled=download.disabled=!out.value.trim();};
+      const choose=f=>{if(!f)return;if(!["image/png","image/jpeg","image/webp"].includes(f.type)){status.textContent="Choose a PNG, JPG or WEBP image.";return;}if(f.size>10*1024*1024){status.textContent="Image must be 10 MB or smaller.";return;}file=f;if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(f);preview.src=url;wrap.hidden=false;name.textContent=f.name+" · "+(f.size/1048576).toFixed(2)+" MB";run.disabled=false;status.textContent="Image ready. Choose its language and extract text.";};
+      const load=()=>lib||(lib=new Promise((resolve,reject)=>{if(window.Tesseract)return resolve(window.Tesseract);const s=document.createElement("script");s.src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js";s.onload=()=>window.Tesseract?resolve(window.Tesseract):reject(Error("OCR library could not initialize."));s.onerror=()=>reject(Error("OCR library could not load. Check your internet connection."));document.head.appendChild(s);}));
+      fileInput.addEventListener("change",()=>choose(fileInput.files?.[0]));drop.addEventListener("click",()=>fileInput.click());drop.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();fileInput.click();}});
+      ["dragenter","dragover"].forEach(t=>drop.addEventListener(t,e=>{e.preventDefault();drop.style.borderColor="#e879f9";}));["dragleave","drop"].forEach(t=>drop.addEventListener(t,e=>{e.preventDefault();drop.style.borderColor="";}));drop.addEventListener("drop",e=>choose(e.dataTransfer?.files?.[0]));
+      clear.addEventListener("click",()=>{file=null;fileInput.value="";if(url)URL.revokeObjectURL(url);url="";preview.removeAttribute("src");wrap.hidden=true;run.disabled=true;status.textContent="Image cleared.";out.value="";update();});out.addEventListener("input",update);
+      run.addEventListener("click",async()=>{if(!file)return;run.disabled=clear.disabled=true;let worker=null;status.textContent="Loading OCR engine…";try{const T=await load();worker=await T.createWorker(lang.value,1,{logger:m=>{if(m.status==="recognizing text")status.textContent="Recognizing text… "+Math.round((m.progress||0)*100)+"%";else if(m.status==="loading language traineddata")status.textContent="Preparing language… "+Math.round((m.progress||0)*100)+"%";},workerPath:"https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/worker.min.js",corePath:"https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1"});const result=await worker.recognize(file);out.value=String(result.data?.text||"").trim();update();status.textContent=out.value?"✓ Text extracted. Review spelling and line breaks.":"No readable text detected. Try a sharper image.";if(out.value)void saveRecentResult({kind:"text",tool:"Image to Text",title:file.name,text:out.value});}catch(e){status.textContent=e.message||"Text extraction failed. Please try again.";}finally{if(worker)await worker.terminate().catch(()=>{});run.disabled=!file;clear.disabled=false;}});
+      copy.addEventListener("click",async()=>{try{await navigator.clipboard.writeText(out.value);status.textContent="✓ Text copied.";}catch{out.focus();out.select();status.textContent="Select the text and copy it manually.";}});download.addEventListener("click",()=>{const u=URL.createObjectURL(new Blob([out.value],{type:"text/plain;charset=utf-8"}));const a=document.createElement("a");a.href=u;a.download="TrivexaAI-Extracted-Text.txt";a.click();URL.revokeObjectURL(u);});
+    })();
+    (() => {
+      const input=document.getElementById("humanizerInput"),button=document.getElementById("humanizerGenerateButton"),out=document.getElementById("humanizerOutput"),message=document.getElementById("humanizerMessage"),tone=document.getElementById("humanizerTone"),style=document.getElementById("humanizerStyle"),copy=document.getElementById("humanizerCopyButton"),again=document.getElementById("humanizerRegenerateButton"),ic=document.getElementById("humanizerInputCount"),oc=document.getElementById("humanizerOutputCount");
+      if(!input||!button)return;const counts=()=>{ic.textContent=input.value.length+" / 8,000 characters";oc.textContent=out.value.length+" characters";};let last="";
+      const run=async()=>{const text=input.value.trim();if(text.length<20){message.textContent="Please enter at least 20 characters.";input.focus();return;}last=text;button.disabled=again.disabled=copy.disabled=true;button.textContent="⏳ Humanizing…";message.textContent="Gemini is refining your paragraph while preserving its meaning.";out.value="";counts();try{const response=await workerFetch(WORKER_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"paragraph_humanize",toolId:"paragraph-humanizer",text,tone:tone.value,style:style.value})},90000);const data=await response.json().catch(()=>({}));if(!response.ok)throw Object.assign(Error(data.details||data.error||"Humanizing failed."),{code:data.code,status:response.status});out.value=String(data.text||"").trim();if(!out.value)throw Error("The AI returned an empty result.");message.textContent="✓ Paragraph humanized. Review all details before using it.";void saveRecentResult({kind:"text",tool:"AI Paragraph Humanizer",title:"Humanized paragraph",text:out.value});}catch(e){message.textContent=(e.message||"The AI could not complete this request.")+(e.code?" ("+e.code+")":"");}finally{button.disabled=false;button.textContent="✨ Humanize Paragraph";again.disabled=copy.disabled=!out.value.trim();counts();}};
+      input.addEventListener("input",counts);button.addEventListener("click",run);again.addEventListener("click",run);copy.addEventListener("click",async()=>{try{await navigator.clipboard.writeText(out.value);message.textContent="✓ Result copied.";}catch{out.focus();out.select();message.textContent="Select the result and copy it manually.";}});counts();
+    })();
+
