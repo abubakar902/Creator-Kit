@@ -261,7 +261,7 @@ async function createShortClip(item,index,card,button){
   const finalized=await finalizeVideoExport(blob,{duration:clipSeconds,fps:24,width:540,height:960,format:'mp4',hasAudio:audioTracks.length>0,filename:'TrivexaAI-Short-'+(index+1)+'.mp4'});
   const finalBlob=finalized.blob,downloadUrl=URL.createObjectURL(finalBlob);downloadUrls.add(downloadUrl);const link=document.createElement('a');
   link.className='clip-download';link.href=downloadUrl;link.download=finalized.filename;
-  link.textContent='⬇ Download '+chosen.ext.toUpperCase()+' Short ('+(finalBlob.size/1024/1024).toFixed(1)+' MB)';
+  link.textContent='⬇ Download MP4 Short ('+(finalBlob.size/1024/1024).toFixed(1)+' MB)';
   status.replaceWith(link);
   const doneNote=document.createElement('div');doneNote.className='clip-status';
   doneNote.textContent='Ready • 9:16 vertical • MP4 • timestamps and duration verified'+(currentProject.subtitles?' • subtitles':'');
