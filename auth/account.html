@@ -15,7 +15,7 @@ body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 12% -8%,rgb
 button,input{font:inherit}button,a{ -webkit-tap-highlight-color:transparent}
 .topbar{min-height:76px;padding:12px max(4vw,18px);display:flex;align-items:center;justify-content:space-between;gap:18px;border-bottom:1px solid rgba(155,126,255,.22);background:rgba(10,10,31,.84);backdrop-filter:blur(18px);position:sticky;top:0;z-index:10}
 .brand{display:flex;align-items:center;gap:12px;color:white;text-decoration:none;font-size:22px;font-weight:900;letter-spacing:-.7px}
-.brand-mark{width:40px;height:40px;display:grid;place-items:center;border-radius:13px;background:linear-gradient(135deg,#7044f5,#b648e6 60%,#16cde9);box-shadow:0 8px 24px #7c4cf555;font-size:22px}
+.brand-mark{width:40px;height:40px;display:block;object-fit:contain;border-radius:13px;filter:drop-shadow(0 8px 14px #7c4cf555)}
 .brand span:last-child{display:block}.brand small{display:block;margin-top:1px;color:#aaa4ce;font-size:9px;letter-spacing:2px;font-weight:800}
 .nav-actions{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
 .nav-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:10px 14px;border:1px solid #51467e;border-radius:11px;color:#f8f5ff;background:linear-gradient(145deg,#24204d,#171833);text-decoration:none;font-size:12px;font-weight:800;cursor:pointer}
@@ -111,7 +111,7 @@ button,input{font:inherit}button,a{ -webkit-tap-highlight-color:transparent}
 </head>
 <body>
 <header class="topbar">
- <a class="brand" href="../" aria-label="TrivexaAI Home"><span class="brand-mark">✦</span><span>TrivexaAI<small>CREATOR ACCOUNT</small></span></a>
+ <a class="brand" href="../" aria-label="TrivexaAI Home"><img class="brand-mark" src="../assets/branding/trivexaai-icon.png" alt=""><span>TrivexaAI<small>CREATOR ACCOUNT</small></span></a>
  <nav class="nav-actions" aria-label="Account navigation">
   <a class="nav-btn" href="../">⌂ Home</a>
   
