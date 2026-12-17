@@ -54,6 +54,32 @@ function readableToolError(error) {
 function waitForPaint() {
   return new Promise(resolve => requestAnimationFrame(() => resolve()));
 }
+async function verifyVideoOutput(ffmpeg, filename, blob, expectedDuration, logLines) {
+  const start = logLines.length;
+  const result = await ffmpeg.exec(["-v", "warning", "-i", filename, "-map", "0:v:0", "-f", "null", "-"]);
+  const diagnostics = logLines.slice(start);
+  if (result !== 0 || diagnostics.some(line => /non-monotonically increasing dts|non-monotonous dts|invalid data found|error while decoding/i.test(line))) {
+    throw new Error("The generated video failed its timestamp or decoding check. It was not added to your project.");
+  }
+  await new Promise((resolve, reject) => {
+    const video = document.createElement("video"), url = URL.createObjectURL(blob);
+    const timer = setTimeout(() => finish(new Error("The generated video duration could not be verified.")), 15000);
+    const finish = error => {
+      clearTimeout(timer); video.removeAttribute("src"); video.load(); URL.revokeObjectURL(url);
+      error ? reject(error) : resolve();
+    };
+    video.onloadedmetadata = () => {
+      const actual = Number(video.duration);
+      if (!Number.isFinite(actual) || Math.abs(actual - expectedDuration) > Math.max(0.8, expectedDuration * 0.025)) {
+        finish(new Error("The generated video duration does not match the selected clip. It was not added to your project."));
+      } else if (!video.videoWidth || !video.videoHeight) finish(new Error("The generated video has invalid dimensions."));
+      else finish();
+    };
+    video.onerror = () => finish(new Error("The generated video could not be decoded by this browser."));
+    video.preload = "metadata"; video.src = url; video.load();
+  });
+}
+
 function appendScript(src, ready) {
   if (ready()) return Promise.resolve();
   return new Promise((resolve, reject) => {
@@ -449,6 +475,8 @@ async function convertWebMToMp4(blob,options={}){
   checkCancel();
   if(!output||output.length<1000)throw new Error("The local MP4 converter produced an empty file. Please retry or choose WebM.");
   const resultBlob=new Blob([output.buffer.slice(output.byteOffset,output.byteOffset+output.byteLength)],{type:"video/mp4"});
+  await verifyVideoOutput(ffmpeg,outputName,resultBlob,duration,logLines);
+  checkCancel();
   if(typeof options.onProgress==="function")options.onProgress(1);
   return resultBlob;
  }finally{
@@ -557,6 +585,8 @@ async function reverseSelectedClip(api, token) {
     if (!output || output.length < 1000) throw new Error("The reversed video file was empty. Try a shorter clip.");
     checkCancelled(token);
     const blob = new Blob([output.buffer.slice(output.byteOffset, output.byteOffset + output.byteLength)], { type: mime });
+    await verifyVideoOutput(ffmpeg, outputName, blob, sourceDuration, logLines);
+    checkCancelled(token);
     const created = await api.addDerivedAsset(blob, (clip.name || asset.name || "Video") + " (Reversed)", "video", sourceDuration);
     api.replaceClipAsset(clip.id, created.id, sourceDuration, "Reversed");
     api.notify("Reverse Video complete. The original file is still in your Media Library.");
