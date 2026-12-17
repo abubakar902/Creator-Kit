@@ -34,4 +34,4 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: node --test tests/creator-hub-navigation.test.mjs
+      - run: node --test tests/creator-hub-navigation.test.mjs tests/paragraph-humanizer-image-to-text.test.mjs
