@@ -427,6 +427,10 @@ body.photo-access-granted #photoAccessGate{display:none!important}
   <link rel="stylesheet" href="../shared/premium-polish.css?v=20261212">
   <link rel="stylesheet" href="./premium-polish.css?v=20261212">
   <link rel="stylesheet" href="../shared/final-premium-polish.css?v=20261213">
+<style>
+/* Keep the premium mark enlarged while clipping it neatly inside its circular frame. */
+.brand-mark,.brand img,.brand-logo,.welcome-logo{transform:scale(1.12);clip-path:circle(44%);}
+</style>
 </head>
 <body>
 <section id="photoAccessGate" class="project-access-gate" role="status" aria-live="polite"><div class="project-access-card"><span class="project-access-mark" aria-hidden="true">✦</span><p class="project-access-kicker">TRIVEXAAI · SECURE PROJECT ACCESS</p><h1 id="photoAccessTitle">Verifying access</h1><p class="project-access-copy" id="photoAccessMessage">Please wait while TrivexaAI confirms your permissions for Photo Editor.</p><div class="project-access-pills"><span>✦ Premium Access</span><span>◈ Protected Workspace</span><span>✓ Secure Verification</span></div><div class="project-access-actions"><button id="retryPhotoAccess" class="project-access-primary" type="button" hidden>Retry verification</button><a href="../#projects">← Back to Projects</a></div><p id="photoAccessStatus" class="project-access-status">Secure access check in progress</p></div></section>
