@@ -98,6 +98,14 @@ export async function finalizeVideoExport(blob, options = {}) {
   }
 
   const ffmpeg = await loadFFmpeg();
+  let cancelled = false;
+  const terminate = () => {
+    if (cancelled) return;
+    cancelled = true;
+    try { ffmpeg.terminate(); } catch (error) {}
+    ffmpegPromise = null;
+  };
+  if (typeof options.onReady === "function") options.onReady(terminate);
   const inputName = "trivexa-finalize-input." + (blob.type.includes("mp4") ? "mp4" : "webm");
   const outputName = format === "mp4" ? "trivexa-finalized.mp4" : "trivexa-finalized.webm";
   const logLines = [];
@@ -106,15 +114,17 @@ export async function finalizeVideoExport(blob, options = {}) {
     if (typeof options.onProgress === "function") options.onProgress(Math.max(0, Math.min(1, Number(progress) || 0)));
   };
   const checkCancelled = () => {
-    if (typeof options.isCancelled === "function" && options.isCancelled()) {
+    if (cancelled || (typeof options.isCancelled === "function" && options.isCancelled())) {
       const error = new Error("Export cancelled."); error.name = "AbortError"; throw error;
     }
   };
   ffmpeg.on("log", onLog);
   ffmpeg.on("progress", onProgress);
   try {
-    try { await ffmpeg.deleteFile(inputName); } catch (error) {}
-    try { await ffmpeg.deleteFile(outputName); } catch (error) {}
+    if (!cancelled) {
+      try { await ffmpeg.deleteFile(inputName); } catch (error) {}
+      try { await ffmpeg.deleteFile(outputName); } catch (error) {}
+    }
     await ffmpeg.writeFile(inputName, new Uint8Array(await blob.arrayBuffer()));
     checkCancelled();
 
@@ -166,6 +176,17 @@ export async function finalizeVideoExport(blob, options = {}) {
       }
     } finally {
       ffmpeg.off("log", onDecodeLog);
+    }
+    if (options.hasAudio) {
+      const audioCheckLog = [];
+      const onAudioLog = ({ message }) => { if (message) audioCheckLog.push(message); };
+      ffmpeg.on("log", onAudioLog);
+      try {
+        const audioCheck = await ffmpeg.exec(["-v", "error", "-i", outputName, "-map", "0:a:0", "-f", "null", "-"]);
+        if (audioCheck !== 0) throw new Error("The exported video is missing its expected audio track or the audio could not be decoded. No download was created.");
+      } finally {
+        ffmpeg.off("log", onAudioLog);
+      }
     }
     if (typeof options.onProgress === "function") options.onProgress(1);
     return { blob: finalBlob, metadata, format, filename: options.filename || ("trivexaai-video." + format) };
