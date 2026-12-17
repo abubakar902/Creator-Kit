@@ -12,6 +12,7 @@ on:
       - "photo-text-editor.html"
       - "cloudflare-worker/trivexaai-worker-auth.js"
       - "tests/creator-hub-navigation.test.mjs"
+      - "tests/paragraph-humanizer-image-to-text.test.mjs"
       - ".github/workflows/creator-hub-tests.yml"
   pull_request:
     branches: [main]
@@ -24,6 +25,7 @@ on:
       - "photo-text-editor.html"
       - "cloudflare-worker/trivexaai-worker-auth.js"
       - "tests/creator-hub-navigation.test.mjs"
+      - "tests/paragraph-humanizer-image-to-text.test.mjs"
       - ".github/workflows/creator-hub-tests.yml"
 
 jobs:
@@ -34,4 +36,4 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: node --test tests/creator-hub-navigation.test.mjs
+      - run: node --test tests/creator-hub-navigation.test.mjs tests/paragraph-humanizer-image-to-text.test.mjs
