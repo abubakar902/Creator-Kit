@@ -73,7 +73,9 @@ function waitForVideoMetadata(blob, expectedDuration) {
         return finish(new Error("The finalized video duration does not match the timeline. The download was stopped to prevent a broken file."));
       }
       if (!video.videoWidth || !video.videoHeight) return finish(new Error("The finalized video has invalid frame dimensions."));
-      finish(null);
+      const metadata = { duration: actual, width: video.videoWidth, height: video.videoHeight };
+      cleanup();
+      resolve(metadata);
     };
     video.onerror = () => finish(new Error("The exported file could not be decoded by this browser. The download was stopped."));
     video.src = url;
@@ -122,6 +124,7 @@ export async function finalizeVideoExport(blob, options = {}) {
     const videoCodec = format === "mp4" ? "libx264" : "libvpx";
     const audioCodec = format === "mp4" ? "aac" : "libopus";
     if (!encoders.includes(videoCodec)) throw new Error("This browser does not have the required " + format.toUpperCase() + " video encoder. Choose MP4 if available.");
+    if (options.hasAudio && !encoders.includes(audioCodec)) throw new Error("This browser cannot preserve the selected audio track during finalization. No download was created.");
     checkCancelled();
 
     const args = [
@@ -157,8 +160,7 @@ export async function finalizeVideoExport(blob, options = {}) {
     const onDecodeLog = ({ message }) => { if (message) decodeLog.push(message); };
     ffmpeg.on("log", onDecodeLog);
     try {
-      const checkName = "trivexa-final-check.null";
-      const checkResult = await ffmpeg.exec(["-v", "warning", "-i", outputName, "-map", "0:v:0", "-f", "null", "-"]);
+        const checkResult = await ffmpeg.exec(["-v", "warning", "-i", outputName, "-map", "0:v:0", "-f", "null", "-"]);
       if (checkResult !== 0 || decodeLog.some(line => /non-monotonically increasing dts|invalid data found|error while decoding/i.test(line))) {
         throw new Error("The finalized video failed its timestamp or decoding check. The download was stopped.");
       }
