@@ -23,11 +23,14 @@ test("Image to Text uses local OCR and validates file types and size", () => {
   assert.match(client, /10\*1024\*1024/);
   assert.match(client, /image\/png/);
   assert.match(client, /worker\.recognize\(file\)/);
-  assert.match(privacy, /recognize text locally/);
+  assert.match(privacy, /processed locally/);
   const ocrStart = client.indexOf("// IMAGE TO TEXT");
   const humanizerStart = client.indexOf("// AI PARAGRAPH HUMANIZER", ocrStart);
   const ocrCode = client.slice(ocrStart, humanizerStart);
-  assert.doesNotMatch(ocrCode, /workerFetch|saveRecentResult/);
+  assert.doesNotMatch(ocrCode, /saveRecentResult/);
+  const localOcr = ocrCode.slice(ocrCode.indexOf("const T=await load()"));
+  assert.ok(localOcr.includes("T.createWorker(lang.value,1"));
+  assert.doesNotMatch(localOcr.slice(0, localOcr.indexOf("worker=await T.createWorker")), /workerFetch/);
   assert.match(client, /tesseract.js-core@v5.0.0/);
 });
 
@@ -45,4 +48,36 @@ test("Paragraph Humanizer is authenticated, rate-limited and Gemini-only", () =>
   assert.doesNotMatch(route, /OPENROUTER|openrouter/i);
   assert.match(route, /HUMANIZER_TOOL_MISMATCH/);
   assert.match(route, /HUMANIZER_OPTIONS_INVALID/);
+});
+
+test("Math & Formulas is an option in the existing language selector, not a separate tool", () => {
+  assert.ok(html.includes('<option value="math">Math &amp; Formulas</option>'));
+  assert.ok(html.includes('id="ocrMathPreview"'));
+  assert.ok(!html.includes('id="mathModeSelect"') && !html.includes('id="mathWorkspace"'));
+  const start=client.indexOf("// IMAGE TO TEXT"),end=client.indexOf("// AI PARAGRAPH HUMANIZER",start),ocr=client.slice(start,end);
+  assert.ok(ocr.includes('action:"image_math_ocr"'));
+  assert.ok(ocr.includes('if(isMath()){await recognizeMath();return;}'));
+  assert.ok(ocr.includes('T.createWorker(lang.value,1'));
+  assert.ok(ocr.includes('MathJax'));
+  assert.ok(ocr.includes('TrivexaAI-Math-LaTeX.txt'));
+});
+test("Math OCR Worker route is authenticated, Gemini-only, bounded and rate-limited", () => {
+  assert.ok(worker.includes('"image_math_ocr"'));
+  assert.ok(worker.includes('image_math_ocr: 5'));
+  const start=worker.indexOf("// IMAGE TO TEXT — Math & Formulas"),end=worker.indexOf("// EXISTING TEXT AI TOOLS",start),route=worker.slice(start,end);
+  assert.ok(start>=0&&end>start,"dedicated math OCR route exists");
+  assert.ok(route.includes('body.toolId !== "image-to-text"'));
+  assert.ok(route.includes('imageBase64.length>5_600_000'));
+  assert.ok(route.includes('4*1024*1024'));
+  assert.ok(route.includes('env.GEMINI_API_KEY'));
+  assert.ok(route.includes('gemini-3.5-flash-lite') && route.includes('gemini-3.1-flash-lite'));
+  assert.doesNotMatch(route,/OPENROUTER|openrouter/i);
+  assert.ok(route.includes('inline_data'));
+  assert.ok(route.includes('IMAGE_MATH_IMAGE_INVALID'));
+});
+test("Privacy notice distinguishes local language OCR from Gemini Math OCR", () => {
+  assert.ok(privacy.includes('Math &amp; Formulas'));
+  assert.ok(privacy.includes('Google Gemini'));
+  assert.ok(privacy.includes('processed locally'));
+  assert.ok(privacy.includes('does not permanently store the image'));
 });
