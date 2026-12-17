@@ -6,6 +6,7 @@ const finalizer=read("shared/video-export-finalizer.js");
 const shorts=read("shorts-maker/app.js");
 const poet=read("poet-video-maker/studio.js");
 const editor=read("video-studio/editor.js");
+const localTools=read("video-studio/local-video-tools.js");
 
 test("shared finalizer uses local FFmpeg and regenerates presentation timestamps",()=>{
  assert.match(finalizer,/finalizeVideoExport/);
@@ -44,4 +45,11 @@ test("Video Studio finalizes native and fallback recordings before exposing the 
  assert.match(editor,/hasAudio:mediaItems\.some/);
  assert.match(editor,/const finalBlob=finalized\.blob/);
  assert.match(editor,/lastExportBlob=finalBlob/);
+});
+
+test("Video Studio validates converted and reversed derived video files",()=>{
+ assert.match(localTools,/async function verifyVideoOutput/);
+ assert.match(localTools,/non-monotonically increasing dts\|non-monotonous dts/);
+ assert.match(localTools,/await verifyVideoOutput\(ffmpeg,outputName,resultBlob,duration,logLines\)/);
+ assert.match(localTools,/await verifyVideoOutput\(ffmpeg, outputName, blob, sourceDuration, logLines\)/);
 });
