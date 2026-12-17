@@ -171,7 +171,7 @@ export async function finalizeVideoExport(blob, options = {}) {
     ffmpeg.on("log", onDecodeLog);
     try {
         const checkResult = await ffmpeg.exec(["-v", "warning", "-i", outputName, "-map", "0:v:0", "-f", "null", "-"]);
-      if (checkResult !== 0 || decodeLog.some(line => /non-monotonically increasing dts|invalid data found|error while decoding/i.test(line))) {
+      if (checkResult !== 0 || decodeLog.some(line => /non-monotonically increasing dts|invalid data found|non-monotonically increasing dts|non-monotonous dts|invalid data found|error while decoding/i.test(line))) {
         throw new Error("The finalized video failed its timestamp or decoding check. The download was stopped.");
       }
     } finally {
