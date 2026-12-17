@@ -29,7 +29,7 @@ test("Image to Text uses local OCR and validates file types and size", () => {
   const ocrCode = client.slice(ocrStart, humanizerStart);
   assert.doesNotMatch(ocrCode, /saveRecentResult/);
   const localOcr = ocrCode.slice(ocrCode.indexOf("const T=await load()"));
-  assert.match(localOcr, /T\\.createWorker\\(lang\\.value,1/);
+  assert.ok(localOcr.includes("T.createWorker(lang.value,1"));
   assert.doesNotMatch(localOcr.slice(0, localOcr.indexOf("worker=await T.createWorker")), /workerFetch/);
   assert.match(client, /tesseract.js-core@v5.0.0/);
 });
