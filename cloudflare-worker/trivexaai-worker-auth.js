@@ -52,6 +52,7 @@ const ACTIVITY_TOOL_LABELS = Object.freeze({
   "tool-upscaler": "Image Upscaler",
   "tool-voice": "AI Voice Generator",
   "tool-downloader": "Video Downloader",
+  "tool-image-to-text": "Image to Text",
   "tool-paragraph-humanizer": "AI Paragraph Humanizer"
 });
 let activitySessionSchemaReady = false;
