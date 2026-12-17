@@ -2063,6 +2063,7 @@ async function exportVideo(){
    duration:total,width:size.width,height:size.height,fps,format,
    hasAudio:mediaItems.some(item=>item.clip.type==="audio"||item.clip.type==="video"),
    isCancelled:()=>!!exportController?.cancelled,
+   onReady:terminate=>{if(exportController?.cancelled)terminate();else if(exportController)exportController.stopRecording=terminate;},
    onProgress:value=>{if(!exportController?.cancelled)setExportModalProgress(96+Math.round(Math.max(0,Math.min(1,Number(value)||0))*3),"Finalizing video","Local timestamp normalization · "+Math.round(Math.max(0,Math.min(1,Number(value)||0))*100)+"%");}
   });
   if(exportController?.cancelled){const cancelled=new Error("Export cancelled by you.");cancelled.name="AbortError";throw cancelled;}
