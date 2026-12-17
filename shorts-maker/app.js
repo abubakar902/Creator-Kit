@@ -1,4 +1,5 @@
 import {auth,authReady,workerRequest} from "../auth/auth-client.js";
+import {finalizeVideoExport} from "../shared/video-export-finalizer.js";
 (() => {
 window.__shortsAccessBooted=true;
 const DB='trivexaai-shorts-maker', STORE='projects', CHECKPOINT_STORE='transcription_checkpoints', WORKER_URL='https://creatorkit-ai.abubakar647648.workers.dev';
@@ -256,12 +257,14 @@ async function createShortClip(item,index,card,button){
   if(recorder.state!=='inactive')recorder.stop();
   const blob=await recorded;
   if(blob.size<10000)throw new Error('The exported video was empty. Please retry this highlight.');
-  const downloadUrl=URL.createObjectURL(blob);downloadUrls.add(downloadUrl);const link=document.createElement('a');
-  link.className='clip-download';link.href=downloadUrl;link.download='TrivexaAI-Short-'+(index+1)+'.'+chosen.ext;
-  link.textContent='⬇ Download '+chosen.ext.toUpperCase()+' Short ('+(blob.size/1024/1024).toFixed(1)+' MB)';
+  status.textContent='Finalizing and checking video timestamps locally…';
+  const finalized=await finalizeVideoExport(blob,{duration:clipSeconds,fps:24,width:540,height:960,format:'mp4',hasAudio:audioTracks.length>0,filename:'TrivexaAI-Short-'+(index+1)+'.mp4'});
+  const finalBlob=finalized.blob,downloadUrl=URL.createObjectURL(finalBlob);downloadUrls.add(downloadUrl);const link=document.createElement('a');
+  link.className='clip-download';link.href=downloadUrl;link.download=finalized.filename;
+  link.textContent='⬇ Download MP4 Short ('+(finalBlob.size/1024/1024).toFixed(1)+' MB)';
   status.replaceWith(link);
   const doneNote=document.createElement('div');doneNote.className='clip-status';
-  doneNote.textContent='Ready • 9:16 vertical • '+chosen.ext.toUpperCase()+' • optimized low-load export'+(currentProject.subtitles?' • subtitles':'');
+  doneNote.textContent='Ready • 9:16 vertical • MP4 • timestamps and duration verified'+(currentProject.subtitles?' • subtitles':'');
   link.insertAdjacentElement('afterend',doneNote);cancelButton.remove();button.textContent='Create again';
   return true;
  }catch(e){

@@ -1,5 +1,6 @@
 import {authReady,auth,getAccountProfile,workerRequest} from "../auth/auth-client.js";
 import {mountCloudProjectSync} from "../shared/cloud-project-sync.js";
+import {finalizeVideoExport} from "../shared/video-export-finalizer.js";
 import {createLocalVideoTools,renderPersonCutoutFrame} from "./local-video-tools.js";
 const $=id=>document.getElementById(id);
 const projectKey="trivexaai_video_studio_projects_v1",dbName="trivexaai-video-studio",dbVersion=1,scaleDefault=64;
@@ -2057,23 +2058,16 @@ async function exportVideo(){
   renderTick(startedAt);
   const blob=await recordingPromise;
   if(!blob||blob.size<1000)throw new Error("The exported video is empty. Please try again with another media file.");
-  let finalBlob=blob;
-  if(needsMp4Fallback){
-   if(blob.size>100*1024*1024)throw new Error("The temporary file exceeds the 100 MB limit for local MP4 conversion. Choose 720p or use WebM.");
-   setExportModalProgress(97,"Converting to MP4","Converting locally on this device. Keep this tab open; no video is uploaded.");
-   finalBlob=await localVideoTools.convertWebMToMp4(blob,{
-    duration:total,width:size.width,height:size.height,fps,
-    isCancelled:()=>!!exportController?.cancelled,
-    onReady:terminate=>{
-     if(exportController?.cancelled)terminate();
-     else if(exportController)exportController.stopRecording=terminate;
-    },
-    onProgress:value=>{
-     if(!exportController?.cancelled)setExportModalProgress(97+Math.min(2,Math.max(0,Number(value)||0)*2),"Converting to MP4","Local H.264/AAC conversion · "+Math.round(Math.max(0,Math.min(1,Number(value)||0))*100)+"%");
-    }
-   });
-   if(exportController?.cancelled){const cancelled=new Error("Export cancelled by you.");cancelled.name="AbortError";throw cancelled;}
-  }
+  setExportModalProgress(96,"Finalizing and verifying video","Normalizing timestamps, checking duration and decoding locally. Your media stays on this device.");
+  const finalized=await finalizeVideoExport(blob,{
+   duration:total,width:size.width,height:size.height,fps,format,
+   hasAudio:mediaItems.some(item=>item.clip.type==="audio"||item.clip.type==="video"),
+   isCancelled:()=>!!exportController?.cancelled,
+   onReady:terminate=>{if(exportController?.cancelled)terminate();else if(exportController)exportController.stopRecording=terminate;},
+   onProgress:value=>{if(!exportController?.cancelled)setExportModalProgress(96+Math.round(Math.max(0,Math.min(1,Number(value)||0))*3),"Finalizing video","Local timestamp normalization · "+Math.round(Math.max(0,Math.min(1,Number(value)||0))*100)+"%");}
+  });
+  if(exportController?.cancelled){const cancelled=new Error("Export cancelled by you.");cancelled.name="AbortError";throw cancelled;}
+  const finalBlob=finalized.blob;
   if(!finalBlob||finalBlob.size<1000)throw new Error("The final exported video is empty. Please try again.");
   lastExportBlob=finalBlob;
   const extension=format==="mp4"?"mp4":"webm";
