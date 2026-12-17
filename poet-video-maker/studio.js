@@ -1,4 +1,5 @@
 import {authReady,getAccountProfile,authConfigured} from "../auth/auth-client.js";
+import {finalizeVideoExport} from "../shared/video-export-finalizer.js";
 
 const screen=document.getElementById("stateScreen");
 const workspace=document.getElementById("workspace");
@@ -517,15 +518,19 @@ async function renderAndDownload(audioPreview,audioUrl){
  const finish=()=>{if(finished)return;finished=true;cancelAnimationFrame(frameHandle);if(recorder.state!=="inactive")recorder.stop();};
  recorder.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data);};
  recorder.onerror=e=>{status.textContent="Rendering failed: "+(e.error?.message||"media recorder error");finish();};
- recorder.onstop=()=>{
+ recorder.onstop=async()=>{
   if(audioPreview&&!audioPreview.hidden){audioPreview.pause();audioPreview.volume=Number(document.getElementById("poetAudioVolume").value)/100;}stream.getTracks().forEach(t=>t.stop());if(audioDestination)audioDestination.stream.getTracks().forEach(t=>t.stop());
-  button.disabled=false;button.textContent="Render & download video";
-  if(!chunks.length){status.textContent="No video data was produced. Try a lower resolution or another browser.";return;}
-  const blob=new Blob(chunks,{type:mime});if(!blob.size){status.textContent="The rendered video file is empty. Please try again.";return;}
-  const url=URL.createObjectURL(blob),a=document.createElement("a"),ext=mime==="video/mp4"?"mp4":"webm";a.href=url;a.download="trivexaai-poetry-video."+ext;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
-  status.textContent="Video ready · "+(blob.size/1024/1024).toFixed(1)+" MB · "+ext.toUpperCase()+" · downloaded to your device.";
-  document.getElementById("exportNotice").querySelector("b").textContent="Your video has been rendered.";
-  document.getElementById("exportNotice").querySelector("p").textContent="The file was rendered locally with your selected background, text layers, timing, animations and optional audio.";
+  if(!chunks.length){button.disabled=false;button.textContent="Render & download video";status.textContent="No video data was produced. Try a lower resolution or another browser.";return;}
+  try{
+   const blob=new Blob(chunks,{type:mime});if(!blob.size)throw new Error("The rendered video file is empty. Please try again.");
+   status.textContent="Finalizing and checking video timestamps locally…";
+   const finalized=await finalizeVideoExport(blob,{duration,fps,width,height,format:mime==="video/mp4"?"mp4":"webm",hasAudio:!!audioDestination,filename:"trivexaai-poetry-video."+(mime==="video/mp4"?"mp4":"webm")});
+   const finalBlob=finalized.blob,url=URL.createObjectURL(finalBlob),a=document.createElement("a");a.href=url;a.download=finalized.filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
+   status.textContent="Video ready · "+(finalBlob.size/1024/1024).toFixed(1)+" MB · "+finalized.format.toUpperCase()+" · duration and playback verified.";
+   document.getElementById("exportNotice").querySelector("b").textContent="Your video has been finalized and verified.";
+   document.getElementById("exportNotice").querySelector("p").textContent="Your selected background, text layers, timing, animations and optional audio were preserved during local finalization.";
+  }catch(error){status.textContent="Video finalization failed: "+(error?.message||"Please retry the export.");}
+  finally{button.disabled=false;button.textContent="Render & download video";}
  };
  recorder.start(1000);
  const draw=now=>{if(finished)return;if(!startedAt)startedAt=now;const elapsed=Math.min(duration,(now-startedAt)/1000);syncVideoToTimeline(elapsed,true);syncAudioToTimeline(elapsed,audioPreview);paintExportFrame(ctx,canvas,elapsed,video);status.textContent="Rendering · "+Math.floor(elapsed/duration*100)+"% · "+elapsed.toFixed(1)+" / "+duration+" sec";if(elapsed>=duration){finish();return;}frameHandle=requestAnimationFrame(draw);};
