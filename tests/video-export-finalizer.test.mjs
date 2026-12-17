@@ -14,7 +14,7 @@ test("shared finalizer uses local FFmpeg and regenerates presentation timestamps
  assert.match(finalizer,/-fps_mode",\s*"cfr/);
  assert.match(finalizer,/libx264/);
  assert.match(finalizer,/aresample=async=1:first_pts=0/);
- assert.match(finalizer,/ffmpeg\.exec\(\["-v","warning","-i",outputName/);
+ assert.match(finalizer,/ffmpeg\.exec\(\["-v",\s*"warning",\s*"-i",\s*outputName/);
  assert.match(finalizer,/non-monotonically increasing dts/);
  assert.match(finalizer,/waitForVideoMetadata/);
 });
