@@ -1082,15 +1082,16 @@ async function activateTrial(body,env,user,reply,now){
    await env.TRIVEXA_DB.prepare("INSERT INTO trial_events(id,uid,email,device_hash,event_type,details_json,created_at) VALUES(?,?,?,?,?,?,?)").bind(crypto.randomUUID(),user.uid,user.email||"",device.hash,"activation_without_signup_proof","{}",now).run();
    return reply({success:true,trial:{status:"not_eligible",active:false}});
   }
-  const deviceRow=await env.TRIVEXA_DB.prepare("SELECT trial_used_at FROM trial_devices WHERE device_hash=?").bind(device.hash).first();
-  if(deviceRow?.trial_used_at){
+  await env.TRIVEXA_DB.prepare("INSERT OR IGNORE INTO trial_devices(device_hash,browser,os,first_uid,first_email,first_seen_at,trial_used_at,last_uid,last_seen_at) VALUES(?,?,?,?,?,?,NULL,?,?)").bind(device.hash,device.browser,device.os,user.uid,user.email||"",now,user.uid,now).run();
+  const deviceClaim=await env.TRIVEXA_DB.prepare("UPDATE trial_devices SET trial_used_at=?,last_uid=?,last_seen_at=? WHERE device_hash=? AND trial_used_at IS NULL").bind(now,user.uid,now,device.hash).run();
+  if(!deviceClaim.meta||deviceClaim.meta.changes!==1){
    await env.TRIVEXA_DB.prepare("INSERT INTO trial_events(id,uid,email,device_hash,event_type,details_json,created_at) VALUES(?,?,?,?,?,?,?)").bind(crypto.randomUUID(),user.uid,user.email||"",device.hash,"device_already_used","{}",now).run();
    return reply({success:true,trial:{status:"not_eligible",active:false}});
   }
   const started=now,expires=now+604800;
   await env.TRIVEXA_DB.batch([
    env.TRIVEXA_DB.prepare("INSERT INTO trial_accounts(uid,email,started_at,expires_at,device_hash,signup_provider,created_at) VALUES(?,?,?,?,?,?,?)").bind(user.uid,user.email||"",started,expires,device.hash,intent.signup_provider,now),
-   env.TRIVEXA_DB.prepare("INSERT INTO trial_devices(device_hash,browser,os,first_uid,first_email,first_seen_at,trial_used_at,last_uid,last_seen_at) VALUES(?,?,?,?,?,?,?,?,?) ON CONFLICT(device_hash) DO UPDATE SET trial_used_at=excluded.trial_used_at,last_uid=excluded.last_uid,last_seen_at=excluded.last_seen_at").bind(device.hash,device.browser,device.os,user.uid,user.email||"",now,now,user.uid,now),
+   env.TRIVEXA_DB.prepare("UPDATE trial_devices SET browser=?,os=? WHERE device_hash=?").bind(device.browser,device.os,device.hash),
    env.TRIVEXA_DB.prepare("INSERT INTO trial_events(id,uid,email,device_hash,event_type,details_json,created_at) VALUES(?,?,?,?,?,?,?)").bind(crypto.randomUUID(),user.uid,user.email||"",device.hash,"trial_activated",JSON.stringify({provider:intent.signup_provider,expiresAt:expires}),now),
    env.TRIVEXA_DB.prepare("DELETE FROM trial_signup_intents WHERE uid=?").bind(user.uid)
   ]);
@@ -1791,6 +1792,20 @@ async function accountAction(body, env, user, reply) {
         console.error("Admin live overview failed:",error);
         return reply({error:"Live Overview is temporarily unavailable.",code:"LIVE_OVERVIEW_UNAVAILABLE"},503);
       }
+    }
+    if(a==="admin_trial_overview"){
+      try{
+        const q=String(body.query||"").trim().toLowerCase().slice(0,160),like="%"+q+"%";
+        const [counts,accounts,devices,events]=await Promise.all([
+          env.TRIVEXA_DB.prepare("SELECT COUNT(*) AS total, SUM(CASE WHEN expires_at>? THEN 1 ELSE 0 END) AS active, SUM(CASE WHEN expires_at<=? THEN 1 ELSE 0 END) AS expired FROM trial_accounts").bind(now,now).first(),
+          env.TRIVEXA_DB.prepare("SELECT t.uid,t.email,t.started_at,t.expires_at,t.device_hash,t.signup_provider,u.display_name FROM trial_accounts t LEFT JOIN users u ON u.uid=t.uid WHERE (?='' OR lower(t.email) LIKE ? OR lower(t.uid) LIKE ?) ORDER BY t.created_at DESC LIMIT 100").bind(q,like,like).all(),
+          env.TRIVEXA_DB.prepare("SELECT d.device_hash,d.browser,d.os,d.first_uid,d.first_email,d.first_seen_at,d.trial_used_at,d.last_uid,d.last_seen_at FROM trial_devices d WHERE (?='' OR lower(d.first_email) LIKE ? OR lower(d.first_uid) LIKE ? OR d.device_hash LIKE ?) ORDER BY d.last_seen_at DESC LIMIT 100").bind(q,like,like,like).all(),
+          env.TRIVEXA_DB.prepare("SELECT id,uid,email,device_hash,event_type,details_json,created_at FROM trial_events WHERE (?='' OR lower(email) LIKE ? OR lower(uid) LIKE ? OR device_hash LIKE ?) ORDER BY created_at DESC LIMIT 150").bind(q,like,like,like).all()
+        ]);
+        const blocked=await env.TRIVEXA_DB.prepare("SELECT COUNT(*) AS total FROM trial_events WHERE event_type IN ('device_already_used','activation_without_signup_proof')").first();
+        const deviceCount=await env.TRIVEXA_DB.prepare("SELECT COUNT(*) AS total FROM trial_devices").first();
+        return reply({overview:{total:Number(counts?.total||0),active:Number(counts?.active||0),expired:Number(counts?.expired||0),blockedAttempts:Number(blocked?.total||0),registeredDevices:Number(deviceCount?.total||0)},accounts:accounts.results||[],devices:devices.results||[],events:events.results||[]});
+      }catch(error){console.error("Admin trial overview failed:",error?.message||error);return reply({error:"Trial management data is temporarily unavailable.",code:"TRIAL_ADMIN_UNAVAILABLE"},503);}
     }
     if (a==="admin_list_users") {
       const rows=await env.TRIVEXA_DB.prepare("SELECT uid,email,display_name,photo_url,role,status,advanced_access,created_at,last_seen_at FROM users ORDER BY created_at DESC LIMIT 200").all();
