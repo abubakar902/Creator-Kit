@@ -1547,7 +1547,7 @@ async function accountAction(body, env, user, reply) {
       recent: recent.results || []
     });
   }
-  if (a === "auth_me") { let trial; try{trial=await getTrialStatus(env,user,now);}catch(error){console.error("Trial status lookup failed:",error?.message||error);return reply({error:"Account trial status is temporarily unavailable.",code:"TRIAL_STATUS_UNAVAILABLE"},503);} const premium=user.role==="admin"||(user.advanced_access==="approved"||trial.active); return reply({user:safeUser(user),trial,access:{basicTools:user.status==="active",advancedFeatures:user.status==="active"&&premium,videoStudio:user.status==="active"&&premium}}); }
+  if (a === "auth_me") { let trial={status:user.role==="admin"?"admin":"not_eligible",active:false,startedAt:null,expiresAt:null,remainingSeconds:0}; if(user.role!=="admin"&&user.advanced_access!=="approved"){try{trial=await getTrialStatus(env,user,now);}catch(error){console.warn("Trial status lookup unavailable; no trial access granted:",error?.message||error);}} const premium=user.role==="admin"||(user.advanced_access==="approved"||trial.active); return reply({user:safeUser(user),trial,access:{basicTools:user.status==="active",advancedFeatures:user.status==="active"&&premium,videoStudio:user.status==="active"&&premium}}); }
   if (a === "auth_redeem_invite") {
     const code = typeof body.code==="string"?body.code.trim().toUpperCase():"";
     if (!/^TRI-[A-F0-9]{8}-[A-F0-9]{8}$/.test(code)) return reply({error:"Enter a valid TrivexaAI invite code."},400);
