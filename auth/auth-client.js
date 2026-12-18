@@ -13,7 +13,7 @@ if(authConfigured){try{
  onAuthStateChanged(auth,u=>{firstUser=u;if(authReadyTimeout!==null){clearTimeout(authReadyTimeout);authReadyTimeout=null;}resolveReady(u);window.dispatchEvent(new CustomEvent("trivexaai-auth-state",{detail:{signedIn:!!u}}));if(u)startActivityHeartbeat();else stopActivityHeartbeat();});
  setPersistence(auth,browserLocalPersistence).catch(e=>{initError=e;console.error("TrivexaAI Firebase persistence:",e);});
  }catch(e){initError=e;if(authReadyTimeout!==null){clearTimeout(authReadyTimeout);authReadyTimeout=null;}resolveReady(null);console.error("TrivexaAI Firebase init:",e);}}else resolveReady(null);
-export const trialRedirectReady=authConfigured&&auth?authReady.then(async()=>{try{const credential=await getRedirectResult(auth);if(credential&&getAdditionalUserInfo(credential)?.isNewUser){await registerTrialSignup(credential.user,"google.com");await workerRequest({action:"trial_activate",...trialDevice()});}}catch(error){console.warn("Google redirect trial activation was not completed:",error?.message||error);}}):Promise.resolve();
+export const trialRedirectReady=authConfigured&&auth?authReady.then(async()=>{try{const credential=await getRedirectResult(auth);if(credential&&getAdditionalUserInfo(credential)?.isNewUser){await registerTrialSignup(credential.user,"google.com");await activatePendingTrial(credential.user);}}catch(error){console.warn("Google redirect trial check skipped; account access remains available:",error?.message||error);}}):Promise.resolve();
 const provider=new GoogleAuthProvider();provider.setCustomParameters({prompt:"select_account"});
 function login(){const u=new URL("./login.html",import.meta.url);u.searchParams.set("next",location.href);location.assign(u.href);}
 export function getSafeNextUrl(){const candidate=new URLSearchParams(location.search).get("next");const fallback=new URL("../",import.meta.url);try{const u=new URL(candidate||fallback.href,fallback);return u.origin===location.origin&&u.pathname.startsWith(fallback.pathname)?u.href:fallback.href;}catch{return fallback.href;}}
@@ -26,15 +26,22 @@ function trialDevice(){
 }
 async function registerTrialSignup(user,provider){
  const info=trialDevice();
- await workerRequest({action:"trial_register_signup_intent",provider,isNewSignup:true,...info});
- try{localStorage.setItem(TRIAL_INTENT_KEY,JSON.stringify({uid:user.uid,provider,deviceId:info.deviceId}));}catch(error){}
+ try{localStorage.setItem(TRIAL_INTENT_KEY,JSON.stringify({uid:user.uid,provider,deviceId:info.deviceId,createdAt:Date.now()}));}catch(error){}
+ try{return await workerRequest({action:"trial_register_signup_intent",provider,isNewSignup:true,...info});}
+ catch(error){console.warn("Trial eligibility check deferred; signup continues:",error?.message||error);return {success:false,trial:{status:"pending",reason:"trial_verification_unavailable"}};}
 }
 async function activatePendingTrial(user){
  let pending=null;try{pending=JSON.parse(localStorage.getItem(TRIAL_INTENT_KEY)||"null");}catch(error){}
  if(!pending||pending.uid!==user.uid||pending.deviceId!==trialDevice().deviceId)return null;
- const result=await workerRequest({action:"trial_activate",...trialDevice()});
- if(result.trial?.status==="active"||result.trial?.status==="expired"||result.trial?.status==="not_eligible"){try{localStorage.removeItem(TRIAL_INTENT_KEY);}catch(error){}}
- return result;
+ try{
+  await registerTrialSignup(user,pending.provider||"password");
+  const result=await workerRequest({action:"trial_activate",...trialDevice()});
+  if(["active","expired","not_eligible","cancelled"].includes(result.trial?.status)){try{localStorage.removeItem(TRIAL_INTENT_KEY);}catch(error){}}
+  return result;
+ }catch(error){
+  console.warn("Trial activation deferred; account login continues:",error?.message||error);
+  return {success:false,trial:{status:"not_eligible",reason:"trial_service_unavailable"}};
+ }
 }
 async function json(r){let d={};try{d=await r.json();}catch{}if(!r.ok){const e=new Error(d.error||"Request failed ("+r.status+")");e.status=r.status;e.code=d.code||"REQUEST_FAILED";e.details=typeof d.details==="string"?d.details:"";throw e;}return d;}
 export async function workerRequest(payload,options={}){if(!authConfigured||!auth)throw new Error("Sign-in is not configured yet.");await authReady;const u=auth.currentUser||firstUser;if(!u){login();throw new Error("Please sign in.");}const token=await u.getIdToken();const r=await nativeFetch(WORKER_URL,{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},body:JSON.stringify(payload),cache:"no-store",signal:options?.signal});return json(r);}
@@ -46,7 +53,7 @@ export async function signInWithGoogle(){
   try{credential=await signInWithPopup(auth,provider);}
   catch(e){if(e.code==="auth/popup-blocked"||e.code==="auth/operation-not-supported-in-this-environment"){await signInWithRedirect(auth,provider);return {redirecting:true};}throw e;}
   const additional=getAdditionalUserInfo(credential);
-  if(additional?.isNewUser){await registerTrialSignup(credential.user,"google.com");await workerRequest({action:"trial_activate",...trialDevice()});}
+  if(additional?.isNewUser){await registerTrialSignup(credential.user,"google.com");await activatePendingTrial(credential.user);}
   return await workerRequest({action:"auth_me"});
  }catch(error){if(error.code==="SIGNUP_DOMAIN_NOT_ALLOWED")await signOut(auth);throw error;}
 }
@@ -63,10 +70,9 @@ export async function signUpWithEmail(email,password){
  const value=String(email||"").trim().toLowerCase();
  if(!isApprovedSignupEmail(value))throw authError("Use a Gmail, Googlemail, Yahoo, Hotmail, Outlook, or Live email address to create an account.","SIGNUP_DOMAIN_NOT_ALLOWED");
  const credential=await createUserWithEmailAndPassword(auth,value,password);
- try{
-  await registerTrialSignup(credential.user,"password");
-  await sendEmailVerification(credential.user,emailVerificationSettings());
- }catch(error){await signOut(auth);throw error;}
+ // Trial eligibility is best-effort and must never block account creation or verification email.
+ await registerTrialSignup(credential.user,"password");
+ await sendEmailVerification(credential.user,emailVerificationSettings());
  await signOut(auth);
  return {verificationSent:true,email:value};
 }
@@ -75,8 +81,10 @@ export async function signInWithEmail(email,password){
  const credential=await signInWithEmailAndPassword(auth,String(email||"").trim().toLowerCase(),password);
  await reload(credential.user);
  if(!credential.user.emailVerified){await signOut(auth);throw authError("Verify your email from the link we sent before signing in.","EMAIL_NOT_VERIFIED");}
- try{await activatePendingTrial(credential.user);const profile=await getAccountProfile();return {credential,profile};}
- catch(error){await signOut(auth);throw error;}
+ // Trial checks are isolated from authentication: a failed trial never signs the user out.
+ await activatePendingTrial(credential.user);
+ const profile=await getAccountProfile();
+ return {credential,profile};
 }
 export async function resendEmailVerification(email,password){
  if(!authConfigured||!auth)throw authError("Firebase sign-in is not configured yet.","AUTH_NOT_CONFIGURED");
