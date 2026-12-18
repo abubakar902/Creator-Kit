@@ -1072,7 +1072,7 @@ async function getTrialDevice(body){
 }
 async function activateTrial(body,env,user,reply,now){
  const device=await getTrialDevice(body);
- if(!device){await env.TRIVEXA_DB.prepare("INSERT INTO trial_events(id,uid,email,device_hash,event_type,details_json,created_at) VALUES(?,?,?,?,?,?,?)").bind(crypto.randomUUID(),user.uid,user.email||(),"","invalid_device_identifier","{}",now).run();return reply({error:"A valid browser device identifier is required.",code:"INVALID_DEVICE_ID"},400);}
+ if(!device){await env.TRIVEXA_DB.prepare("INSERT INTO trial_events(id,uid,email,device_hash,event_type,details_json,created_at) VALUES(?,?,?,?,?,?,?)").bind(crypto.randomUUID(),user.uid,user.email||"","","invalid_device_identifier","{}",now).run();return reply({error:"A valid browser device identifier is required.",code:"INVALID_DEVICE_ID"},400);}
  if(user.role==="admin")return reply({success:true,trial:{status:"admin",active:false,expiresAt:null,startedAt:null}});
  try{
   const existing=await env.TRIVEXA_DB.prepare("SELECT uid,started_at,expires_at,device_hash FROM trial_accounts WHERE uid=?").bind(user.uid).first();
