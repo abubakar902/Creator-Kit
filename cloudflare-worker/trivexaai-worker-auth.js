@@ -1072,11 +1072,11 @@ async function getTrialDevice(body){
 }
 async function activateTrial(body,env,user,reply,now){
  const device=await getTrialDevice(body);
- if(!device)return reply({error:"A valid browser device identifier is required.",code:"INVALID_DEVICE_ID"},400);
+ if(!device){await env.TRIVEXA_DB.prepare("INSERT INTO trial_events(id,uid,email,device_hash,event_type,details_json,created_at) VALUES(?,?,?,?,?,?,?)").bind(crypto.randomUUID(),user.uid,user.email||"","", "invalid_device_identifier","{}",now).run();return reply({error:"A valid browser device identifier is required.",code:"INVALID_DEVICE_ID"},400);}
  if(user.role==="admin")return reply({success:true,trial:{status:"admin",active:false,expiresAt:null,startedAt:null}});
  try{
   const existing=await env.TRIVEXA_DB.prepare("SELECT uid,started_at,expires_at,device_hash FROM trial_accounts WHERE uid=?").bind(user.uid).first();
-  if(existing)return reply({success:true,trial:{status:Number(existing.expires_at)>now?"active":"expired",active:Number(existing.expires_at)>now,startedAt:Number(existing.started_at),expiresAt:Number(existing.expires_at)}});
+  if(existing){await env.TRIVEXA_DB.prepare("INSERT INTO trial_events(id,uid,email,device_hash,event_type,details_json,created_at) VALUES(?,?,?,?,?,?,?)").bind(crypto.randomUUID(),user.uid,user.email||"",device.hash,"account_already_used","{}",now).run();return reply({success:true,trial:{status:Number(existing.expires_at)>now?"active":"expired",active:Number(existing.expires_at)>now,startedAt:Number(existing.started_at),expiresAt:Number(existing.expires_at)}});}
   const intent=await env.TRIVEXA_DB.prepare("SELECT device_hash,signup_provider,firebase_created_at,expires_at FROM trial_signup_intents WHERE uid=? AND expires_at>=?").bind(user.uid,now).first();
   if(!intent||intent.device_hash!==device.hash||intent.signup_provider!==String(user.signup_provider||intent.signup_provider)) {
    await env.TRIVEXA_DB.prepare("INSERT INTO trial_events(id,uid,email,device_hash,event_type,details_json,created_at) VALUES(?,?,?,?,?,?,?)").bind(crypto.randomUUID(),user.uid,user.email||"",device.hash,"activation_without_signup_proof","{}",now).run();
@@ -1803,7 +1803,7 @@ async function accountAction(body, env, user, reply) {
           env.TRIVEXA_DB.prepare("SELECT d.device_hash,d.browser,d.os,d.first_uid,d.first_email,d.first_seen_at,d.trial_used_at,d.last_uid,d.last_seen_at FROM trial_devices d WHERE (?='' OR lower(d.first_email) LIKE ? OR lower(d.first_uid) LIKE ? OR d.device_hash LIKE ?) ORDER BY d.last_seen_at DESC LIMIT 100").bind(q,like,like,like).all(),
           env.TRIVEXA_DB.prepare("SELECT id,uid,email,device_hash,event_type,details_json,created_at FROM trial_events WHERE (?='' OR lower(email) LIKE ? OR lower(uid) LIKE ? OR device_hash LIKE ?) ORDER BY created_at DESC LIMIT 150").bind(q,like,like,like).all()
         ]);
-        const blocked=await env.TRIVEXA_DB.prepare("SELECT COUNT(*) AS total FROM trial_events WHERE event_type IN ('device_already_used','activation_without_signup_proof')").first();
+        const blocked=await env.TRIVEXA_DB.prepare("SELECT COUNT(*) AS total FROM trial_events WHERE event_type IN ('device_already_used','activation_without_signup_proof','account_already_used','invalid_device_identifier','expired_access_attempt')").first();
         const deviceCount=await env.TRIVEXA_DB.prepare("SELECT COUNT(*) AS total FROM trial_devices").first();
         return reply({overview:{total:Number(counts?.total||0),active:Number(counts?.active||0),expired:Number(counts?.expired||0),blockedAttempts:Number(blocked?.total||0),registeredDevices:Number(deviceCount?.total||0)},accounts:accounts.results||[],devices:devices.results||[],events:events.results||[]});
       }catch(error){console.error("Admin trial overview failed:",error?.message||error);return reply({error:"Trial management data is temporarily unavailable.",code:"TRIAL_ADMIN_UNAVAILABLE"},503);}
@@ -4760,7 +4760,7 @@ export default {
   if(accountResponse){if(!accountResponse.ok)await recordRejectedToolUsage(env,user.uid,usageAction,accountResponse.status);return accountResponse;}
   const action=String(body.action||"generate_text").toLowerCase();
   let trialAccess=false; if(user.role!=="admin"&&user.advanced_access!=="approved"){try{const trialRow=await env.TRIVEXA_DB.prepare("SELECT expires_at FROM trial_accounts WHERE uid=?").bind(user.uid).first();trialAccess=Number(trialRow?.expires_at||0)>Math.floor(Date.now()/1000);}catch(error){console.error("Premium trial enforcement failed:",error?.message||error);return reply({error:"Premium access verification is temporarily unavailable.",code:"TRIAL_ACCESS_UNAVAILABLE"},503);}}
-  if(ADVANCED_ACTIONS.has(action)&&user.role!=="admin"&&user.advanced_access!=="approved"&&!trialAccess){await recordRejectedToolUsage(env,user.uid,usageAction,403);return reply({error:"This feature needs an invite or admin approval.",code:"ADVANCED_ACCESS_REQUIRED"},403);}
+  if(ADVANCED_ACTIONS.has(action)&&user.role!=="admin"&&user.advanced_access!=="approved"&&!trialAccess){try{const expired=await env.TRIVEXA_DB.prepare("SELECT expires_at FROM trial_accounts WHERE uid=?").bind(user.uid).first();if(expired&&Number(expired.expires_at)<=Math.floor(Date.now()/1000))await env.TRIVEXA_DB.prepare("INSERT INTO trial_events(id,uid,email,device_hash,event_type,details_json,created_at) VALUES(?,?,?,?,?,?,?)").bind(crypto.randomUUID(),user.uid,user.email||"","", "expired_access_attempt",JSON.stringify({action}),Math.floor(Date.now()/1000)).run();}catch(error){console.warn("Trial expiry event could not be logged:",error?.message||error);}await recordRejectedToolUsage(env,user.uid,usageAction,403);return reply({error:"This feature needs an invite or admin approval.",code:"ADVANCED_ACCESS_REQUIRED"},403);}
   const forwardHeaders=new Headers(request.headers);forwardHeaders.delete("Content-Length");forwardHeaders.delete("Host");
   // Overwrite any client-supplied value. Only the verified account ID reaches the internal legacy worker.
   forwardHeaders.set("X-Trivexa-Verified-Account",String(user.uid||claims.sub||""));
