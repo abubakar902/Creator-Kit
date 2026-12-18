@@ -38,7 +38,7 @@ test("account dashboard and Admin Console expose separate System Trial and Admin
 });
 
 test("device claim and automatic trial account creation remain atomic",()=>{
-  const activation=worker.slice(worker.indexOf("async function activateTrial("),worker.indexOf("\\nasync function getTrialStatus"));
+  const activation=worker.slice(worker.indexOf("async function activateTrial("),worker.indexOf("\nasync function getTrialStatus"));
   assert.ok(activation.includes("const results=await env.TRIVEXA_DB.batch(["));
   assert.ok(activation.includes("WHERE changes()=1"));
   assert.ok(activation.includes("results[0].meta.changes!==1"));
@@ -52,12 +52,12 @@ test("trial verification failures cannot block account creation, verification em
   assert.ok(signup.indexOf("await sendEmailVerification")>signup.indexOf("await registerTrialSignup"));
   assert.ok(client.includes("Trial eligibility check deferred; signup continues"));
   assert.ok(login.includes("Trial checks are isolated from authentication"));
-  assert.doesNotMatch(login,/await signOut\\(auth\\);throw error/);
+  assert.doesNotMatch(login,/await signOut\(auth\);throw error/);
 });
 
 test("manual grants and cancellations use the same authoritative access state",()=>{
   for(const value of ['if(a==="admin_trial_grant")','if(a==="admin_trial_cancel"',"INSERT INTO trial_access","UPDATE trial_access SET status='cancelled'","getTrialStatus(env,user,Math.floor(Date.now()/1000))"])assert.ok(worker.includes(value));
-  assert.doesNotMatch(worker,/SELECT expires_at FROM trial_accounts WHERE uid=\\?/);
+  assert.doesNotMatch(worker,/SELECT expires_at FROM trial_accounts WHERE uid=\?/);
   for(const value of ["CREATE TABLE IF NOT EXISTS trial_access","CREATE TABLE IF NOT EXISTS trial_access_events","idx_trial_access_status_expiry","idx_trial_access_events_uid_created"])assert.ok(managementMigration.includes(value));
 });
 
