@@ -4780,6 +4780,9 @@ export default {
       const ipHash=await shaHex(request.headers.get("CF-Connecting-IP")||"unknown");
       if(!await consumeD1RateLimit(env,"trial-signup:"+ipHash,12,3600)){await logEligibilityFailure("trial_check_rate_limited");return reply({success:false,trial:{status:"not_eligible",reason:"trial_check_rate_limited"}});}
       if(!/^[0-9a-f-]{36}$/i.test(deviceId)||!env.FIREBASE_WEB_API_KEY){await logEligibilityFailure("trial_verification_unavailable");return reply({success:false,trial:{status:"not_eligible",reason:"trial_verification_unavailable"}});}
+      const deviceHash=await shaHex(deviceId),browser=String(body.browser||"Unknown").slice(0,80),os=String(body.os||"Unknown").slice(0,80),deviceNow=Math.floor(Date.now()/1000);
+      await env.TRIVEXA_DB.prepare("INSERT OR IGNORE INTO trial_devices(device_hash,browser,os,first_uid,first_email,first_seen_at,trial_used_at,last_uid,last_seen_at) VALUES(?,?,?,?,?,?,NULL,?,?)").bind(deviceHash,browser,os,claims.sub,String(claims.email||""),deviceNow,claims.sub,deviceNow).run();
+      await env.TRIVEXA_DB.prepare("UPDATE trial_devices SET browser=?,os=?,last_uid=?,last_seen_at=? WHERE device_hash=?").bind(browser,os,claims.sub,deviceNow,deviceHash).run();
       const lookup=await fetch("https://identitytoolkit.googleapis.com/v1/accounts:lookup?key="+encodeURIComponent(env.FIREBASE_WEB_API_KEY),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({idToken:match[1]})});
       if(!lookup.ok)throw new Error("Firebase account creation could not be verified.");
       const accountData=await lookup.json(),record=accountData.users?.[0],createdAt=Math.floor(Number(record?.createdAt||0)/1000),now=Math.floor(Date.now()/1000);
@@ -4788,7 +4791,6 @@ export default {
         await env.TRIVEXA_DB.prepare("INSERT INTO trial_events(id,uid,email,device_hash,event_type,details_json,created_at) VALUES(?,?,?,?,?,?,?)").bind(crypto.randomUUID(),claims.sub,String(claims.email||""),dh,"trial_not_granted",JSON.stringify({reason:"account_not_new_enough",provider}),now).run();
         return reply({success:true,trial:{status:"not_eligible",reason:"account_not_new_enough"}});
       }
-      const deviceHash=await shaHex(deviceId);
       await env.TRIVEXA_DB.prepare("INSERT OR IGNORE INTO trial_signup_intents(uid,device_hash,signup_provider,firebase_created_at,intent_created_at,expires_at) VALUES(?,?,?,?,?,?)").bind(claims.sub,deviceHash,provider,createdAt,now,now+604800).run();
       await env.TRIVEXA_DB.prepare("INSERT INTO trial_events(id,uid,email,device_hash,event_type,details_json,created_at) VALUES(?,?,?,?,?,?,?)").bind(crypto.randomUUID(),claims.sub,String(claims.email||""),deviceHash,"signup_intent_registered",JSON.stringify({provider}),now).run();
       return reply({success:true,trial:{status:"pending",reason:"eligibility_verified"}});
