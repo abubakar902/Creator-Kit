@@ -1108,6 +1108,7 @@ async function activateTrial(body,env,user,reply,now){
   return reply({success:true,trial:{status:"active",active:true,source:"automatic",startedAt:Number(activated.started_at),expiresAt:Number(activated.expires_at)}});
  }catch(error){
   try{const existing=await env.TRIVEXA_DB.prepare("SELECT started_at,expires_at FROM trial_accounts WHERE uid=?").bind(user.uid).first();if(existing)return reply({success:true,trial:{status:Number(existing.expires_at)>now?"active":"expired",active:Number(existing.expires_at)>now,startedAt:Number(existing.started_at),expiresAt:Number(existing.expires_at)}});}catch{}
+  try{await env.TRIVEXA_DB.prepare("INSERT INTO trial_access_events(id,uid,email,device_hash,event_type,source,actor_uid,details_json,created_at) VALUES(?,?,?,?,?,'automatic','system',?,?)").bind(crypto.randomUUID(),user.uid,user.email||"",device.hash,"trial_not_granted",JSON.stringify({reason:"trial_service_unavailable"}),now).run();}catch(logError){}
   console.error("Trial activation failed:",error?.message||error);return reply({error:"Free trial status is temporarily unavailable.",code:"TRIAL_SERVICE_UNAVAILABLE"},503);
  }
 }
