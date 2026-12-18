@@ -195,7 +195,42 @@
   #usageInsightsNote{margin:7px 0 0;color:#9f98bd;font-size:10px;line-height:1.55}
   @media(max-width:900px){.usage-grid{grid-template-columns:1fr}}
   @media(max-width:820px){.live-stats.usage-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
-</style>
+
+  /* Premium Trial Management visual polish — presentation only */
+  #adminTrialPanel,#trialManagementPanel{overflow:hidden;position:relative;border-color:rgba(153,126,255,.48);background:radial-gradient(ellipse at 92% 0,rgba(105,230,250,.10),transparent 34%),radial-gradient(ellipse at 0 0,rgba(154,101,255,.18),transparent 42%),linear-gradient(145deg,rgba(30,25,69,.98),rgba(12,18,43,.99));}
+  #adminTrialPanel:before,#trialManagementPanel:before{content:"";position:absolute;left:0;top:0;width:100%;height:3px;background:linear-gradient(90deg,#8b5cf6,#ec70e8,#65e6fa);opacity:.95}
+  #adminTrialPanel h2,#trialManagementPanel h2{font-size:clamp(20px,2.5vw,24px);letter-spacing:-.65px;background:linear-gradient(100deg,#fff 10%,#d8c2ff 58%,#75e8f4);-webkit-background-clip:text;background-clip:text;color:transparent}
+  #adminTrialPanel h3,#trialManagementPanel h3{display:flex;align-items:center;gap:9px;margin-top:24px!important;color:#e9e2ff;font-size:12px!important;font-weight:900;letter-spacing:1.05px;text-transform:uppercase}
+  #adminTrialPanel h3:before,#trialManagementPanel h3:before{content:"";width:7px;height:7px;flex:0 0 7px;border-radius:50%;background:#a78bfa;box-shadow:0 0 12px rgba(167,139,250,.8)}
+  #adminTrialPanel>.row:first-child,#trialManagementPanel>.row:first-child{align-items:center;padding-bottom:14px;border-bottom:1px solid rgba(165,145,230,.16)}
+  #adminTrialPanel>.row:first-child p,#trialManagementPanel>.row:first-child p{max-width:760px;line-height:1.7!important}
+  #adminTrialPanel #adminTrialEmail{width:100%;min-height:48px;padding:12px 14px;border-radius:13px;background:rgba(7,12,31,.8);border-color:rgba(155,133,220,.48);font-size:14px}
+  #adminTrialPanel #grantTrial{min-height:48px;padding:12px 19px;border-radius:13px;font-size:12px;letter-spacing:.2px}
+  #adminTrialPanel #adminTrialStatus,#trialManagementPanel #trialStatus{padding:11px 13px;border:1px solid rgba(141,119,210,.22);border-radius:12px;background:rgba(7,12,29,.46);line-height:1.6}
+  #adminTrialPanel .table,#trialManagementPanel .table{margin-top:11px;border-color:rgba(143,125,213,.3);border-radius:13px;background:rgba(5,10,27,.52)}
+  #adminTrialPanel table,#trialManagementPanel table{min-width:780px}
+  #adminTrialPanel th,#trialManagementPanel th{padding:13px 12px;background:linear-gradient(100deg,#29204f,#172847);font-size:9px;letter-spacing:1.1px}
+  #adminTrialPanel td,#trialManagementPanel td{padding:13px 12px;font-size:11px;line-height:1.5}
+  #adminTrialPanel .live-stats,#trialManagementPanel .live-stats{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;margin-top:18px!important}
+  #trialManagementPanel .live-stat{min-width:0;position:relative;overflow:hidden;padding:15px 13px;border:1px solid rgba(148,127,220,.28);border-radius:14px;background:linear-gradient(145deg,rgba(37,34,82,.8),rgba(12,19,43,.9));box-shadow:inset 0 1px rgba(255,255,255,.045),0 8px 22px rgba(0,0,0,.12)}
+  #trialManagementPanel .live-stat:after{content:"";position:absolute;right:-20px;top:-27px;width:68px;height:68px;border-radius:50%;background:rgba(155,108,255,.09);filter:blur(2px)}
+  #trialManagementPanel .live-stat-value{display:block;font-size:clamp(23px,3vw,30px);line-height:1.1;letter-spacing:-1px;color:#f7f2ff}
+  #trialManagementPanel .live-stat-label{display:block;margin-top:8px;color:#bdb6dc;font-size:9px;font-weight:850;line-height:1.45;letter-spacing:.65px;text-transform:uppercase}
+  #trialManagementPanel #trialActive{color:#8cf0bd}#trialManagementPanel #trialExpired{color:#f7c77e}#trialManagementPanel #trialCancelled{color:#ff9eb7}#trialManagementPanel #trialBlocked{color:#f0a7f5}#trialManagementPanel #trialDevices{color:#78e4f2}
+  #trialManagementPanel #trialSearch{width:min(100%,390px)!important;min-height:43px;padding:11px 13px}
+  #trialManagementPanel>.row:nth-of-type(2){gap:12px;padding:12px;border:1px solid rgba(145,124,215,.18);border-radius:13px;background:rgba(7,12,30,.36)}
+  #adminTrialPanel .state,#trialManagementPanel .state{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;font-size:9px;letter-spacing:.35px}
+  #trialManagementPanel .state.expired{color:#ffd58e;border-color:rgba(247,199,126,.35);background:rgba(247,174,62,.1)}
+  #trialManagementPanel .state.cancelled{color:#ffb4c5;border-color:rgba(255,120,150,.35);background:rgba(255,90,120,.1)}
+  #trialManagementPanel .state.unknown{color:#d2c9e9}
+  #adminTrialPanel .actions button,#adminTrialPanel button{font-weight:850}
+  #adminTrialPanel button.danger{min-height:34px;padding:7px 11px}
+  #adminTrialPanel tbody tr:hover,#trialManagementPanel tbody tr:hover{background:rgba(133,97,224,.14)}
+  @media(max-width:900px){#adminTrialPanel .live-stats,#trialManagementPanel .live-stats{grid-template-columns:repeat(3,minmax(0,1fr))}}
+  @media(max-width:560px){#adminTrialPanel .live-stats,#trialManagementPanel .live-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#adminTrialPanel>.row:first-child,#trialManagementPanel>.row:first-child{align-items:flex-start}#adminTrialPanel #grantTrial{width:100%}#trialManagementPanel>.row:nth-of-type(2){align-items:stretch}#trialManagementPanel #trialSearch{width:100%!important}.panel#adminTrialPanel,.panel#trialManagementPanel{padding:15px}}
+  @media(prefers-reduced-motion:no-preference){#adminTrialPanel .live-stat,#trialManagementPanel .live-stat{transition:transform .2s,border-color .2s,box-shadow .2s}#adminTrialPanel .live-stat:hover,#trialManagementPanel .live-stat:hover{transform:translateY(-2px);border-color:rgba(178,143,255,.55);box-shadow:0 12px 28px rgba(83,55,155,.18)}}
+
+  </style>
   <link rel="stylesheet" href="../shared/premium-polish.css?v=20261212">
   <link rel="stylesheet" href="./admin-premium-polish.css?v=20261212">
   <link rel="stylesheet" href="../shared/final-premium-polish.css?v=20261213">
