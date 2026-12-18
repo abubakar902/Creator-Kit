@@ -4771,12 +4771,15 @@ export default {
   if(claims.email_verified!==true && requestAction!=="trial_register_signup_intent")return reply({error:"Verified email required.",code:"EMAIL_NOT_VERIFIED"},403);
   if(requestAction==="trial_register_signup_intent"){
     try{
-      const provider=String(body.provider||"");
-      if(!["google.com","password"].includes(provider)||claims.firebase?.sign_in_provider!==provider||(provider==="google.com"&&claims.email_verified!==true)||body.isNewSignup!==true)return reply({success:false,trial:{status:"not_eligible",reason:"signup_provider_or_verification_mismatch"}});
+      const provider=String(body.provider||""),deviceId=String(body.deviceId||"");
+      const logEligibilityFailure=async reason=>{
+        const dh=/^[0-9a-f-]{36}$/i.test(deviceId)?await shaHex(deviceId):"";
+        await env.TRIVEXA_DB.prepare("INSERT INTO trial_events(id,uid,email,device_hash,event_type,details_json,created_at) VALUES(?,?,?,?,?,?,?)").bind(crypto.randomUUID(),claims.sub,String(claims.email||""),dh,"trial_not_granted",JSON.stringify({reason,provider}),Math.floor(Date.now()/1000)).run();
+      };
+      if(!["google.com","password"].includes(provider)||claims.firebase?.sign_in_provider!==provider||(provider==="google.com"&&claims.email_verified!==true)||body.isNewSignup!==true){await logEligibilityFailure("signup_provider_or_verification_mismatch");return reply({success:false,trial:{status:"not_eligible",reason:"signup_provider_or_verification_mismatch"}});}
       const ipHash=await shaHex(request.headers.get("CF-Connecting-IP")||"unknown");
-      if(!await consumeD1RateLimit(env,"trial-signup:"+ipHash,12,3600))return reply({success:false,trial:{status:"not_eligible",reason:"trial_check_rate_limited"}});
-      const deviceId=String(body.deviceId||"");
-      if(!/^[0-9a-f-]{36}$/i.test(deviceId)||!env.FIREBASE_WEB_API_KEY)return reply({success:false,trial:{status:"not_eligible",reason:"trial_verification_unavailable"}});
+      if(!await consumeD1RateLimit(env,"trial-signup:"+ipHash,12,3600)){await logEligibilityFailure("trial_check_rate_limited");return reply({success:false,trial:{status:"not_eligible",reason:"trial_check_rate_limited"}});}
+      if(!/^[0-9a-f-]{36}$/i.test(deviceId)||!env.FIREBASE_WEB_API_KEY){await logEligibilityFailure("trial_verification_unavailable");return reply({success:false,trial:{status:"not_eligible",reason:"trial_verification_unavailable"}});}
       const lookup=await fetch("https://identitytoolkit.googleapis.com/v1/accounts:lookup?key="+encodeURIComponent(env.FIREBASE_WEB_API_KEY),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({idToken:match[1]})});
       if(!lookup.ok)throw new Error("Firebase account creation could not be verified.");
       const accountData=await lookup.json(),record=accountData.users?.[0],createdAt=Math.floor(Number(record?.createdAt||0)/1000),now=Math.floor(Date.now()/1000);
