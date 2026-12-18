@@ -1665,10 +1665,13 @@ async function accountAction(body, env, user, reply) {
       if(current?.status==="active"&&Number(current.expires_at)>now)return reply({error:"This account already has an active trial. Cancel it before granting a new one.",code:"TRIAL_ALREADY_ACTIVE"},409);
       const device=await env.TRIVEXA_DB.prepare("SELECT device_hash FROM trial_devices WHERE last_uid=? ORDER BY last_seen_at DESC LIMIT 1").bind(target.uid).first();
       const accessId=crypto.randomUUID(),expires=now+604800,deviceHash=device?.device_hash||"";
-      await env.TRIVEXA_DB.prepare("INSERT INTO trial_access(uid,access_id,source,started_at,expires_at,status,device_hash,signup_provider,grant_admin_uid,cancelled_by,cancelled_at,updated_at) VALUES(?,?,'admin',?,?,'active',?,'',?,'',NULL,?) ON CONFLICT(uid) DO UPDATE SET access_id=excluded.access_id,source='admin',started_at=excluded.started_at,expires_at=excluded.expires_at,status='active',device_hash=excluded.device_hash,signup_provider='',grant_admin_uid=excluded.grant_admin_uid,cancelled_by='',cancelled_at=NULL,updated_at=excluded.updated_at").bind(target.uid,accessId,now,expires,deviceHash,user.uid,now).run();
-      await env.TRIVEXA_DB.prepare("INSERT INTO trial_access_events(id,uid,email,device_hash,event_type,source,actor_uid,details_json,created_at) VALUES(?,?,?,?,?,'admin',?,?,?)").bind(crypto.randomUUID(),target.uid,target.email||email,deviceHash,"admin_trial_granted",user.uid,JSON.stringify({accessId,expiresAt:expires,durationSeconds:604800}),now).run();
-      await audit(env,user.uid,target.uid,"admin_trial_granted",{accessId,expiresAt:expires});
-      await addUserNotification(env,{uid:target.uid,category:"account",title:"Premium Trial Activated",body:"An administrator has granted you 7 days of Premium access.",href:"auth/account.html",dedupeKey:"admin-trial-grant:"+accessId,now});
+      const grantDetails=JSON.stringify({accessId,expiresAt:expires,durationSeconds:604800});
+      await env.TRIVEXA_DB.batch([
+        env.TRIVEXA_DB.prepare("INSERT INTO trial_access(uid,access_id,source,started_at,expires_at,status,device_hash,signup_provider,grant_admin_uid,cancelled_by,cancelled_at,updated_at) VALUES(?,?,'admin',?,?,'active',?,'',?,'',NULL,?) ON CONFLICT(uid) DO UPDATE SET access_id=excluded.access_id,source='admin',started_at=excluded.started_at,expires_at=excluded.expires_at,status='active',device_hash=excluded.device_hash,signup_provider='',grant_admin_uid=excluded.grant_admin_uid,cancelled_by='',cancelled_at=NULL,updated_at=excluded.updated_at").bind(target.uid,accessId,now,expires,deviceHash,user.uid,now),
+        env.TRIVEXA_DB.prepare("INSERT INTO trial_access_events(id,uid,email,device_hash,event_type,source,actor_uid,details_json,created_at) VALUES(?,?,?,?,?,'admin',?,?,?)").bind(crypto.randomUUID(),target.uid,target.email||email,deviceHash,"admin_trial_granted",user.uid,grantDetails,now),
+        env.TRIVEXA_DB.prepare("INSERT INTO admin_audit_log(actor_uid,target_uid,action,details_json,created_at) VALUES(?,?,?,?,?)").bind(user.uid,target.uid,"admin_trial_granted",grantDetails,now)
+      ]);
+      try{await addUserNotification(env,{uid:target.uid,category:"account",title:"Premium Trial Activated",body:"An administrator has granted you 7 days of Premium access.",href:"auth/account.html",dedupeKey:"admin-trial-grant:"+accessId,now});}catch(notificationError){console.warn("Trial grant notification skipped:",notificationError?.message||notificationError);}
       return reply({success:true,access:{uid:target.uid,email:target.email,source:"admin",status:"active",startedAt:now,expiresAt:expires}});
     }
     if(a==="admin_trial_cancel"){
@@ -1678,11 +1681,14 @@ async function accountAction(body, env, user, reply) {
       if(!target)return reply({error:"Registered account not found.",code:"TRIAL_USER_NOT_FOUND"},404);
       const current=await env.TRIVEXA_DB.prepare("SELECT access_id,source,device_hash,expires_at,status FROM trial_access WHERE uid=?").bind(uid).first();
       if(!current||current.status!=="active"||Number(current.expires_at)<=now)return reply({error:"This account has no active trial to cancel.",code:"NO_ACTIVE_TRIAL"},409);
-      const changed=await env.TRIVEXA_DB.prepare("UPDATE trial_access SET status='cancelled',cancelled_by=?,cancelled_at=?,updated_at=? WHERE uid=? AND status='active' AND expires_at>?").bind(user.uid,now,now,uid,now).run();
-      if(Number(changed?.meta?.changes||0)!==1)return reply({error:"Trial status changed. Refresh and try again.",code:"TRIAL_STATE_CHANGED"},409);
-      await env.TRIVEXA_DB.prepare("INSERT INTO trial_access_events(id,uid,email,device_hash,event_type,source,actor_uid,details_json,created_at) VALUES(?,?,?,?,?,?,?,?,?)").bind(crypto.randomUUID(),uid,target.email||"",current.device_hash||"","admin_trial_cancelled",current.source||"admin",user.uid,JSON.stringify({accessId:current.access_id}),now).run();
-      await audit(env,user.uid,uid,"admin_trial_cancelled",{accessId:current.access_id});
-      await addUserNotification(env,{uid,category:"account",title:"Premium Trial Cancelled",body:"Your Premium Trial Has Been Cancelled by Admin.",href:"auth/account.html",dedupeKey:"admin-trial-cancel:"+current.access_id,now});
+      const cancelEventId=crypto.randomUUID(),cancelDetails=JSON.stringify({accessId:current.access_id});
+      const cancelled=await env.TRIVEXA_DB.batch([
+        env.TRIVEXA_DB.prepare("UPDATE trial_access SET status='cancelled',cancelled_by=?,cancelled_at=?,updated_at=? WHERE uid=? AND status='active' AND expires_at>?").bind(user.uid,now,now,uid,now),
+        env.TRIVEXA_DB.prepare("INSERT INTO trial_access_events(id,uid,email,device_hash,event_type,source,actor_uid,details_json,created_at) SELECT ?,?,?,?,? ,?,?,?,? WHERE changes()=1").bind(cancelEventId,uid,target.email||"",current.device_hash||"","admin_trial_cancelled",current.source||"admin",user.uid,cancelDetails,now),
+        env.TRIVEXA_DB.prepare("INSERT INTO admin_audit_log(actor_uid,target_uid,action,details_json,created_at) SELECT ?,?,?,?,? WHERE changes()=1").bind(user.uid,uid,"admin_trial_cancelled",cancelDetails,now)
+      ]);
+      if(Number(cancelled?.[0]?.meta?.changes||0)!==1)return reply({error:"Trial status changed. Refresh and try again.",code:"TRIAL_STATE_CHANGED"},409);
+      try{await addUserNotification(env,{uid,category:"account",title:"Premium Trial Cancelled",body:"Your Premium Trial Has Been Cancelled by Admin.",href:"auth/account.html",dedupeKey:"admin-trial-cancel:"+current.access_id,now});}catch(notificationError){console.warn("Trial cancellation notification skipped:",notificationError?.message||notificationError);}
       return reply({success:true,status:"cancelled"});
     }
     if (a==="admin_list_feedback") {
