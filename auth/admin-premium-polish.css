@@ -88,3 +88,120 @@
 @media(prefers-reduced-motion:reduce){
   #adminApp :is(a,button,.support-item){scroll-behavior:auto;transition:none!important}
 }
+
+/* Admin Console — remaining sections premium visual finish.
+   Presentation-only rules; existing data, permissions and actions are untouched. */
+#liveOverviewPanel,#usageInsightsPanel,#invitePanel,#recentAccountsPanel,#supportPanel,#feedbackPanel{
+  position:relative;isolation:isolate;overflow:hidden;
+  border-color:rgba(153,126,255,.48);
+  background:
+    radial-gradient(ellipse at 96% 0,rgba(101,230,250,.095),transparent 34%),
+    radial-gradient(ellipse at 0 0,rgba(154,101,255,.16),transparent 43%),
+    linear-gradient(145deg,rgba(30,25,69,.98),rgba(12,18,43,.99));
+  box-shadow:0 20px 48px rgba(0,0,0,.25),inset 0 1px rgba(255,255,255,.055);
+}
+#liveOverviewPanel:before,#usageInsightsPanel:before,#invitePanel:before,
+#recentAccountsPanel:before,#supportPanel:before,#feedbackPanel:before{
+  content:"";position:absolute;z-index:-1;left:0;top:0;width:100%;height:3px;
+  background:linear-gradient(90deg,#8b5cf6,#ec70e8,#65e6fa);
+}
+#liveOverviewPanel h2,#usageInsightsPanel h2,#invitePanel h2,
+#recentAccountsPanel h2,#supportPanel h2,#feedbackPanel h2{
+  font-size:clamp(20px,2.4vw,24px);letter-spacing:-.65px;
+  background:linear-gradient(100deg,#fff 10%,#d8c2ff 58%,#75e8f4);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+}
+#liveOverviewPanel>.row:first-child,#usageInsightsPanel>.row:first-child,
+#invitePanel>.row:first-child,#recentAccountsPanel>.row:first-child,
+#supportPanel>.row:first-child,#feedbackPanel>.row:first-child{
+  padding-bottom:14px;border-bottom:1px solid rgba(165,145,230,.17);
+}
+#liveOverviewPanel .live-stat,#usageInsightsPanel .live-stat{
+  position:relative;overflow:hidden;padding:17px 15px;
+  border-color:rgba(153,132,225,.3);border-radius:15px;
+  background:linear-gradient(145deg,rgba(39,35,86,.82),rgba(12,19,44,.92));
+  box-shadow:inset 0 1px rgba(255,255,255,.055),0 9px 24px rgba(0,0,0,.14);
+}
+#liveOverviewPanel .live-stat:after,#usageInsightsPanel .live-stat:after{
+  content:"";position:absolute;right:-24px;top:-30px;width:82px;height:82px;
+  border-radius:50%;background:rgba(155,108,255,.11);filter:blur(2px);pointer-events:none;
+}
+#liveOverviewPanel .live-stat-value,#usageInsightsPanel .live-stat-value{
+  position:relative;z-index:1;font-size:clamp(25px,3vw,33px);letter-spacing:-1px;
+}
+#liveOverviewPanel .live-stat-label,#usageInsightsPanel .live-stat-label{
+  position:relative;z-index:1;font-size:9px;letter-spacing:.7px;line-height:1.5;
+}
+#liveOverviewPanel .table,#usageInsightsPanel .table,#recentAccountsPanel .table{
+  border-color:rgba(151,132,220,.34);border-radius:14px;background:rgba(5,10,27,.52);
+}
+#liveOverviewPanel th,#usageInsightsPanel th,#recentAccountsPanel th{
+  background:linear-gradient(100deg,#30245b,#172847);letter-spacing:1px;
+}
+#liveOverviewPanel td,#usageInsightsPanel td,#recentAccountsPanel td{padding-top:13px;padding-bottom:13px}
+#usageInsightsPanel .usage-card{
+  padding:16px;border-color:rgba(151,132,220,.3);border-radius:16px;
+  background:linear-gradient(145deg,rgba(17,20,49,.82),rgba(9,14,34,.78));
+  box-shadow:inset 0 1px rgba(255,255,255,.04);
+}
+#usageInsightsPanel .usage-card h3{
+  padding-bottom:10px;border-bottom:1px solid rgba(165,145,230,.16);
+  font-size:12px;letter-spacing:.85px;text-transform:uppercase;
+}
+#usageInsightsPanel #usageInsightsNote{
+  padding:11px 13px;border:1px solid rgba(151,132,220,.17);
+  border-radius:11px;background:rgba(5,9,25,.35);
+}
+#invitePanel>.row{align-items:center}
+#invitePanel>.row>div.row{gap:10px}
+#invitePanel label{display:block;min-width:125px;font-size:11px;font-weight:800;letter-spacing:.25px}
+#invitePanel input{display:block;width:100%;min-width:0;margin-top:6px}
+#invitePanel #create{min-height:44px;padding-inline:17px}
+#invitePanel #invite{
+  min-height:0;margin-top:16px;padding:13px 15px;border:1px solid rgba(168,131,255,.32);
+  border-radius:13px;background:linear-gradient(110deg,rgba(105,66,178,.2),rgba(22,94,125,.12));
+  box-shadow:inset 0 1px rgba(255,255,255,.04);
+}
+#invitePanel #invite:empty{display:none}
+#recentAccountsPanel #status{border-color:rgba(151,132,220,.24);background:rgba(5,10,27,.48)}
+#supportPanel .support-layout{gap:16px}
+#supportPanel .support-list,#supportPanel .support-thread{
+  border-color:rgba(151,132,220,.3);
+}
+#supportPanel .support-thread{background:linear-gradient(145deg,rgba(17,20,49,.86),rgba(9,14,34,.86))}
+#supportPanel .support-thread-toolbar{padding-bottom:13px}
+#supportPanel #supportReplyForm{padding-top:10px;border-top:1px solid rgba(151,132,220,.17)}
+#supportPanel #supportReplyText{min-height:105px}
+#feedbackPanel .feedback-list{gap:14px}
+#feedbackPanel .feedback-card{
+  padding:17px;border-color:rgba(151,132,220,.3);border-radius:16px;
+  background:linear-gradient(145deg,rgba(17,20,49,.88),rgba(9,14,34,.82));
+  box-shadow:inset 0 1px rgba(255,255,255,.04),0 8px 22px rgba(0,0,0,.12);
+  transition:border-color .18s,transform .18s,box-shadow .18s;
+}
+#feedbackPanel .feedback-card:hover{
+  border-color:rgba(178,143,255,.58);transform:translateY(-1px);
+  box-shadow:0 12px 28px rgba(83,55,155,.16);
+}
+#feedbackPanel .feedback-message{padding:14px;border-color:rgba(151,132,220,.22);border-radius:12px;background:rgba(5,9,25,.48)}
+#feedbackPanel .feedback-tag{padding:5px 9px;background:rgba(117,84,190,.12)}
+#liveOverviewPanel #liveOverviewStatus,#usageInsightsPanel #usageInsightsStatus,
+#supportPanel #supportStatus,#feedbackPanel #feedbackStatus{
+  padding:10px 12px;border:1px solid rgba(151,132,220,.2);
+  border-radius:11px;background:rgba(5,10,27,.4);line-height:1.6;
+}
+@media(max-width:760px){
+  #invitePanel>.row{align-items:stretch}
+  #invitePanel>.row>div.row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}
+  #invitePanel>.row>div.row label{min-width:0}
+  #invitePanel #create{grid-column:1/-1;width:100%}
+}
+@media(max-width:560px){
+  #liveOverviewPanel,#usageInsightsPanel,#invitePanel,#recentAccountsPanel,#supportPanel,#feedbackPanel{padding:15px}
+  #liveOverviewPanel .live-stat,#usageInsightsPanel .live-stat{padding:13px 11px}
+  #feedbackPanel .feedback-card{padding:13px}
+  #supportPanel .support-thread{padding:12px}
+}
+@media(prefers-reduced-motion:reduce){
+  #feedbackPanel .feedback-card{transition:none}
+}
