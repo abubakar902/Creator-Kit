@@ -33,7 +33,23 @@ test("device claim and trial account creation are atomic to prevent consuming a 
  assert.ok(activation.includes("WHERE changes()=1"));
  assert.ok(activation.includes("results[0].meta.changes!==1"));
 });
-test("account, login and admin inline scripts parse after the UI integration",()=>{
+
+test("trial verification failures cannot block signup or verified login",()=>{
+  const signup=client.slice(client.indexOf("export async function signUpWithEmail"),client.indexOf("export async function signInWithEmail"));
+  const login=client.slice(client.indexOf("export async function signInWithEmail"),client.indexOf("export async function resendEmailVerification"));
+  assert.ok(signup.includes("await registerTrialSignup(credential.user,\"password\")"));
+  assert.ok(signup.includes("await sendEmailVerification(credential.user,emailVerificationSettings())"));
+  assert.ok(signup.indexOf("await sendEmailVerification")>signup.indexOf("await registerTrialSignup"));
+  assert.ok(client.includes("Trial eligibility check deferred; signup continues"));
+  assert.ok(login.includes("Trial checks are isolated from authentication"));
+  assert.doesNotMatch(login,/await signOut\(auth\);throw error/);
+});
+test("admin grants and cancellations use the authoritative server access record",()=>{
+  for(const value of ['if(a==="admin_trial_grant")','if(a==="admin_trial_cancel"',"INSERT INTO trial_access","UPDATE trial_access SET status='cancelled'","getTrialStatus(env,user,Math.floor(Date.now()/1000))"])assert.ok(worker.includes(value));
+  assert.doesNotMatch(worker,/SELECT expires_at FROM trial_accounts WHERE uid=\?/);
+  for(const value of ["CREATE TABLE IF NOT EXISTS trial_access","CREATE TABLE IF NOT EXISTS trial_access_events","idx_trial_access_status_expiry","idx_trial_access_events_uid_created"])assert.ok(migration.includes(value));
+});
+\ntest("account, login and admin inline scripts parse after the UI integration",()=>{
  for(const path of ["auth/account.html","auth/login.html","auth/admin.html"]){
   const html=read(path),scripts=[...html.matchAll(new RegExp("<script[^>]*>([\\s\\S]*?)</script>","gi"))];
   for(const match of scripts){
