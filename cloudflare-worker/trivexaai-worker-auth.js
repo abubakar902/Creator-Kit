@@ -1661,8 +1661,8 @@ async function accountAction(body, env, user, reply) {
       if(!email||email.length>254||!email.includes("@"))return reply({error:"Enter a valid registered account email.",code:"INVALID_TRIAL_EMAIL"},400);
       const target=await env.TRIVEXA_DB.prepare("SELECT uid,email FROM users WHERE lower(email)=? LIMIT 1").bind(email).first();
       if(!target)return reply({error:"No registered TrivexaAI account was found for this email.",code:"TRIAL_USER_NOT_FOUND"},404);
-      const current=await env.TRIVEXA_DB.prepare("SELECT status,expires_at FROM trial_access WHERE uid=?").bind(target.uid).first();
-      if(current?.status==="active"&&Number(current.expires_at)>now)return reply({error:"This account already has an active trial. Cancel it before granting a new one.",code:"TRIAL_ALREADY_ACTIVE"},409);
+      const current=await env.TRIVEXA_DB.prepare("SELECT source,status,expires_at FROM trial_access WHERE uid=?").bind(target.uid).first();
+      if(current?.source==="admin"&&current.status==="active"&&Number(current.expires_at)>now)return reply({error:"This account already has an active Admin Trial.",code:"TRIAL_ALREADY_ACTIVE"},409);
       const device=await env.TRIVEXA_DB.prepare("SELECT device_hash FROM trial_devices WHERE last_uid=? ORDER BY last_seen_at DESC LIMIT 1").bind(target.uid).first();
       const accessId=crypto.randomUUID(),expires=now+604800,deviceHash=device?.device_hash||"";
       const grantDetails=JSON.stringify({accessId,expiresAt:expires,durationSeconds:604800});
