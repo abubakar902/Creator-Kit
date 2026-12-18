@@ -95,7 +95,7 @@
     <p class="foot">© 2026 TrivexaAI · Create something worth sharing.</p>
   </main>
   <script type="module">
-    import {auth,authReady,authConfigured,signInWithGoogle,signInWithEmail,signUpWithEmail,resendEmailVerification,sendPasswordReset,signOutTrivexaAI,getAccountProfile,getSafeNextUrl,isApprovedSignupEmail} from "./auth-client.js";
+    import {auth,authReady,trialRedirectReady,authConfigured,signInWithGoogle,signInWithEmail,signUpWithEmail,resendEmailVerification,sendPasswordReset,signOutTrivexaAI,getAccountProfile,getSafeNextUrl,isApprovedSignupEmail} from "./auth-client.js";
     const $=id=>document.getElementById(id);
     const form=$("emailForm"),email=$("email"),password=$("password"),submit=$("emailSubmit"),status=$("status"),resendWrap=$("resendWrap"),resend=$("resend");
     const next=getSafeNextUrl();let mode="login";
