@@ -1122,7 +1122,7 @@ async function getTrialStatus(env,user,now){
  if(!row){
   const legacy=await env.TRIVEXA_DB.prepare("SELECT started_at,expires_at,device_hash,signup_provider FROM trial_accounts WHERE uid=?").bind(user.uid).first();
   if(!legacy){
-   const latest=await env.TRIVEXA_DB.prepare("SELECT event_type,details_json FROM trial_events WHERE uid=? ORDER BY created_at DESC LIMIT 1").bind(user.uid).first();
+   const latest=await env.TRIVEXA_DB.prepare("SELECT event_type,details_json FROM (SELECT event_type,details_json,created_at FROM trial_events WHERE uid=? UNION ALL SELECT event_type,details_json,created_at FROM trial_access_events WHERE uid=?) ORDER BY created_at DESC LIMIT 1").bind(user.uid,user.uid).first();
    let reason="no_trial_record";try{reason=JSON.parse(latest?.details_json||"{}").reason||reason;}catch{}
    return {status:"not_eligible",active:false,source:null,reason,eventType:latest?.event_type||"",startedAt:null,expiresAt:null,remainingSeconds:0};
   }
@@ -1856,7 +1856,7 @@ async function accountAction(body, env, user, reply) {
         const [counts,accessRecords,usersWithoutAccess,devices,events]=await Promise.all([
           env.TRIVEXA_DB.prepare("SELECT COUNT(*) AS total,SUM(CASE WHEN status='active' AND expires_at>? THEN 1 ELSE 0 END) AS active,SUM(CASE WHEN status='expired' OR (status='active' AND expires_at<=?) THEN 1 ELSE 0 END) AS expired,SUM(CASE WHEN status='cancelled' THEN 1 ELSE 0 END) AS cancelled FROM trial_access").bind(now,now).first(),
           env.TRIVEXA_DB.prepare("SELECT a.uid,u.email,u.display_name,a.access_id,a.source,a.started_at,a.expires_at,a.status,a.device_hash,a.signup_provider,a.grant_admin_uid,a.cancelled_by,a.cancelled_at,d.browser,d.os FROM trial_access a LEFT JOIN users u ON u.uid=a.uid LEFT JOIN trial_devices d ON d.device_hash=a.device_hash WHERE (?='' OR lower(u.email) LIKE ? OR lower(a.uid) LIKE ?) ORDER BY a.started_at DESC LIMIT 200").bind(q,like,like).all(),
-          env.TRIVEXA_DB.prepare("SELECT u.uid,u.email,u.display_name,u.created_at,e.event_type,e.details_json,e.created_at AS last_trial_event_at FROM users u LEFT JOIN trial_access a ON a.uid=u.uid LEFT JOIN trial_events e ON e.id=(SELECT id FROM trial_events x WHERE x.uid=u.uid ORDER BY x.created_at DESC LIMIT 1) WHERE a.uid IS NULL AND (?='' OR lower(u.email) LIKE ? OR lower(u.uid) LIKE ?) ORDER BY u.created_at DESC LIMIT 200").bind(q,like,like).all(),
+          env.TRIVEXA_DB.prepare("SELECT u.uid,u.email,u.display_name,u.created_at,e.event_type,e.details_json,e.created_at AS last_trial_event_at FROM users u LEFT JOIN trial_access a ON a.uid=u.uid LEFT JOIN (SELECT uid,event_type,details_json,created_at FROM (SELECT uid,event_type,details_json,created_at,ROW_NUMBER() OVER(PARTITION BY uid ORDER BY created_at DESC) AS rn FROM (SELECT uid,event_type,details_json,created_at FROM trial_events UNION ALL SELECT uid,event_type,details_json,created_at FROM trial_access_events)) WHERE rn=1) e ON e.uid=u.uid WHERE a.uid IS NULL AND (?='' OR lower(u.email) LIKE ? OR lower(u.uid) LIKE ?) ORDER BY u.created_at DESC LIMIT 200").bind(q,like,like).all(),
           env.TRIVEXA_DB.prepare("SELECT d.device_hash,d.browser,d.os,d.first_uid,d.first_email,d.first_seen_at,d.trial_used_at,d.last_uid,d.last_seen_at FROM trial_devices d WHERE (?='' OR lower(d.first_email) LIKE ? OR lower(d.first_uid) LIKE ? OR d.device_hash LIKE ?) ORDER BY d.last_seen_at DESC LIMIT 100").bind(q,like,like,like).all(),
           env.TRIVEXA_DB.prepare("SELECT id,uid,email,device_hash,event_type,details_json,created_at FROM (SELECT id,uid,email,device_hash,event_type,details_json,created_at FROM trial_events UNION ALL SELECT id,uid,email,device_hash,event_type,details_json,created_at FROM trial_access_events) WHERE (?='' OR lower(email) LIKE ? OR lower(uid) LIKE ? OR device_hash LIKE ?) ORDER BY created_at DESC LIMIT 200").bind(q,like,like,like).all()
         ]);
@@ -4785,6 +4785,10 @@ export default {
       return reply({success:true,trial:{status:"pending",reason:"eligibility_verified"}});
     }catch(error){
       console.warn("Trial signup intent registration skipped; account access remains available:",error?.message||error);
+      try{
+        const id=String(body.deviceId||""),dh=/^[0-9a-f-]{36}$/i.test(id)?await shaHex(id):"";
+        await env.TRIVEXA_DB.prepare("INSERT INTO trial_events(id,uid,email,device_hash,event_type,details_json,created_at) VALUES(?,?,?,?,?,?,?)").bind(crypto.randomUUID(),claims.sub,String(claims.email||""),dh,"trial_not_granted",JSON.stringify({reason:"trial_verification_unavailable"}),Math.floor(Date.now()/1000)).run();
+      }catch(logError){console.warn("Trial verification failure could not be logged:",logError?.message||logError);}
       return reply({success:true,trial:{status:"pending",reason:"trial_verification_unavailable"}});
     }
   }
