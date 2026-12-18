@@ -1,5 +1,5 @@
 import {initializeApp} from "https://www.gstatic.com/firebasejs/13.3.0/firebase-app.js";
-import {getAuth,GoogleAuthProvider,signInWithPopup,signInWithRedirect,setPersistence,browserLocalPersistence,onAuthStateChanged,signOut,createUserWithEmailAndPassword,signInWithEmailAndPassword,sendEmailVerification,sendPasswordResetEmail,reload} from "https://www.gstatic.com/firebasejs/13.3.0/firebase-auth.js";
+import {getAuth,GoogleAuthProvider,signInWithPopup,signInWithRedirect,setPersistence,browserLocalPersistence,onAuthStateChanged,signOut,createUserWithEmailAndPassword,signInWithEmailAndPassword,sendEmailVerification,sendPasswordResetEmail,reload,getAdditionalUserInfo,getRedirectResult} from "https://www.gstatic.com/firebasejs/13.3.0/firebase-auth.js";
 import {firebaseConfig} from "./firebase-config.js";
 export const WORKER_URL="https://creatorkit-ai.abubakar647648.workers.dev";
 const workerOrigin=new URL(WORKER_URL).origin, nativeFetch=window.fetch.bind(window);
