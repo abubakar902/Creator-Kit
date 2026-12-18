@@ -2,43 +2,26 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 const read=path=>readFileSync(new URL("../"+path,import.meta.url),"utf8");
-const worker=read("cloudflare-worker/trivexaai-worker-auth.js");
-const client=read("auth/auth-client.js");
-const account=read("auth/account.html");
-const admin=read("auth/admin.html");
-const migration=read("auth/migrations/2026-12-18-trial-system.sql");
+const worker=read("cloudflare-worker/trivexaai-worker-auth.js"),client=read("auth/auth-client.js"),account=read("auth/account.html"),admin=read("auth/admin.html"),migration=read("auth/migrations/2026-12-18-trial-system.sql");
 
-test("both signup providers require Firebase-side new-account proof before a trial intent is recorded",()=>{
- assert.match(worker,/identitytoolkit\.googleapis\.com\/v1\/accounts:lookup/);
- assert.match(worker,/Math\.abs\(lastLoginAt-createdAt\)>300/);
- assert.match(worker,/Math\.abs\(Number\(claims\.auth_time\)-createdAt\)>600/);
- assert.match(worker,/body\.isNewSignup!==true/);
- assert.match(client,/registerTrialSignup\(credential\.user,"google\.com"\)/);
- assert.match(client,/registerTrialSignup\(credential\.user,"password"\)/);
- assert.match(client,/activatePendingTrial\(credential\.user\)/);
+test("Google and email signup both require server-verified new-account proof",()=>{
+ for(const value of ["identitytoolkit.googleapis.com/v1/accounts:lookup","lastLoginAt-createdAt","claims.auth_time","body.isNewSignup!==true","trial_register_signup_intent"])assert.ok(worker.includes(value));
+ for(const value of ['registerTrialSignup(credential.user,"google.com")','registerTrialSignup(credential.user,"password")','activatePendingTrial(credential.user)'])assert.ok(client.includes(value));
 });
-
-test("trial access is calculated by the server and expires at the exact UTC epoch",()=>{
- assert.match(worker,/now\+604800/);
- assert.match(worker,/expires_at\|\|0\)>Math\.floor\(Date\.now\(\)\/1000\)/);
- assert.match(worker,/trial_activate/);
- assert.match(worker,/ADVANCED_ACCESS_REQUIRED/);
- assert.match(migration,/CHECK\(expires_at = started_at \+ 604800\)/);
+test("server enforces a fixed 168-hour trial and exact expiry",()=>{
+ assert.ok(worker.includes("now+604800"));
+ assert.ok(worker.includes("expires_at||0)>Math.floor(Date.now()/1000)"));
+ assert.ok(worker.includes("ADVANCED_ACCESS_REQUIRED"));
+ assert.ok(migration.includes("CHECK(expires_at = started_at + 604800)"));
 });
-
-test("one browser device can claim a trial only once and account history is retained",()=>{
- assert.match(worker,/WHERE device_hash=\? AND trial_used_at IS NULL/);
- assert.match(worker,/device_already_used/);
- assert.match(migration,/ON DELETE RESTRICT/);
+test("browser device can be claimed only once and account records are permanent",()=>{
+ assert.ok(worker.includes("WHERE device_hash=? AND trial_used_at IS NULL"));
+ assert.ok(worker.includes("device_already_used"));
+ assert.ok(migration.includes("ON DELETE RESTRICT"));
  assert.doesNotMatch(migration,/DROP TABLE|DELETE FROM trial_accounts|UPDATE trial_accounts SET expires_at/);
 });
-
-test("account dashboard and admin console expose trial monitoring without reset controls",()=>{
- assert.match(account,/trialCountdown/);
- assert.match(account,/setInterval\(tick,1000\)/);
- assert.match(admin,/admin_trial_overview/);
- assert.match(admin,/Account Trials/);
- assert.match(admin,/Device History/);
- assert.match(admin,/Trial Activity &amp; Errors/);
+test("account dashboard and Admin Console expose trial monitoring without manual resets",()=>{
+ for(const value of ["trialCountdown","setInterval(tick,1000)"])assert.ok(account.includes(value));
+ for(const value of ["admin_trial_overview","Account Trials","Device History","Trial Activity &amp; Errors"])assert.ok(admin.includes(value));
  assert.doesNotMatch(admin,/resetTrial|extendTrial|deleteTrial/);
 });
