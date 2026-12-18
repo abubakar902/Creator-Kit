@@ -4714,7 +4714,7 @@ export default {
       const lookup=await fetch("https://identitytoolkit.googleapis.com/v1/accounts:lookup?key="+encodeURIComponent(env.FIREBASE_WEB_API_KEY),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({idToken:match[1]})});
       if(!lookup.ok)throw new Error("Firebase account creation could not be verified.");
       const accountData=await lookup.json(),record=accountData.users?.[0],createdAt=Math.floor(Number(record?.createdAt||0)/1000),lastLoginAt=Math.floor(Number(record?.lastLoginAt||0)/1000),now=Math.floor(Date.now()/1000);
-      if(!record||record.localId!==claims.sub||createdAt<now-900||createdAt>now+60||Math.abs(lastLoginAt-createdAt)>300||Math.abs(Number(claims.auth_time)-createdAt)>600)return reply({error:"This account is not eligible for a new-account trial.",code:"NOT_NEW_ACCOUNT"},403);
+      if(!record||record.localId!==claims.sub||createdAt<now-900||createdAt>now+60||(record.lastLoginAt&&Math.abs(lastLoginAt-createdAt)>300)||Math.abs(Number(claims.auth_time)-createdAt)>600)return reply({error:"This account is not eligible for a new-account trial.",code:"NOT_NEW_ACCOUNT"},403);
       const deviceHash=await shaHex(deviceId);
       await env.TRIVEXA_DB.prepare("INSERT OR IGNORE INTO trial_signup_intents(uid,device_hash,signup_provider,firebase_created_at,intent_created_at,expires_at) VALUES(?,?,?,?,?,?)")
         .bind(claims.sub,deviceHash,provider,createdAt,now,now+86400).run();
