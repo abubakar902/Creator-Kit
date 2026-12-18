@@ -20,7 +20,7 @@ test("both signup providers require Firebase-side new-account proof before a tri
 
 test("trial access is calculated by the server and expires at the exact UTC epoch",()=>{
  assert.match(worker,/now\+604800/);
- assert.match(worker,/expires_at\)>Math\.floor\(Date\.now\(\)\/1000\)/);
+ assert.match(worker,/expires_at\|\|0\)>Math\.floor\(Date\.now\(\)\/1000\)/);
  assert.match(worker,/trial_activate/);
  assert.match(worker,/ADVANCED_ACCESS_REQUIRED/);
  assert.match(migration,/CHECK\(expires_at = started_at \+ 604800\)/);
