@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import vm from "node:vm";
 import { readFileSync } from "node:fs";
 const read=path=>readFileSync(new URL("../"+path,import.meta.url),"utf8");
-const worker=read("cloudflare-worker/trivexaai-worker-auth.js"),client=read("auth/auth-client.js"),account=read("auth/account.html"),admin=read("auth/admin.html"),migration=read("auth/migrations/2026-12-18-trial-system.sql");
+const worker=read("cloudflare-worker/trivexaai-worker-auth.js"),client=read("auth/auth-client.js"),account=read("auth/account.html"),admin=read("auth/admin.html"),migration=read("auth/migrations/2026-12-18-trial-system.sql"),managementMigration=read("auth/migrations/2026-12-18-full-trial-management.sql");
 
 test("Google and email signup both require server-verified new-account proof",()=>{
  for(const value of ["identitytoolkit.googleapis.com/v1/accounts:lookup","lastLoginAt-createdAt","claims.auth_time","body.isNewSignup!==true","trial_register_signup_intent"])assert.ok(worker.includes(value));
@@ -47,7 +47,7 @@ test("trial verification failures cannot block signup or verified login",()=>{
 test("admin grants and cancellations use the authoritative server access record",()=>{
   for(const value of ['if(a==="admin_trial_grant")','if(a==="admin_trial_cancel"',"INSERT INTO trial_access","UPDATE trial_access SET status='cancelled'","getTrialStatus(env,user,Math.floor(Date.now()/1000))"])assert.ok(worker.includes(value));
   assert.doesNotMatch(worker,/SELECT expires_at FROM trial_accounts WHERE uid=\?/);
-  for(const value of ["CREATE TABLE IF NOT EXISTS trial_access","CREATE TABLE IF NOT EXISTS trial_access_events","idx_trial_access_status_expiry","idx_trial_access_events_uid_created"])assert.ok(migration.includes(value));
+  for(const value of ["CREATE TABLE IF NOT EXISTS trial_access","CREATE TABLE IF NOT EXISTS trial_access_events","idx_trial_access_status_expiry","idx_trial_access_events_uid_created"])assert.ok(managementMigration.includes(value));
 });
 \ntest("account, login and admin inline scripts parse after the UI integration",()=>{
  for(const path of ["auth/account.html","auth/login.html","auth/admin.html"]){
