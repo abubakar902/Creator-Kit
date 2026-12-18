@@ -4709,6 +4709,7 @@ export default {
   if(requestAction==="trial_register_signup_intent"){
     try{
       const provider=String(body.provider||""); if(!["google.com","password"].includes(provider)||claims.firebase?.sign_in_provider!==provider||(provider==="password"&&claims.email_verified===true)||(provider==="google.com"&&claims.email_verified!==true)||body.isNewSignup!==true)return reply({error:"This signup verification step is invalid.",code:"INVALID_SIGNUP_INTENT"},400);
+      const signupIpHash=await shaHex(request.headers.get("CF-Connecting-IP")||"unknown");if(!await consumeD1RateLimit(env,"trial-signup:"+signupIpHash,8,3600))return reply({error:"Too many signup trial checks. Please try again later.",code:"TRIAL_SIGNUP_RATE_LIMITED"},429);
       const deviceId=String(body.deviceId||"");
       if(!/^[0-9a-f-]{36}$/i.test(deviceId)||!env.FIREBASE_WEB_API_KEY)return reply({error:"Trial signup verification is unavailable.",code:"TRIAL_SETUP_UNAVAILABLE"},503);
       const lookup=await fetch("https://identitytoolkit.googleapis.com/v1/accounts:lookup?key="+encodeURIComponent(env.FIREBASE_WEB_API_KEY),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({idToken:match[1]})});
@@ -4738,7 +4739,7 @@ export default {
   const recentTextRequest=accountActionName.startsWith("recent_text_");
   const calendarReminderRequest=accountActionName==="calendar_reminder_sync";
   const channelDoctorWorkspaceRequest=accountActionName.startsWith("channel_doctor_")&&accountActionName!=="channel_doctor_audit"&&accountActionName!=="channel_doctor_provider_diagnostic";
-  const needsAccountRateLimit=accountActionName==="auth_redeem_invite"||accountActionName==="dashboard_data"||accountActionName==="activity_heartbeat"||accountActionName.startsWith("admin_")||accountActionName.startsWith("support_")||cloudProjectRequest||recentTextRequest||calendarReminderRequest||channelDoctorWorkspaceRequest;
+  const needsAccountRateLimit=accountActionName==="auth_redeem_invite"||accountActionName==="trial_activate"||accountActionName==="dashboard_data"||accountActionName==="activity_heartbeat"||accountActionName.startsWith("admin_")||accountActionName.startsWith("support_")||cloudProjectRequest||recentTextRequest||calendarReminderRequest||channelDoctorWorkspaceRequest;
   if(needsAccountRateLimit && user.role!=="admin"){
    try{
     const clientIP=request.headers.get("CF-Connecting-IP")||"unknown";
