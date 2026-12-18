@@ -1520,12 +1520,12 @@ async function accountAction(body, env, user, reply) {
     return reply({allowed:true,workspace:"channel-doctor",access:"approved",providerDiagnosticsAvailable});
   }
   if (a === "shorts_workspace_access") {
-    const allowed = user.status === "active" && (user.role === "admin" || user.advanced_access === "approved");
+    const allowed = user.status === "active" && (user.role === "admin" || user.advanced_access === "approved" || trialPremium);
     if (!allowed) return reply({error:"Premium access is required to open AI Shorts Maker. Please request admin approval.",code:"ADVANCED_ACCESS_REQUIRED",allowed:false},403);
     return reply({allowed:true,workspace:"shorts-maker",access:"approved"});
   }
   if (a === "photo_editor_workspace_access") {
-    const allowed = user.status === "active" && (user.role === "admin" || user.advanced_access === "approved");
+    const allowed = user.status === "active" && (user.role === "admin" || user.advanced_access === "approved" || trialPremium);
     if (!allowed) return reply({error:"Premium access is required to open Photo Studio. Please request admin approval.",code:"ADVANCED_ACCESS_REQUIRED",allowed:false},403);
     return reply({allowed:true,workspace:"photo-editor",access:"approved"});
   }
@@ -4713,10 +4713,10 @@ export default {
       if(!/^[0-9a-f-]{36}$/i.test(deviceId)||!env.FIREBASE_WEB_API_KEY)return reply({error:"Trial signup verification is unavailable.",code:"TRIAL_SETUP_UNAVAILABLE"},503);
       const lookup=await fetch("https://identitytoolkit.googleapis.com/v1/accounts:lookup?key="+encodeURIComponent(env.FIREBASE_WEB_API_KEY),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({idToken:match[1]})});
       if(!lookup.ok)throw new Error("Firebase account creation could not be verified.");
-      const accountData=await lookup.json(),record=accountData.users?.[0],createdAt=Math.floor(Number(record?.createdAt||0)/1000),now=Math.floor(Date.now()/1000);
-      if(!record||record.localId!==claims.sub||createdAt<now-900||createdAt>now+60)return reply({error:"This account is not eligible for a new-account trial.",code:"NOT_NEW_ACCOUNT"},403);
+      const accountData=await lookup.json(),record=accountData.users?.[0],createdAt=Math.floor(Number(record?.createdAt||0)/1000),lastLoginAt=Math.floor(Number(record?.lastLoginAt||0)/1000),now=Math.floor(Date.now()/1000);
+      if(!record||record.localId!==claims.sub||createdAt<now-900||createdAt>now+60||Math.abs(lastLoginAt-createdAt)>300||Math.abs(Number(claims.auth_time)-createdAt)>600)return reply({error:"This account is not eligible for a new-account trial.",code:"NOT_NEW_ACCOUNT"},403);
       const deviceHash=await shaHex(deviceId);
-      await env.TRIVEXA_DB.prepare("INSERT INTO trial_signup_intents(uid,device_hash,signup_provider,firebase_created_at,intent_created_at,expires_at) VALUES(?,?,?,?,?,?) ON CONFLICT(uid) DO UPDATE SET device_hash=excluded.device_hash,signup_provider=excluded.signup_provider,firebase_created_at=excluded.firebase_created_at,intent_created_at=excluded.intent_created_at,expires_at=excluded.expires_at")
+      await env.TRIVEXA_DB.prepare("INSERT OR IGNORE INTO trial_signup_intents(uid,device_hash,signup_provider,firebase_created_at,intent_created_at,expires_at) VALUES(?,?,?,?,?,?)")
         .bind(claims.sub,deviceHash,provider,createdAt,now,now+86400).run();
       await env.TRIVEXA_DB.prepare("INSERT INTO trial_events(id,uid,email,device_hash,event_type,details_json,created_at) VALUES(?,?,?,?,?,?,?)")
         .bind(crypto.randomUUID(),claims.sub,String(claims.email||""),deviceHash,"signup_intent_registered",JSON.stringify({provider}),now).run();
