@@ -319,6 +319,24 @@
     </section>
 
     <section class="panel" id="supportPanel"><div class="row"><div><h2>Tasks to Admin</h2><p class="muted" style="margin:6px 0 0;font-size:12px">Private user conversations. Read history, reply and manage status.</p></div><button id="refreshSupport" type="button">↻ Refresh tasks</button></div><p id="supportStatus" role="status" aria-live="polite" class="muted" style="font-size:12px;margin:12px 0">Loading support requests…</p><div class="support-layout"><div id="supportTasks" class="support-list"></div><div class="support-thread"><div class="support-thread-toolbar"><div><span class="support-kicker">CONVERSATION</span><h3 id="supportSubject" style="margin:3px 0 4px;font-size:16px"></h3></div><button id="deselectSupport" type="button" class="support-deselect">Deselect ×</button></div><div id="supportThreadEmpty" class="feedback-empty">Choose a conversation to read and reply. Select Deselect to close this panel.</div><div id="supportThread" hidden><div id="supportMeta" class="feedback-meta"></div><div class="support-controls"><label for="supportTaskStatus">Status</label><select id="supportTaskStatus"><option value="open">Open</option><option value="in_progress">In Progress</option><option value="waiting_for_user">Waiting for User</option><option value="resolved">Resolved</option><option value="closed">Closed</option></select><button id="saveSupportStatus" type="button">Save status</button></div><div id="supportMessages" class="support-messages"></div><form id="supportReplyForm"><label for="supportReplyText" style="display:block;margin:8px 0;font-size:11px">Reply to user</label><textarea id="supportReplyText" minlength="2" maxlength="2000" required placeholder="Write a clear and respectful response…"></textarea><button id="sendSupportReply" class="primary" type="submit" style="margin-top:9px">Send Reply ↗</button></form></div></div></div></section>
+    <section class="panel" id="trialManagementPanel">
+      <div class="row"><div><h2>Free Trial &amp; Device Management</h2><p class="muted" style="margin:6px 0 0;font-size:12px">Read-only monitoring of trial accounts, browser devices and security events. Trial history is permanent.</p></div><button id="refreshTrials" type="button">↻ Refresh trials</button></div>
+      <div class="live-stats" style="margin-top:14px">
+        <div class="live-stat"><strong class="live-stat-value" id="trialTotal">—</strong><span class="live-stat-label">Total trials</span></div>
+        <div class="live-stat"><strong class="live-stat-value" id="trialActive">—</strong><span class="live-stat-label">Active trials</span></div>
+        <div class="live-stat"><strong class="live-stat-value" id="trialExpired">—</strong><span class="live-stat-label">Expired trials</span></div>
+        <div class="live-stat"><strong class="live-stat-value" id="trialBlocked">—</strong><span class="live-stat-label">Blocked attempts</span></div>
+        <div class="live-stat"><strong class="live-stat-value" id="trialDevices">—</strong><span class="live-stat-label">Registered devices</span></div>
+      </div>
+      <div class="row" style="margin-top:16px"><label for="trialSearch" class="muted" style="font-size:12px">Search account / UID / device hash</label><input id="trialSearch" type="search" style="width:min(100%,360px)" placeholder="Search trials and devices"></div>
+      <p id="trialStatus" role="status" aria-live="polite" class="muted" style="font-size:12px;margin:12px 0">Loading trial management…</p>
+      <h3 style="font-size:14px;margin:18px 0 8px">Account Trials</h3>
+      <div class="table"><table><thead><tr><th>Account</th><th>Provider</th><th>Started</th><th>Expires</th><th>Status</th></tr></thead><tbody id="trialAccounts"><tr><td colspan="5">Loading…</td></tr></tbody></table></div>
+      <h3 style="font-size:14px;margin:20px 0 8px">Device History</h3>
+      <div class="table"><table><thead><tr><th>Device hash</th><th>Browser / OS</th><th>First account</th><th>Trial used</th><th>Last seen</th></tr></thead><tbody id="trialDeviceRows"><tr><td colspan="5">Loading…</td></tr></tbody></table></div>
+      <h3 style="font-size:14px;margin:20px 0 8px">Trial Activity &amp; Errors</h3>
+      <div class="table"><table><thead><tr><th>Event</th><th>Account</th><th>Device hash</th><th>Details</th><th>Date</th></tr></thead><tbody id="trialEventRows"><tr><td colspan="5">Loading…</td></tr></tbody></table></div>
+    </section>
     <section class="panel" id="feedbackPanel">
       <div class="row">
         <div><h2>Bug Reports &amp; Feedback</h2><p class="muted" style="margin:6px 0 0;font-size:12px">Read submitted bug reports and feedback. Conversations and statuses are managed separately in Tasks to Admin.</p></div>
@@ -556,7 +574,7 @@
         $("adminApp").hidden=false;
         $("status").textContent="Admin verified. Loading accounts…";
         await refresh();
-        await Promise.allSettled([loadLiveOverview(),loadUsageInsights(),loadFeedback(),loadSupportTasks()]);
+        await Promise.allSettled([loadLiveOverview(),loadUsageInsights(),loadFeedback(),loadSupportTasks(),loadTrialOverview()]);
         if(liveOverviewTimer===null)liveOverviewTimer=setInterval(()=>{if(!$("adminApp").hidden)loadLiveOverview(true);},30000);
       }catch(error){
         showGate("Admin verification failed","Dashboard remains locked. "+(error.message||"Could not verify administrator access.")+" Please retry after checking the connection.");
@@ -657,6 +675,25 @@
       }finally{button.disabled=false;}
     });
 
+    let trialOverviewLoading=false;
+    const trialDate=value=>value?new Date(Number(value)*1000).toLocaleString():"—";
+    function trialCell(row,value){const td=document.createElement("td");td.textContent=String(value??"—");row.append(td);return td;}
+    async function loadTrialOverview(){
+      if(trialOverviewLoading)return;trialOverviewLoading=true;
+      const button=$("refreshTrials");button.disabled=true;$("trialStatus").textContent="Loading trial records…";
+      try{
+        const data=await req({action:"admin_trial_overview",query:$("trialSearch").value.trim()},{safeRead:true}),o=data.overview||{};
+        $("trialTotal").textContent=Number(o.total||0).toLocaleString();$("trialActive").textContent=Number(o.active||0).toLocaleString();$("trialExpired").textContent=Number(o.expired||0).toLocaleString();$("trialBlocked").textContent=Number(o.blockedAttempts||0).toLocaleString();$("trialDevices").textContent=Number(o.registeredDevices||0).toLocaleString();
+        const accounts=$("trialAccounts");accounts.replaceChildren();(data.accounts||[]).forEach(item=>{const tr=document.createElement("tr");trialCell(tr,item.email||item.uid);trialCell(tr,item.signup_provider);trialCell(tr,trialDate(item.started_at));trialCell(tr,trialDate(item.expires_at));const status=Number(item.expires_at)>Math.floor(Date.now()/1000)?"Active":"Expired";const td=trialCell(tr,status);td.className="state "+status.toLowerCase();accounts.append(tr);});
+        if(!accounts.children.length){const tr=document.createElement("tr");trialCell(tr,"No trial accounts found.");accounts.append(tr);}
+        const devices=$("trialDeviceRows");devices.replaceChildren();(data.devices||[]).forEach(item=>{const tr=document.createElement("tr");trialCell(tr,String(item.device_hash||"").slice(0,18)+"…");trialCell(tr,(item.browser||"Unknown")+" / "+(item.os||"Unknown"));trialCell(tr,item.first_email||item.first_uid);trialCell(tr,item.trial_used_at?trialDate(item.trial_used_at):"Unused");trialCell(tr,trialDate(item.last_seen_at));devices.append(tr);});
+        if(!devices.children.length){const tr=document.createElement("tr");trialCell(tr,"No registered devices found.");devices.append(tr);}
+        const events=$("trialEventRows");events.replaceChildren();(data.events||[]).forEach(item=>{const tr=document.createElement("tr");trialCell(tr,item.event_type);trialCell(tr,item.email||item.uid||"—");trialCell(tr,String(item.device_hash||"").slice(0,18)+(item.device_hash?"…":""));let details="";try{details=JSON.stringify(JSON.parse(item.details_json||"{}"));}catch{}trialCell(tr,details.slice(0,160));trialCell(tr,trialDate(item.created_at));events.append(tr);});
+        if(!events.children.length){const tr=document.createElement("tr");trialCell(tr,"No trial activity recorded.");events.append(tr);}
+        $("trialStatus").textContent="Loaded "+(data.accounts||[]).length+" account trial(s), "+(data.devices||[]).length+" device(s), and "+(data.events||[]).length+" event(s).";
+      }catch(error){$("trialStatus").textContent=(error.message||"Trial management data unavailable.")+" — refresh to retry.";}
+      finally{trialOverviewLoading=false;button.disabled=false;}
+    }
     async function loadFeedback(){
       const statusBox=$("feedbackStatus"),list=$("feedbackReports"),button=$("refreshFeedback");
       button.disabled=true;
@@ -699,6 +736,8 @@
     function deselectSupportTask(){selectedSupportTask="";$("supportThread").hidden=true;$("supportThreadEmpty").hidden=false;$("supportThreadEmpty").textContent="Choose a conversation to read and reply. Select Deselect to close this panel.";loadSupportTasks()}$("deselectSupport").addEventListener("click",deselectSupportTask);
     $("refreshSupport").addEventListener("click",loadSupportTasks);
     $("refreshFeedback").addEventListener("click",loadFeedback);
+    $("refreshTrials").addEventListener("click",loadTrialOverview);
+    let trialSearchTimer=null;$("trialSearch").addEventListener("input",()=>{clearTimeout(trialSearchTimer);trialSearchTimer=setTimeout(loadTrialOverview,350);});
     $("refresh").addEventListener("click",()=>adminUid?refresh():load());
     load();
   </script>

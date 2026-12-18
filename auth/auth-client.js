@@ -1,5 +1,5 @@
 import {initializeApp} from "https://www.gstatic.com/firebasejs/13.3.0/firebase-app.js";
-import {getAuth,GoogleAuthProvider,signInWithPopup,signInWithRedirect,setPersistence,browserLocalPersistence,onAuthStateChanged,signOut,createUserWithEmailAndPassword,signInWithEmailAndPassword,sendEmailVerification,sendPasswordResetEmail,reload} from "https://www.gstatic.com/firebasejs/13.3.0/firebase-auth.js";
+import {getAuth,GoogleAuthProvider,signInWithPopup,signInWithRedirect,setPersistence,browserLocalPersistence,onAuthStateChanged,signOut,createUserWithEmailAndPassword,signInWithEmailAndPassword,sendEmailVerification,sendPasswordResetEmail,reload,getAdditionalUserInfo,getRedirectResult} from "https://www.gstatic.com/firebasejs/13.3.0/firebase-auth.js";
 import {firebaseConfig} from "./firebase-config.js";
 export const WORKER_URL="https://creatorkit-ai.abubakar647648.workers.dev";
 const workerOrigin=new URL(WORKER_URL).origin, nativeFetch=window.fetch.bind(window);
@@ -13,17 +13,40 @@ if(authConfigured){try{
  onAuthStateChanged(auth,u=>{firstUser=u;if(authReadyTimeout!==null){clearTimeout(authReadyTimeout);authReadyTimeout=null;}resolveReady(u);window.dispatchEvent(new CustomEvent("trivexaai-auth-state",{detail:{signedIn:!!u}}));if(u)startActivityHeartbeat();else stopActivityHeartbeat();});
  setPersistence(auth,browserLocalPersistence).catch(e=>{initError=e;console.error("TrivexaAI Firebase persistence:",e);});
  }catch(e){initError=e;if(authReadyTimeout!==null){clearTimeout(authReadyTimeout);authReadyTimeout=null;}resolveReady(null);console.error("TrivexaAI Firebase init:",e);}}else resolveReady(null);
+export const trialRedirectReady=authConfigured&&auth?authReady.then(async()=>{try{const credential=await getRedirectResult(auth);if(credential&&getAdditionalUserInfo(credential)?.isNewUser){await registerTrialSignup(credential.user,"google.com");await workerRequest({action:"trial_activate",...trialDevice()});}}catch(error){console.warn("Google redirect trial activation was not completed:",error?.message||error);}}):Promise.resolve();
 const provider=new GoogleAuthProvider();provider.setCustomParameters({prompt:"select_account"});
 function login(){const u=new URL("./login.html",import.meta.url);u.searchParams.set("next",location.href);location.assign(u.href);}
 export function getSafeNextUrl(){const candidate=new URLSearchParams(location.search).get("next");const fallback=new URL("../",import.meta.url);try{const u=new URL(candidate||fallback.href,fallback);return u.origin===location.origin&&u.pathname.startsWith(fallback.pathname)?u.href:fallback.href;}catch{return fallback.href;}}
+const TRIAL_DEVICE_KEY="trivexaai_trial_device_v1",TRIAL_INTENT_KEY="trivexaai_trial_signup_intent_v1";
+function trialDevice(){
+ let id="";try{id=localStorage.getItem(TRIAL_DEVICE_KEY)||"";}catch(error){}
+ if(!/^[0-9a-f-]{36}$/i.test(id)){id=crypto.randomUUID?crypto.randomUUID():"xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g,c=>{const r=Math.random()*16|0;return(c==="x"?r:(r&3|8)).toString(16);});try{localStorage.setItem(TRIAL_DEVICE_KEY,id);}catch(error){}}
+ const ua=navigator.userAgent||"",browser=/Edg\//.test(ua)?"Edge":/Firefox\//.test(ua)?"Firefox":/Chrome\//.test(ua)?"Chrome":/Safari\//.test(ua)?"Safari":"Other",os=/Windows/.test(ua)?"Windows":/Android/.test(ua)?"Android":/iPhone|iPad/.test(ua)?"iOS":/Mac OS/.test(ua)?"macOS":/Linux/.test(ua)?"Linux":"Other";
+ return {deviceId:id,browser,os};
+}
+async function registerTrialSignup(user,provider){
+ const info=trialDevice();
+ await workerRequest({action:"trial_register_signup_intent",provider,isNewSignup:true,...info});
+ try{localStorage.setItem(TRIAL_INTENT_KEY,JSON.stringify({uid:user.uid,provider,deviceId:info.deviceId}));}catch(error){}
+}
+async function activatePendingTrial(user){
+ let pending=null;try{pending=JSON.parse(localStorage.getItem(TRIAL_INTENT_KEY)||"null");}catch(error){}
+ if(!pending||pending.uid!==user.uid||pending.deviceId!==trialDevice().deviceId)return null;
+ const result=await workerRequest({action:"trial_activate",...trialDevice()});
+ if(result.trial?.status==="active"||result.trial?.status==="expired"||result.trial?.status==="not_eligible"){try{localStorage.removeItem(TRIAL_INTENT_KEY);}catch(error){}}
+ return result;
+}
 async function json(r){let d={};try{d=await r.json();}catch{}if(!r.ok){const e=new Error(d.error||"Request failed ("+r.status+")");e.status=r.status;e.code=d.code||"REQUEST_FAILED";e.details=typeof d.details==="string"?d.details:"";throw e;}return d;}
 export async function workerRequest(payload,options={}){if(!authConfigured||!auth)throw new Error("Sign-in is not configured yet.");await authReady;const u=auth.currentUser||firstUser;if(!u){login();throw new Error("Please sign in.");}const token=await u.getIdToken();const r=await nativeFetch(WORKER_URL,{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},body:JSON.stringify(payload),cache:"no-store",signal:options?.signal});return json(r);}
 export async function authenticatedFetch(input,init={}){if(!authConfigured||!auth)throw Object.assign(new Error("Sign-in is not configured yet."),{code:"AUTH_NOT_CONFIGURED"});await authReady;const u=auth.currentUser||firstUser;if(!u){login();throw Object.assign(new Error("Please sign in."),{code:"AUTH_REQUIRED"});}let token;try{token=await u.getIdToken();}catch(e){throw Object.assign(new Error("Your sign-in session could not be refreshed. Please sign in again."),{code:"AUTH_TOKEN_UNAVAILABLE"});}const headers=new Headers(input instanceof Request?input.headers:undefined);new Headers(init.headers||{}).forEach((v,k)=>headers.set(k,v));headers.set("Authorization","Bearer "+token);return nativeFetch(input,{...init,headers,cache:"no-store"});}
 export async function signInWithGoogle(){
  if(!authConfigured||!auth)throw new Error("Firebase has not been configured yet.");
  try{
-  try{await signInWithPopup(auth,provider);}
+  let credential;
+  try{credential=await signInWithPopup(auth,provider);}
   catch(e){if(e.code==="auth/popup-blocked"||e.code==="auth/operation-not-supported-in-this-environment"){await signInWithRedirect(auth,provider);return {redirecting:true};}throw e;}
+  const additional=getAdditionalUserInfo(credential);
+  if(additional?.isNewUser){await registerTrialSignup(credential.user,"google.com");await workerRequest({action:"trial_activate",...trialDevice()});}
   return await workerRequest({action:"auth_me"});
  }catch(error){if(error.code==="SIGNUP_DOMAIN_NOT_ALLOWED")await signOut(auth);throw error;}
 }
@@ -40,8 +63,10 @@ export async function signUpWithEmail(email,password){
  const value=String(email||"").trim().toLowerCase();
  if(!isApprovedSignupEmail(value))throw authError("Use a Gmail, Googlemail, Yahoo, Hotmail, Outlook, or Live email address to create an account.","SIGNUP_DOMAIN_NOT_ALLOWED");
  const credential=await createUserWithEmailAndPassword(auth,value,password);
- try{await sendEmailVerification(credential.user,emailVerificationSettings());}
- catch(error){await signOut(auth);throw error;}
+ try{
+  await registerTrialSignup(credential.user,"password");
+  await sendEmailVerification(credential.user,emailVerificationSettings());
+ }catch(error){await signOut(auth);throw error;}
  await signOut(auth);
  return {verificationSent:true,email:value};
 }
@@ -50,7 +75,7 @@ export async function signInWithEmail(email,password){
  const credential=await signInWithEmailAndPassword(auth,String(email||"").trim().toLowerCase(),password);
  await reload(credential.user);
  if(!credential.user.emailVerified){await signOut(auth);throw authError("Verify your email from the link we sent before signing in.","EMAIL_NOT_VERIFIED");}
- try{const profile=await getAccountProfile();return {credential,profile};}
+ try{await activatePendingTrial(credential.user);const profile=await getAccountProfile();return {credential,profile};}
  catch(error){await signOut(auth);throw error;}
 }
 export async function resendEmailVerification(email,password){
