@@ -32,7 +32,7 @@ test("account, login and admin inline scripts parse after the UI integration",()
   const html=read(path),scripts=[...html.matchAll(new RegExp("<script[^>]*>([\\s\\S]*?)</script>","gi"))];
   for(const match of scripts){
    const source=match[1].replace(new RegExp("^\\s*import[^\\n]*;\\s*$","gm"),"");
-   if(source.trim())assert.doesNotThrow(()=>new vm.Script("(async()=>{\\n"+source+"\\n})()",{filename:path}),path);
+   if(source.trim())assert.doesNotThrow(()=>new vm.Script("(async()=>{"+String.fromCharCode(10)+source+String.fromCharCode(10)+"})()",{filename:path}),path);
   }
  }
 });
