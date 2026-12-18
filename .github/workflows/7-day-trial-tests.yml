@@ -1,0 +1,29 @@
+name: 7-day trial system tests
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "auth/**"
+      - "cloudflare-worker/trivexaai-worker-auth.js"
+      - "tests/7-day-trial-*.test.mjs"
+      - ".github/workflows/7-day-trial-tests.yml"
+  push:
+    branches: [main]
+    paths:
+      - "auth/**"
+      - "cloudflare-worker/trivexaai-worker-auth.js"
+      - "tests/7-day-trial-*.test.mjs"
+      - ".github/workflows/7-day-trial-tests.yml"
+
+jobs:
+  trial-system-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --check cloudflare-worker/trivexaai-worker-auth.js
+      - run: node --check auth/auth-client.js
+      - run: node --test tests/7-day-trial-migration.test.mjs tests/7-day-trial-integration.test.mjs
