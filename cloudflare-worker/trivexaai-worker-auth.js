@@ -314,7 +314,7 @@ async function verifyIdToken(token, env) {
   if (!claims.sub || claims.sub.length > 128 || !Number.isFinite(claims.exp) || claims.exp <= now) throw new Error("Token expired or invalid.");
   if (!Number.isFinite(claims.iat) || claims.iat > now+300 || !Number.isFinite(claims.auth_time) || claims.auth_time > now+300) throw new Error("Token time invalid.");
   if (claims.nbf !== undefined && (!Number.isFinite(claims.nbf) || claims.nbf > now + 300 || claims.nbf > now)) throw new Error("Token not yet valid.");
-  if (claims.email_verified !== true || typeof claims.email !== "string" || !claims.email.includes("@")) throw new Error("Verified email required.");
+  if (typeof claims.email !== "string" || !claims.email.includes("@")) throw new Error("Verified email required.");
   if (!["google.com","password"].includes(claims.firebase?.sign_in_provider)) throw new Error("Sign-in provider rejected.");
   const key = await getSigningKey(head.kid);
   const valid = await crypto.subtle.verify("RSASSA-PKCS1-v1_5", key, b64u(parts[2]), new TextEncoder().encode(parts[0]+"."+parts[1]));
@@ -1065,12 +1065,52 @@ async function ensureRecentTextSchema(env) {
   await env.TRIVEXA_DB.prepare("CREATE INDEX IF NOT EXISTS idx_recent_text_uid_created ON recent_text_results(uid,created_at DESC)").run();
   recentTextSchemaReady = true;
 }
+async function getTrialDevice(body){
+ const id=String(body.deviceId||"");
+ if(!/^[0-9a-f-]{36}$/i.test(id))return null;
+ return {hash:await shaHex(id),browser:String(body.browser||"Unknown").slice(0,80),os:String(body.os||"Unknown").slice(0,80)};
+}
+async function activateTrial(body,env,user,reply,now){
+ const device=await getTrialDevice(body);
+ if(!device)return reply({error:"A valid browser device identifier is required.",code:"INVALID_DEVICE_ID"},400);
+ if(user.role==="admin")return reply({success:true,trial:{status:"admin",active:false,expiresAt:null,startedAt:null}});
+ try{
+  const existing=await env.TRIVEXA_DB.prepare("SELECT uid,started_at,expires_at,device_hash FROM trial_accounts WHERE uid=?").bind(user.uid).first();
+  if(existing)return reply({success:true,trial:{status:Number(existing.expires_at)>now?"active":"expired",active:Number(existing.expires_at)>now,startedAt:Number(existing.started_at),expiresAt:Number(existing.expires_at)}});
+  const intent=await env.TRIVEXA_DB.prepare("SELECT device_hash,signup_provider,firebase_created_at,expires_at FROM trial_signup_intents WHERE uid=? AND expires_at>=?").bind(user.uid,now).first();
+  if(!intent||intent.device_hash!==device.hash||intent.signup_provider!=="password") {
+   await env.TRIVEXA_DB.prepare("INSERT INTO trial_events(id,uid,email,device_hash,event_type,details_json,created_at) VALUES(?,?,?,?,?,?,?)").bind(crypto.randomUUID(),user.uid,user.email||"",device.hash,"activation_without_signup_proof","{}",now).run();
+   return reply({success:true,trial:{status:"not_eligible",active:false}});
+  }
+  const deviceRow=await env.TRIVEXA_DB.prepare("SELECT trial_used_at FROM trial_devices WHERE device_hash=?").bind(device.hash).first();
+  if(deviceRow?.trial_used_at){
+   await env.TRIVEXA_DB.prepare("INSERT INTO trial_events(id,uid,email,device_hash,event_type,details_json,created_at) VALUES(?,?,?,?,?,?,?)").bind(crypto.randomUUID(),user.uid,user.email||"",device.hash,"device_already_used","{}",now).run();
+   return reply({success:true,trial:{status:"not_eligible",active:false}});
+  }
+  const started=now,expires=now+604800;
+  await env.TRIVEXA_DB.batch([
+   env.TRIVEXA_DB.prepare("INSERT INTO trial_accounts(uid,email,started_at,expires_at,device_hash,signup_provider,created_at) VALUES(?,?,?,?,?,?,?)").bind(user.uid,user.email||"",started,expires,device.hash,"password",now),
+   env.TRIVEXA_DB.prepare("INSERT INTO trial_devices(device_hash,browser,os,first_uid,first_email,first_seen_at,trial_used_at,last_uid,last_seen_at) VALUES(?,?,?,?,?,?,?,?,?) ON CONFLICT(device_hash) DO UPDATE SET trial_used_at=excluded.trial_used_at,last_uid=excluded.last_uid,last_seen_at=excluded.last_seen_at").bind(device.hash,device.browser,device.os,user.uid,user.email||"",now,now,user.uid,now),
+   env.TRIVEXA_DB.prepare("INSERT INTO trial_events(id,uid,email,device_hash,event_type,details_json,created_at) VALUES(?,?,?,?,?,?,?)").bind(crypto.randomUUID(),user.uid,user.email||"",device.hash,"trial_activated",JSON.stringify({provider:"password",expiresAt:expires}),now),
+   env.TRIVEXA_DB.prepare("DELETE FROM trial_signup_intents WHERE uid=?").bind(user.uid)
+  ]);
+  return reply({success:true,trial:{status:"active",active:true,startedAt:started,expiresAt:expires}});
+ }catch(error){console.error("Trial activation failed:",error?.message||error);return reply({error:"Free trial status is temporarily unavailable.",code:"TRIAL_SERVICE_UNAVAILABLE"},503);}
+}
+async function getTrialStatus(env,user,now){
+ if(user.role==="admin")return {status:"admin",active:false,startedAt:null,expiresAt:null,remainingSeconds:0};
+ const row=await env.TRIVEXA_DB.prepare("SELECT started_at,expires_at FROM trial_accounts WHERE uid=?").bind(user.uid).first();
+ if(!row)return {status:"not_eligible",active:false,startedAt:null,expiresAt:null,remainingSeconds:0};
+ const expires=Number(row.expires_at),started=Number(row.started_at),active=expires>now;
+ return {status:active?"active":"expired",active,startedAt:started,expiresAt:expires,remainingSeconds:Math.max(0,expires-now)};
+}
 async function accountAction(body, env, user, reply) {
   const now = Math.floor(Date.now()/1000), a = String(body.action||"");
   if (a.startsWith("channel_doctor_") && a !== "channel_doctor_workspace_access") {
     const allowed = user.status === "active" && (user.role === "admin" || user.advanced_access === "approved");
     if (!allowed) return reply({error:"AI Channel Doctor requires Advanced Access approval.",code:"ADVANCED_ACCESS_REQUIRED"},403);
   }
+  if(a==="trial_activate")return activateTrial(body,env,user,reply,now);
   if(a==="calendar_reminder_sync")return handleCalendarReminderSync(body,env,user,reply,now);
   if(a.startsWith("notification_")){
     try{
@@ -1505,11 +1545,7 @@ async function accountAction(body, env, user, reply) {
       recent: recent.results || []
     });
   }
-  if (a === "auth_me") return reply({user:safeUser(user),access:{
-    basicTools:user.status==="active",
-    advancedFeatures:user.status==="active"&&(user.role==="admin"||user.advanced_access==="approved"),
-    videoStudio:user.status==="active"&&(user.role==="admin"||user.advanced_access==="approved")
-  }});
+  if (a === "auth_me") { let trial; try{trial=await getTrialStatus(env,user,now);}catch(error){console.error("Trial status lookup failed:",error?.message||error);return reply({error:"Account trial status is temporarily unavailable.",code:"TRIAL_STATUS_UNAVAILABLE"},503);} const premium=user.role==="admin"||(user.advanced_access==="approved"||trial.active); return reply({user:safeUser(user),trial,access:{basicTools:user.status==="active",advancedFeatures:user.status==="active"&&premium,videoStudio:user.status==="active"&&premium}}); }
   if (a === "auth_redeem_invite") {
     const code = typeof body.code==="string"?body.code.trim().toUpperCase():"";
     if (!/^TRI-[A-F0-9]{8}-[A-F0-9]{8}$/.test(code)) return reply({error:"Enter a valid TrivexaAI invite code."},400);
@@ -4651,6 +4687,25 @@ export default {
   try{body=await readJsonBodyLimited(request);}catch(e){
     if(e?.code==="REQUEST_TOO_LARGE")return reply({error:"Request body exceeds the 8 MB limit.",code:"REQUEST_TOO_LARGE"},413);
     return reply({error:"Send valid JSON."},400);
+  }
+  const requestAction=String(body.action||"").toLowerCase();
+  if(claims.email_verified!==true && requestAction!=="trial_register_signup_intent")return reply({error:"Verified email required.",code:"EMAIL_NOT_VERIFIED"},403);
+  if(requestAction==="trial_register_signup_intent"){
+    try{
+      if(claims.firebase?.sign_in_provider!=="password"||claims.email_verified===true)return reply({error:"This signup verification step is invalid.",code:"INVALID_SIGNUP_INTENT"},400);
+      const deviceId=String(body.deviceId||"");
+      if(!/^[0-9a-f-]{36}$/i.test(deviceId)||!env.FIREBASE_WEB_API_KEY)return reply({error:"Trial signup verification is unavailable.",code:"TRIAL_SETUP_UNAVAILABLE"},503);
+      const lookup=await fetch("https://identitytoolkit.googleapis.com/v1/accounts:lookup?key="+encodeURIComponent(env.FIREBASE_WEB_API_KEY),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({idToken:match[1]})});
+      if(!lookup.ok)throw new Error("Firebase account creation could not be verified.");
+      const accountData=await lookup.json(),record=accountData.users?.[0],createdAt=Math.floor(Number(record?.createdAt||0)/1000),now=Math.floor(Date.now()/1000);
+      if(!record||record.localId!==claims.sub||createdAt<now-900||createdAt>now+60)return reply({error:"This account is not eligible for a new-account trial.",code:"NOT_NEW_ACCOUNT"},403);
+      const deviceHash=await shaHex(deviceId);
+      await env.TRIVEXA_DB.prepare("INSERT INTO trial_signup_intents(uid,device_hash,signup_provider,firebase_created_at,intent_created_at,expires_at) VALUES(?,?,?,?,?,?) ON CONFLICT(uid) DO UPDATE SET device_hash=excluded.device_hash,signup_provider=excluded.signup_provider,firebase_created_at=excluded.firebase_created_at,intent_created_at=excluded.intent_created_at,expires_at=excluded.expires_at")
+        .bind(claims.sub,deviceHash,"password",createdAt,now,now+86400).run();
+      await env.TRIVEXA_DB.prepare("INSERT INTO trial_events(id,uid,email,device_hash,event_type,details_json,created_at) VALUES(?,?,?,?,?,?,?)")
+        .bind(crypto.randomUUID(),claims.sub,String(claims.email||""),deviceHash,"signup_intent_registered",JSON.stringify({provider:"password"}),now).run();
+      return reply({success:true});
+    }catch(error){console.error("Trial signup intent registration failed:",error?.message||error);return reply({error:"Your signup was saved, but trial eligibility could not be verified. Please contact support if this continues.",code:"TRIAL_INTENT_FAILED"},503);}
   }
   let user;
   try{user=await getUser(env,claims);}catch(e){if(e?.code==="SIGNUP_DOMAIN_NOT_ALLOWED")return reply({error:"Only Gmail, Yahoo, Hotmail, Outlook, and Live email domains can create new accounts.",code:e.code},403);console.error("Account database error:",e);return reply({error:"Could not load your TrivexaAI account.",code:"ACCOUNT_UNAVAILABLE"},503);}
