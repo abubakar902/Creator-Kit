@@ -104,7 +104,7 @@ button,input{font:inherit}button,a{ -webkit-tap-highlight-color:transparent}
 
 .topbar .nav-actions a,.topbar>a:not(.brand){display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:42px;padding:10px 15px;border:1px solid rgba(174,143,255,.55);border-radius:12px;background:linear-gradient(110deg,rgba(119,75,218,.32),rgba(43,116,166,.22));color:#fff;text-decoration:none;font-size:12px;font-weight:850;box-shadow:0 6px 20px rgba(103,68,190,.2);transition:.2s}
 .topbar .nav-actions a:hover,.topbar>a:not(.brand):hover{transform:translateY(-2px);border-color:#c6a6ff;box-shadow:0 9px 24px rgba(123,83,220,.3)}
-</style>
+.trial-card{margin:16px 0;padding:22px;border:1px solid #9b6cff88;border-radius:19px;background:radial-gradient(ellipse at 90% 0%,#9b6cff28,transparent 45%),linear-gradient(125deg,#24194b,#171a3b);box-shadow:0 16px 44px #0005}.trial-card h2{margin:7px 0;font-size:19px}.trial-countdown{font-size:clamp(25px,5vw,36px);font-weight:950;letter-spacing:1px;color:#d9c4ff;margin:12px 0}.trial-meta{display:flex;gap:10px;flex-wrap:wrap;color:#c7bedf;font-size:11px}.trial-meta strong{color:#fff}.trial-note{color:#c7bedf;font-size:11px;line-height:1.6;margin:8px 0 0}</style>
   <link rel="stylesheet" href="../shared/premium-polish.css?v=20261212">
 <link rel="stylesheet" href="./account-premium-polish.css?v=20261212">
   <link rel="stylesheet" href="../shared/final-premium-polish.css?v=20261213">
@@ -126,6 +126,13 @@ button,input{font:inherit}button,a{ -webkit-tap-highlight-color:transparent}
 </header>
 <main class="shell">
  <div class="crumb"><span>TRIVEXAAI</span><span>›</span><b>MY ACCOUNT</b></div>
+ <section class="trial-card" id="trialCard" hidden aria-live="polite">
+  <div class="eyebrow">✦ 7-DAY PREMIUM TRIAL</div>
+  <h2 id="trialTitle">Your Premium trial is active</h2>
+  <div class="trial-countdown" id="trialCountdown">—</div>
+  <div class="trial-meta"><span>Started: <strong id="trialStarted">—</strong></span><span>Expires: <strong id="trialExpires">—</strong></span></div>
+  <p class="trial-note" id="trialNote">Your Premium access ends automatically at the displayed expiry time.</p>
+ </section>
  <section class="hero">
   <div class="hero-main">
    <div class="eyebrow"><span class="live-dot"></span> YOUR CREATOR PROFILE</div>
@@ -340,7 +347,19 @@ async function load(){
   if(!auth?.currentUser){location.replace("./login.html?next="+encodeURIComponent(location.href));return;}
   const data=await safeProfile(),user=data.user||{},access=data.access||{};
   const name=user.displayName||auth.currentUser.displayName||"Creator";
+  const trial=data.trial||{};
   const premium=Boolean(access.advancedFeatures);
+  const trialCard=$("trialCard");
+  if(trial.status==="active"&&trial.expiresAt){
+    trialCard.hidden=false;$("trialTitle").textContent="Your Premium trial is active";
+    $("trialStarted").textContent=formatActivityDate(trial.startedAt);
+    $("trialExpires").textContent=formatActivityDate(trial.expiresAt);
+    $("trialNote").textContent="Full Premium access is available until the exact expiry time. Access is checked securely by TrivexaAI.";
+    const tick=()=>{const seconds=Math.max(0,Number(trial.expiresAt)-Math.floor(Date.now()/1000));const days=Math.floor(seconds/86400),hours=Math.floor(seconds%86400/3600),minutes=Math.floor(seconds%3600/60),secs=seconds%60;$("trialCountdown").textContent=days+"d "+String(hours).padStart(2,"0")+"h "+String(minutes).padStart(2,"0")+"m "+String(secs).padStart(2,"0")+"s";if(seconds===0){$("trialTitle").textContent="Your Premium trial has expired";$("trialNote").textContent="Your 7-day trial has ended. Premium access is now checked by the server.";clearInterval(window.trivexaTrialTimer);}};
+    clearInterval(window.trivexaTrialTimer);tick();window.trivexaTrialTimer=setInterval(tick,1000);
+  }else if(trial.status==="expired"){trialCard.hidden=false;$("trialTitle").textContent="Your Premium trial has expired";$("trialCountdown").textContent="00d 00h 00m 00s";$("trialStarted").textContent=formatActivityDate(trial.startedAt);$("trialExpires").textContent=formatActivityDate(trial.expiresAt);$("trialNote").textContent="Your 7-day Premium trial has ended. No additional trial is available for this account or browser device.";}
+  else if(trial.status==="not_eligible"&&!admin){trialCard.hidden=false;$("trialTitle").textContent="Free trial not available";$("trialCountdown").textContent="—";$("trialStarted").textContent="Not started";$("trialExpires").textContent="Not available";$("trialNote").textContent="A free trial is available only to eligible first-time signups on an unused browser device.";}
+
   const admin=user.role==="admin";
   const active=user.status==="active";
   $("welcome").textContent="Welcome back, "+name;
