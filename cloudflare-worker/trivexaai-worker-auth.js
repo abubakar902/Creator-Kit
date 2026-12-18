@@ -1107,8 +1107,9 @@ async function getTrialStatus(env,user,now){
 }
 async function accountAction(body, env, user, reply) {
   const now = Math.floor(Date.now()/1000), a = String(body.action||"");
+  let trialPremium=false;if(user.role!=="admin"&&user.advanced_access!=="approved"){try{const row=await env.TRIVEXA_DB.prepare("SELECT expires_at FROM trial_accounts WHERE uid=?").bind(user.uid).first();trialPremium=Number(row?.expires_at||0)>now;}catch(error){console.error("Trial access lookup failed:",error?.message||error);return reply({error:"Premium access verification is temporarily unavailable.",code:"TRIAL_ACCESS_UNAVAILABLE"},503);}}
   if (a.startsWith("channel_doctor_") && a !== "channel_doctor_workspace_access") {
-    const allowed = user.status === "active" && (user.role === "admin" || user.advanced_access === "approved");
+    const allowed = user.status === "active" && (user.role === "admin" || user.advanced_access === "approved" || trialPremium);
     if (!allowed) return reply({error:"AI Channel Doctor requires Advanced Access approval.",code:"ADVANCED_ACCESS_REQUIRED"},403);
   }
   if(a==="trial_activate")return activateTrial(body,env,user,reply,now);
@@ -1295,12 +1296,12 @@ async function accountAction(body, env, user, reply) {
     }
   }
   if (a === "creator_intelligence_workspace_access") {
-    const allowed = user.status === "active" && (user.role === "admin" || user.advanced_access === "approved");
+    const allowed = user.status === "active" && (user.role === "admin" || user.advanced_access === "approved" || trialPremium);
     if (!allowed) return reply({error:"Creator Intelligence Studio requires Advanced Access approval. Please request admin approval.",code:"ADVANCED_ACCESS_REQUIRED",allowed:false},403);
     return reply({allowed:true,workspace:"creator-intelligence",access:"approved"});
   }
   if (a === "channel_doctor_audit") {
-    const allowed=user.status==="active"&&(user.role==="admin"||user.advanced_access==="approved");
+    const allowed=user.status==="active"&&(user.role==="admin"||user.advanced_access==="approved"||trialPremium);
     if(!allowed)return reply({error:"AI Channel Doctor requires Advanced Access approval.",code:"ADVANCED_ACCESS_REQUIRED"},403);
     try{await ensureChannelDoctorMedicalSchema(env)}catch(error){console.error("Channel Doctor schema unavailable before audit:",error?.message||error);return reply({error:"Channel Doctor medical records are temporarily unavailable.",code:"CHANNEL_DOCTOR_STORAGE_UNAVAILABLE"},503)}
   }
