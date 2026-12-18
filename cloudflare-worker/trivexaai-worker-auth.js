@@ -1081,7 +1081,7 @@ async function activateTrial(body,env,user,reply,now){
   if(existing){await env.TRIVEXA_DB.prepare("INSERT INTO trial_events(id,uid,email,device_hash,event_type,details_json,created_at) VALUES(?,?,?,?,?,?,?)").bind(crypto.randomUUID(),user.uid,user.email||"",device.hash,"account_already_used","{}",now).run();return reply({success:true,trial:await getTrialStatus(env,user,now)});}
   const intent=await env.TRIVEXA_DB.prepare("SELECT device_hash,signup_provider,expires_at FROM trial_signup_intents WHERE uid=? AND expires_at>=?").bind(user.uid,now).first();
   if(!intent||intent.device_hash!==device.hash){
-   await env.TRIVEXA_DB.prepare("INSERT INTO trial_events(id,uid,email,device_hash,event_type,details_json,created_at) VALUES(?,?,?,?,?,?,?)").bind(crypto.randomUUID(),user.uid,user.email||"",device.hash,"activation_without_signup_proof","{}",now).run();
+   await env.TRIVEXA_DB.prepare("INSERT INTO trial_events(id,uid,email,device_hash,event_type,details_json,created_at) VALUES(?,?,?,?,?,?,?)").bind(crypto.randomUUID(),user.uid,user.email||"",device.hash,"activation_without_signup_proof",JSON.stringify({reason:"signup_proof_missing"}),now).run();
    await env.TRIVEXA_DB.prepare("INSERT INTO trial_access_events(id,uid,email,device_hash,event_type,source,actor_uid,details_json,created_at) VALUES(?,?,?,?,?,'automatic','system',?,?)").bind(crypto.randomUUID(),user.uid,user.email||"",device.hash,"trial_not_granted",JSON.stringify({reason:"signup_proof_missing"}),now).run();
    return reply({success:true,trial:{status:"not_eligible",active:false,source:null,reason:"signup_proof_missing"}});
   }
@@ -1121,7 +1121,11 @@ async function getTrialStatus(env,user,now){
  }
  if(!row){
   const legacy=await env.TRIVEXA_DB.prepare("SELECT started_at,expires_at,device_hash,signup_provider FROM trial_accounts WHERE uid=?").bind(user.uid).first();
-  if(!legacy)return {status:"not_eligible",active:false,source:null,reason:"no_trial_record",startedAt:null,expiresAt:null,remainingSeconds:0};
+  if(!legacy){
+   const latest=await env.TRIVEXA_DB.prepare("SELECT event_type,details_json FROM trial_events WHERE uid=? ORDER BY created_at DESC LIMIT 1").bind(user.uid).first();
+   let reason="no_trial_record";try{reason=JSON.parse(latest?.details_json||"{}").reason||reason;}catch{}
+   return {status:"not_eligible",active:false,source:null,reason,eventType:latest?.event_type||"",startedAt:null,expiresAt:null,remainingSeconds:0};
+  }
   const expires=Number(legacy.expires_at),active=expires>now;
   return {status:active?"active":"expired",active,source:"automatic",startedAt:Number(legacy.started_at),expiresAt:expires,remainingSeconds:Math.max(0,expires-now),deviceHash:legacy.device_hash||"",signupProvider:legacy.signup_provider||""};
  }
