@@ -1106,15 +1106,25 @@ async function activateTrial(body,env,user,reply,now){
  }
 }
 async function getTrialStatus(env,user,now){
- if(user.role==="admin")return {status:"admin",active:false,startedAt:null,expiresAt:null,remainingSeconds:0};
- const row=await env.TRIVEXA_DB.prepare("SELECT started_at,expires_at FROM trial_accounts WHERE uid=?").bind(user.uid).first();
- if(!row)return {status:"not_eligible",active:false,startedAt:null,expiresAt:null,remainingSeconds:0};
- const expires=Number(row.expires_at),started=Number(row.started_at),active=expires>now;
- return {status:active?"active":"expired",active,startedAt:started,expiresAt:expires,remainingSeconds:Math.max(0,expires-now)};
+ if(user.role==="admin")return {status:"admin",active:false,source:"admin",startedAt:null,expiresAt:null,remainingSeconds:0};
+ let row=await env.TRIVEXA_DB.prepare("SELECT access_id,source,started_at,expires_at,status,device_hash,signup_provider,cancelled_by,cancelled_at FROM trial_access WHERE uid=?").bind(user.uid).first();
+ if(row&&row.status==="active"&&Number(row.expires_at)<=now){
+  const changed=await env.TRIVEXA_DB.prepare("UPDATE trial_access SET status='expired',updated_at=? WHERE uid=? AND status='active' AND expires_at<=?").bind(now,user.uid,now).run();
+  if(Number(changed?.meta?.changes||0)===1)await env.TRIVEXA_DB.prepare("INSERT INTO trial_access_events(id,uid,email,device_hash,event_type,source,actor_uid,details_json,created_at) VALUES(?,?,?,?,?,?,?,?,?)").bind(crypto.randomUUID(),user.uid,user.email||"",row.device_hash||"","trial_expired",row.source||"automatic","system",JSON.stringify({accessId:row.access_id,expiresAt:Number(row.expires_at)}),now).run();
+  row=await env.TRIVEXA_DB.prepare("SELECT access_id,source,started_at,expires_at,status,device_hash,signup_provider,cancelled_by,cancelled_at FROM trial_access WHERE uid=?").bind(user.uid).first();
+ }
+ if(!row){
+  const legacy=await env.TRIVEXA_DB.prepare("SELECT started_at,expires_at,device_hash,signup_provider FROM trial_accounts WHERE uid=?").bind(user.uid).first();
+  if(!legacy)return {status:"not_eligible",active:false,source:null,reason:"no_trial_record",startedAt:null,expiresAt:null,remainingSeconds:0};
+  const expires=Number(legacy.expires_at),active=expires>now;
+  return {status:active?"active":"expired",active,source:"automatic",startedAt:Number(legacy.started_at),expiresAt:expires,remainingSeconds:Math.max(0,expires-now),deviceHash:legacy.device_hash||"",signupProvider:legacy.signup_provider||""};
+ }
+ const expires=Number(row.expires_at),started=Number(row.started_at),status=row.status==="cancelled"?"cancelled":expires<=now?"expired":"active",active=status==="active";
+ return {status,active,source:row.source,startedAt:started,expiresAt:expires,remainingSeconds:Math.max(0,expires-now),cancelledBy:row.cancelled_by||"",cancelledAt:row.cancelled_at?Number(row.cancelled_at):null,deviceHash:row.device_hash||"",signupProvider:row.signup_provider||""};
 }
 async function accountAction(body, env, user, reply) {
   const now = Math.floor(Date.now()/1000), a = String(body.action||"");
-  let trialPremium=false;const trialGatedAction=a.startsWith("channel_doctor_")||["creator_intelligence_workspace_access","shorts_workspace_access","photo_editor_workspace_access"].includes(a);if(trialGatedAction&&user.role!=="admin"&&user.advanced_access!=="approved"){try{const row=await env.TRIVEXA_DB.prepare("SELECT expires_at FROM trial_accounts WHERE uid=?").bind(user.uid).first();trialPremium=Number(row?.expires_at||0)>now;}catch(error){console.warn("Trial table unavailable; premium access remains denied:",error?.message||error);}}
+  let trialPremium=false;const trialGatedAction=a.startsWith("channel_doctor_")||["creator_intelligence_workspace_access","shorts_workspace_access","photo_editor_workspace_access"].includes(a);if(trialGatedAction&&user.role!=="admin"&&user.advanced_access!=="approved"){try{trialPremium=(await getTrialStatus(env,user,now)).active===true;}catch(error){console.warn("Trial access lookup unavailable; premium access remains denied:",error?.message||error);}}
   if (a.startsWith("channel_doctor_") && a !== "channel_doctor_workspace_access") {
     const allowed = user.status === "active" && (user.role === "admin" || user.advanced_access === "approved" || trialPremium);
     if (!allowed) return reply({error:"AI Channel Doctor requires Advanced Access approval.",code:"ADVANCED_ACCESS_REQUIRED"},403);
