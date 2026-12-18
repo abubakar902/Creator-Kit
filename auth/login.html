@@ -112,6 +112,7 @@
     if(new URLSearchParams(location.search).get("verified")==="1")status.textContent="Email verified. Log in with your email and password.";
     if(!authConfigured){$("go").disabled=true;submit.disabled=true;status.textContent="Firebase sign-in is not configured yet. Please try again later.";}
     else authReady.then(async()=>{
+      await trialRedirectReady;
       const user=auth?.currentUser;if(!user)return;
       if(user.providerData?.some(p=>p.providerId==="password")&&!user.emailVerified){await signOutTrivexaAI();return;}
       try{await getAccountProfile();location.replace(next);}
