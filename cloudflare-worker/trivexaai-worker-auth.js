@@ -1506,7 +1506,7 @@ async function accountAction(body, env, user, reply) {
     }
   }
   if (a === "channel_doctor_workspace_access") {
-    const allowed = user.status === "active" && (user.role === "admin" || user.advanced_access === "approved");
+    const allowed = user.status === "active" && (user.role === "admin" || user.advanced_access === "approved" || trialPremium);
     if (!allowed) return reply({error:"AI Channel Doctor requires Advanced Access approval. Please request admin approval.",code:"ADVANCED_ACCESS_REQUIRED",allowed:false},403);
     try {
       await ensureChannelDoctorMedicalSchema(env);
