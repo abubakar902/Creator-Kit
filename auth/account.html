@@ -349,6 +349,7 @@ async function load(){
   const name=user.displayName||auth.currentUser.displayName||"Creator";
   const trial=data.trial||{};
   const premium=Boolean(access.advancedFeatures);
+  const admin=user.role==="admin";
   const trialCard=$("trialCard");
   if(trial.status==="active"&&trial.expiresAt){
     trialCard.hidden=false;$("trialTitle").textContent="Your Premium trial is active";
@@ -360,7 +361,6 @@ async function load(){
   }else if(trial.status==="expired"){trialCard.hidden=false;$("trialTitle").textContent="Your Premium trial has expired";$("trialCountdown").textContent="00d 00h 00m 00s";$("trialStarted").textContent=formatActivityDate(trial.startedAt);$("trialExpires").textContent=formatActivityDate(trial.expiresAt);$("trialNote").textContent="Your 7-day Premium trial has ended. No additional trial is available for this account or browser device.";}
   else if(trial.status==="not_eligible"&&!admin){trialCard.hidden=false;$("trialTitle").textContent="Free trial not available";$("trialCountdown").textContent="—";$("trialStarted").textContent="Not started";$("trialExpires").textContent="Not available";$("trialNote").textContent="A free trial is available only to eligible first-time signups on an unused browser device.";}
 
-  const admin=user.role==="admin";
   const active=user.status==="active";
   $("welcome").textContent="Welcome back, "+name;
   $("email").textContent=user.email||auth.currentUser.email||"Email unavailable";
