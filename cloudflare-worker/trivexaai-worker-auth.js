@@ -4725,21 +4725,28 @@ export default {
   if(claims.email_verified!==true && requestAction!=="trial_register_signup_intent")return reply({error:"Verified email required.",code:"EMAIL_NOT_VERIFIED"},403);
   if(requestAction==="trial_register_signup_intent"){
     try{
-      const provider=String(body.provider||""); if(!["google.com","password"].includes(provider)||claims.firebase?.sign_in_provider!==provider||(provider==="password"&&claims.email_verified===true)||(provider==="google.com"&&claims.email_verified!==true)||body.isNewSignup!==true)return reply({error:"This signup verification step is invalid.",code:"INVALID_SIGNUP_INTENT"},400);
-      const signupIpHash=await shaHex(request.headers.get("CF-Connecting-IP")||"unknown");if(!await consumeD1RateLimit(env,"trial-signup:"+signupIpHash,8,3600))return reply({error:"Too many signup trial checks. Please try again later.",code:"TRIAL_SIGNUP_RATE_LIMITED"},429);
+      const provider=String(body.provider||"");
+      if(!["google.com","password"].includes(provider)||claims.firebase?.sign_in_provider!==provider||(provider==="google.com"&&claims.email_verified!==true)||body.isNewSignup!==true)return reply({success:false,trial:{status:"not_eligible",reason:"signup_provider_or_verification_mismatch"}});
+      const ipHash=await shaHex(request.headers.get("CF-Connecting-IP")||"unknown");
+      if(!await consumeD1RateLimit(env,"trial-signup:"+ipHash,12,3600))return reply({success:false,trial:{status:"not_eligible",reason:"trial_check_rate_limited"}});
       const deviceId=String(body.deviceId||"");
-      if(!/^[0-9a-f-]{36}$/i.test(deviceId)||!env.FIREBASE_WEB_API_KEY)return reply({error:"Trial signup verification is unavailable.",code:"TRIAL_SETUP_UNAVAILABLE"},503);
+      if(!/^[0-9a-f-]{36}$/i.test(deviceId)||!env.FIREBASE_WEB_API_KEY)return reply({success:false,trial:{status:"not_eligible",reason:"trial_verification_unavailable"}});
       const lookup=await fetch("https://identitytoolkit.googleapis.com/v1/accounts:lookup?key="+encodeURIComponent(env.FIREBASE_WEB_API_KEY),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({idToken:match[1]})});
       if(!lookup.ok)throw new Error("Firebase account creation could not be verified.");
-      const accountData=await lookup.json(),record=accountData.users?.[0],createdAt=Math.floor(Number(record?.createdAt||0)/1000),lastLoginAt=Math.floor(Number(record?.lastLoginAt||0)/1000),now=Math.floor(Date.now()/1000);
-      if(!record||record.localId!==claims.sub||createdAt<now-900||createdAt>now+60||(record.lastLoginAt&&Math.abs(lastLoginAt-createdAt)>300)||Math.abs(Number(claims.auth_time)-createdAt)>600)return reply({error:"This account is not eligible for a new-account trial.",code:"NOT_NEW_ACCOUNT"},403);
+      const accountData=await lookup.json(),record=accountData.users?.[0],createdAt=Math.floor(Number(record?.createdAt||0)/1000),now=Math.floor(Date.now()/1000);
+      if(!record||record.localId!==claims.sub||!createdAt||createdAt<now-604800||createdAt>now+60){
+        const dh=await shaHex(deviceId);
+        await env.TRIVEXA_DB.prepare("INSERT INTO trial_events(id,uid,email,device_hash,event_type,details_json,created_at) VALUES(?,?,?,?,?,?,?)").bind(crypto.randomUUID(),claims.sub,String(claims.email||""),dh,"trial_not_granted",JSON.stringify({reason:"account_not_new_enough",provider}),now).run();
+        return reply({success:true,trial:{status:"not_eligible",reason:"account_not_new_enough"}});
+      }
       const deviceHash=await shaHex(deviceId);
-      await env.TRIVEXA_DB.prepare("INSERT OR IGNORE INTO trial_signup_intents(uid,device_hash,signup_provider,firebase_created_at,intent_created_at,expires_at) VALUES(?,?,?,?,?,?)")
-        .bind(claims.sub,deviceHash,provider,createdAt,now,now+86400).run();
-      await env.TRIVEXA_DB.prepare("INSERT INTO trial_events(id,uid,email,device_hash,event_type,details_json,created_at) VALUES(?,?,?,?,?,?,?)")
-        .bind(crypto.randomUUID(),claims.sub,String(claims.email||""),deviceHash,"signup_intent_registered",JSON.stringify({provider}),now).run();
-      return reply({success:true});
-    }catch(error){console.error("Trial signup intent registration failed:",error?.message||error);return reply({error:"Your signup was saved, but trial eligibility could not be verified. Please contact support if this continues.",code:"TRIAL_INTENT_FAILED"},503);}
+      await env.TRIVEXA_DB.prepare("INSERT OR IGNORE INTO trial_signup_intents(uid,device_hash,signup_provider,firebase_created_at,intent_created_at,expires_at) VALUES(?,?,?,?,?,?)").bind(claims.sub,deviceHash,provider,createdAt,now,now+604800).run();
+      await env.TRIVEXA_DB.prepare("INSERT INTO trial_events(id,uid,email,device_hash,event_type,details_json,created_at) VALUES(?,?,?,?,?,?,?)").bind(crypto.randomUUID(),claims.sub,String(claims.email||""),deviceHash,"signup_intent_registered",JSON.stringify({provider}),now).run();
+      return reply({success:true,trial:{status:"pending",reason:"eligibility_verified"}});
+    }catch(error){
+      console.warn("Trial signup intent registration skipped; account access remains available:",error?.message||error);
+      return reply({success:true,trial:{status:"pending",reason:"trial_verification_unavailable"}});
+    }
   }
   let user;
   try{user=await getUser(env,claims);}catch(e){if(e?.code==="SIGNUP_DOMAIN_NOT_ALLOWED")return reply({error:"Only Gmail, Yahoo, Hotmail, Outlook, and Live email domains can create new accounts.",code:e.code},403);console.error("Account database error:",e);return reply({error:"Could not load your TrivexaAI account.",code:"ACCOUNT_UNAVAILABLE"},503);}
@@ -4776,8 +4783,8 @@ export default {
   const accountResponse=await accountAction(body,env,user,reply);
   if(accountResponse){if(!accountResponse.ok)await recordRejectedToolUsage(env,user.uid,usageAction,accountResponse.status);return accountResponse;}
   const action=String(body.action||"generate_text").toLowerCase();
-  let trialAccess=false; if(ADVANCED_ACTIONS.has(action)&&user.role!=="admin"&&user.advanced_access!=="approved"){try{const trialRow=await env.TRIVEXA_DB.prepare("SELECT expires_at FROM trial_accounts WHERE uid=?").bind(user.uid).first();trialAccess=Number(trialRow?.expires_at||0)>Math.floor(Date.now()/1000);}catch(error){console.error("Premium trial enforcement failed:",error?.message||error);return reply({error:"Premium access verification is temporarily unavailable.",code:"TRIAL_ACCESS_UNAVAILABLE"},503);}}
-  if(ADVANCED_ACTIONS.has(action)&&user.role!=="admin"&&user.advanced_access!=="approved"&&!trialAccess){try{const expired=await env.TRIVEXA_DB.prepare("SELECT expires_at FROM trial_accounts WHERE uid=?").bind(user.uid).first();if(expired&&Number(expired.expires_at)<=Math.floor(Date.now()/1000))await env.TRIVEXA_DB.prepare("INSERT INTO trial_events(id,uid,email,device_hash,event_type,details_json,created_at) VALUES(?,?,?,?,?,?,?)").bind(crypto.randomUUID(),user.uid,user.email||"","", "expired_access_attempt",JSON.stringify({action}),Math.floor(Date.now()/1000)).run();}catch(error){console.warn("Trial expiry event could not be logged:",error?.message||error);}await recordRejectedToolUsage(env,user.uid,usageAction,403);return reply({error:"This feature needs an invite or admin approval.",code:"ADVANCED_ACCESS_REQUIRED"},403);}
+  let trialAccess=false; if(ADVANCED_ACTIONS.has(action)&&user.role!=="admin"&&user.advanced_access!=="approved"){try{trialAccess=(await getTrialStatus(env,user,Math.floor(Date.now()/1000))).active===true;}catch(error){console.error("Premium trial enforcement failed:",error?.message||error);return reply({error:"Premium access verification is temporarily unavailable.",code:"TRIAL_ACCESS_UNAVAILABLE"},503);}}
+  if(ADVANCED_ACTIONS.has(action)&&user.role!=="admin"&&user.advanced_access!=="approved"&&!trialAccess){await recordRejectedToolUsage(env,user.uid,usageAction,403);return reply({error:"This feature needs an invite or admin approval.",code:"ADVANCED_ACCESS_REQUIRED"},403);}
   const forwardHeaders=new Headers(request.headers);forwardHeaders.delete("Content-Length");forwardHeaders.delete("Host");
   // Overwrite any client-supplied value. Only the verified account ID reaches the internal legacy worker.
   forwardHeaders.set("X-Trivexa-Verified-Account",String(user.uid||claims.sub||""));
