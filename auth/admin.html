@@ -342,13 +342,13 @@
       <div class="row" style="margin-top:16px"><label for="trialSearch" class="muted" style="font-size:12px">Search email / UID / device hash</label><input id="trialSearch" type="search" style="width:min(100%,360px)" placeholder="Search trial records and users"></div>
       <p id="trialStatus" role="status" aria-live="polite" class="muted" style="font-size:12px;margin:12px 0">Loading trial management…</p>
       <h3 style="font-size:14px;margin:18px 0 8px">All Access Records</h3>
-      <div class="table"><table><thead><tr><th>Email</th><th>Device name</th><th>Source</th><th>Started</th><th>Expires</th><th>Status</th><th>Granted by</th><th>Cancelled by</th></tr></thead><tbody id="trialAccounts"><tr><td colspan="7">Loading…</td></tr></tbody></table></div>
+      <div class="table"><table><thead><tr><th>Email</th><th>Device name</th><th>Source</th><th>Started</th><th>Expires</th><th>Status</th><th>Granted by</th><th>Cancelled by</th></tr></thead><tbody id="trialAccounts"><tr><td colspan="8">Loading…</td></tr></tbody></table></div>
       <h3 style="font-size:14px;margin:20px 0 8px">Registered Accounts — Trial Not Granted</h3>
       <div class="table"><table><thead><tr><th>Email</th><th>Registered</th><th>Latest result</th><th>Reason</th></tr></thead><tbody id="trialNoAccessRows"><tr><td colspan="4">Loading…</td></tr></tbody></table></div>
       <h3 style="font-size:14px;margin:20px 0 8px">Device History</h3>
       <div class="table"><table><thead><tr><th>Device ID (masked)</th><th>Browser / OS</th><th>First account</th><th>Trial used</th><th>Last seen</th></tr></thead><tbody id="trialDeviceRows"><tr><td colspan="5">Loading…</td></tr></tbody></table></div>
       <h3 style="font-size:14px;margin:20px 0 8px">Complete Trial Activity &amp; Admin History</h3>
-      <div class="table"><table><thead><tr><th>Event</th><th>Account</th><th>Source / Actor</th><th>Device ID</th><th>Details</th><th>Date</th></tr></thead><tbody id="trialEventRows"><tr><td colspan="5">Loading…</td></tr></tbody></table></div>
+      <div class="table"><table><thead><tr><th>Event</th><th>Account</th><th>Source / Actor</th><th>Device ID</th><th>Details</th><th>Date</th></tr></thead><tbody id="trialEventRows"><tr><td colspan="6">Loading…</td></tr></tbody></table></div>
     </section>
     <section class="panel" id="feedbackPanel">
       <div class="row">
@@ -706,17 +706,17 @@
           const state=String(item.status||"unknown").toLowerCase();const stateCell=trialCell(tr,state.charAt(0).toUpperCase()+state.slice(1));stateCell.className="state "+state;
           trialCell(tr,item.grant_admin_uid?("Admin · "+item.grant_admin_uid):"System");trialCell(tr,item.cancelled_by?("Admin · "+item.cancelled_by):(state==="expired"?"System · Expired":"—"));accounts.append(tr);
         });
-        if(!accounts.children.length){const tr=document.createElement("tr");trialCell(tr,"No access records found.");accounts.append(tr);}
+        if(!accounts.children.length){const tr=document.createElement("tr"),td=trialCell(tr,"No access records found.");td.colSpan=8;accounts.append(tr);}
         const activeRows=$("adminTrialActiveRows");activeRows.replaceChildren();
         const activeRecords=(data.accessRecords||[]).filter(item=>item.status==="active"&&Number(item.expires_at)>Math.floor(Date.now()/1000));
         activeRecords.forEach(item=>{const tr=document.createElement("tr");trialCell(tr,item.email||item.uid);trialCell(tr,(item.browser||"Unknown")+" / "+(item.os||"Unknown"));trialCell(tr,item.source==="admin"?"Admin Granted":"Automatic Trial");trialCell(tr,trialDate(item.started_at));trialCell(tr,trialDate(item.expires_at));const cell=document.createElement("td"),cancel=document.createElement("button");cancel.type="button";cancel.textContent="Cancel Access";cancel.addEventListener("click",async()=>{if(!confirm("Cancel this user's Premium trial immediately?"))return;cancel.disabled=true;$("adminTrialStatus").textContent="Cancelling access…";try{await req({action:"admin_trial_cancel",targetUid:item.uid});$("adminTrialStatus").textContent="Access cancelled. Premium is now blocked by the server.";await loadTrialOverview();}catch(error){$("adminTrialStatus").textContent=error.message||"Could not cancel trial.";cancel.disabled=false;}});cell.append(cancel);tr.append(cell);activeRows.append(tr);});
-        if(!activeRows.children.length){const tr=document.createElement("tr");trialCell(tr,"No active trials to cancel.");activeRows.append(tr);}
+        if(!activeRows.children.length){const tr=document.createElement("tr"),td=trialCell(tr,"No active trials to cancel.");td.colSpan=6;activeRows.append(tr);}
         const noAccess=$("trialNoAccessRows");noAccess.replaceChildren();(data.usersWithoutAccess||[]).forEach(item=>{const tr=document.createElement("tr");trialCell(tr,item.email||item.uid);trialCell(tr,trialDate(item.created_at));trialCell(tr,item.event_type||"Not evaluated");let reason="";try{reason=trialReason(JSON.parse(item.details_json||"{}").reason);}catch{reason=trialReason("no_trial_record");}trialCell(tr,reason);noAccess.append(tr);});
-        if(!noAccess.children.length){const tr=document.createElement("tr");trialCell(tr,"All matching registered accounts have an access record.");noAccess.append(tr);}
+        if(!noAccess.children.length){const tr=document.createElement("tr"),td=trialCell(tr,"All matching registered accounts have an access record.");td.colSpan=4;noAccess.append(tr);}
         const devices=$("trialDeviceRows");devices.replaceChildren();(data.devices||[]).forEach(item=>{const tr=document.createElement("tr");trialCell(tr,String(item.device_hash||"").slice(0,12)+"…");trialCell(tr,(item.browser||"Unknown")+" / "+(item.os||"Unknown"));trialCell(tr,item.first_email||item.first_uid);trialCell(tr,item.trial_used_at?trialDate(item.trial_used_at):"Unused");trialCell(tr,trialDate(item.last_seen_at));devices.append(tr);});
         if(!devices.children.length){const tr=document.createElement("tr");trialCell(tr,"No registered devices found.");devices.append(tr);}
         const events=$("trialEventRows");events.replaceChildren();(data.events||[]).forEach(item=>{const tr=document.createElement("tr");trialCell(tr,item.event_type);trialCell(tr,item.email||item.uid||"—");trialCell(tr,(item.source==="admin"?"Admin":"Automatic")+" · "+(item.actor_uid||"System"));trialCell(tr,String(item.device_hash||"").slice(0,12)+(item.device_hash?"…":""));let details="";try{details=JSON.stringify(JSON.parse(item.details_json||"{}"));}catch{}trialCell(tr,details.slice(0,180));trialCell(tr,trialDate(item.created_at));events.append(tr);});
-        if(!events.children.length){const tr=document.createElement("tr");trialCell(tr,"No trial activity recorded.");events.append(tr);}
+        if(!events.children.length){const tr=document.createElement("tr"),td=trialCell(tr,"No trial activity recorded.");td.colSpan=6;events.append(tr);}
         $("trialStatus").textContent="Loaded "+(data.accessRecords||[]).length+" current access record(s), "+(data.usersWithoutAccess||[]).length+" account(s) without access, "+(data.devices||[]).length+" device(s), and "+(data.events||[]).length+" history event(s).";
       }catch(error){$("trialStatus").textContent=(error.message||"Trial management data unavailable.")+" — refresh to retry.";}
       finally{trialOverviewLoading=false;button.disabled=false;}
