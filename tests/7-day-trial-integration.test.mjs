@@ -27,6 +27,12 @@ test("account dashboard and Admin Console expose trial monitoring without manual
  assert.doesNotMatch(admin,/resetTrial|extendTrial|deleteTrial/);
 });
 
+test("device claim and trial account creation are atomic to prevent consuming a device without a trial",()=>{
+ const activation=worker.slice(worker.indexOf("async function activateTrial("),worker.indexOf("\\nasync function getTrialStatus"));
+ assert.ok(activation.includes("const results=await env.TRIVEXA_DB.batch(["));
+ assert.ok(activation.includes("WHERE changes()=1"));
+ assert.ok(activation.includes("results[0].meta.changes!==1"));
+});
 test("account, login and admin inline scripts parse after the UI integration",()=>{
  for(const path of ["auth/account.html","auth/login.html","auth/admin.html"]){
   const html=read(path),scripts=[...html.matchAll(new RegExp("<script[^>]*>([\\s\\S]*?)</script>","gi"))];
