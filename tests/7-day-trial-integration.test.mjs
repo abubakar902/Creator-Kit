@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import vm from "node:vm";
 import { readFileSync } from "node:fs";
 const read=path=>readFileSync(new URL("../"+path,import.meta.url),"utf8");
 const worker=read("cloudflare-worker/trivexaai-worker-auth.js"),client=read("auth/auth-client.js"),account=read("auth/account.html"),admin=read("auth/admin.html"),migration=read("auth/migrations/2026-12-18-trial-system.sql");
@@ -24,4 +25,14 @@ test("account dashboard and Admin Console expose trial monitoring without manual
  for(const value of ["trialCountdown","setInterval(tick,1000)"])assert.ok(account.includes(value));
  for(const value of ["admin_trial_overview","Account Trials","Device History","Trial Activity &amp; Errors"])assert.ok(admin.includes(value));
  assert.doesNotMatch(admin,/resetTrial|extendTrial|deleteTrial/);
+});
+
+test("account, login and admin inline scripts parse after the UI integration",()=>{
+ for(const path of ["auth/account.html","auth/login.html","auth/admin.html"]){
+  const html=read(path),scripts=[...html.matchAll(/<script\\b[^>]*>([\\s\\S]*?)<\\/script>/gi)];
+  for(const match of scripts){
+   const source=match[1].replace(/^\\s*import[^\\n]*;\\s*$/gm,"");
+   if(source.trim())assert.doesNotThrow(()=>new vm.Script("(async()=>{\\n"+source+"\\n})()",{filename:path}),path);
+  }
+ }
 });
