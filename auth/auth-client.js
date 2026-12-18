@@ -34,7 +34,11 @@ async function activatePendingTrial(user){
  let pending=null;try{pending=JSON.parse(localStorage.getItem(TRIAL_INTENT_KEY)||"null");}catch(error){}
  if(!pending||pending.uid!==user.uid||pending.deviceId!==trialDevice().deviceId)return null;
  try{
-  await registerTrialSignup(user,pending.provider||"password");
+  const eligibility=await registerTrialSignup(user,pending.provider||"password");
+  if(eligibility?.trial?.status==="not_eligible"){
+   try{localStorage.removeItem(TRIAL_INTENT_KEY);}catch(error){}
+   return eligibility;
+  }
   const result=await workerRequest({action:"trial_activate",...trialDevice()});
   if(["active","expired","not_eligible","cancelled"].includes(result.trial?.status)){try{localStorage.removeItem(TRIAL_INTENT_KEY);}catch(error){}}
   return result;
