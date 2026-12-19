@@ -1,0 +1,23 @@
+name: Photo Editor Selection Tests
+
+on:
+  pull_request:
+    paths:
+      - "photo-editor/**"
+      - "tests/photo-editor-selection-transform.test.mjs"
+      - ".github/workflows/photo-editor-selection-tests.yml"
+  push:
+    branches: [main]
+    paths:
+      - "photo-editor/**"
+      - "tests/photo-editor-selection-transform.test.mjs"
+
+jobs:
+  photo-editor-selection:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test tests/photo-editor-selection-transform.test.mjs
