@@ -1,0 +1,25 @@
+name: Photo Editor Cutout and Cross-Image Clone Tests
+
+on:
+  pull_request:
+    paths:
+      - "photo-editor/**"
+      - "tests/photo-editor-cutout-clone.test.mjs"
+      - ".github/workflows/photo-editor-cutout-clone-tests.yml"
+  push:
+    branches: [main]
+    paths:
+      - "photo-editor/**"
+      - "tests/photo-editor-cutout-clone.test.mjs"
+      - ".github/workflows/photo-editor-cutout-clone-tests.yml"
+
+jobs:
+  photo-editor-regressions:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --check photo-editor/app.js
+      - run: node --test tests/photo-editor-cutout-clone.test.mjs
