@@ -20,7 +20,7 @@ test("email signup collects and persists a display name only in create-account m
   assert.ok(loginPage.includes('displayNameLabel.hidden=mode!=="signup"'));
   assert.ok(loginPage.includes('displayName.required=mode==="signup"'));
   assert.ok(loginPage.includes('await signUpWithEmail(value,secret,name)'));
-  assert.ok(loginPage.includes('id="displayName"')&&account.includes('required hidden'));
+  assert.ok(loginPage.includes('id="displayName"')&&loginPage.includes('required hidden'));
 });
 
 test("Google and email signup register trial proof without relying on client-only eligibility",()=>{
