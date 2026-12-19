@@ -96,7 +96,7 @@ function applyGroupBoxTransform(layers,x,y,w,h){const bounds=selectedBounds(laye
 function rotateSelectedTargets(degrees,baseLayers=null){const layers=baseLayers||selectedTargets();if(!layers.length)return;const bounds=selectedBounds(layers),cx=bounds.x+bounds.w/2,cy=bounds.y+bounds.h/2,rad=degrees*Math.PI/180;layers.forEach(layer=>{const lx=layer.x+layer.w/2-cx,ly=layer.y+layer.h/2-cy,nx=lx*Math.cos(rad)-ly*Math.sin(rad),ny=lx*Math.sin(rad)+ly*Math.cos(rad);layer.x=cx+nx-layer.w/2;layer.y=cy+ny-layer.h/2;layer.rotation=(Number(layer.rotation)||0)+degrees})}
 function showScreen(name){$("startScreen").classList.toggle("hidden",name!=="start");$("workspace").classList.toggle("hidden",name!=="workspace")}
 function baseState(name,w,h,bg){return{id:id(),name:name||"Untitled Photo Project",createdAt:Date.now(),updatedAt:Date.now(),width:w,height:h,background:bg||"#ffffff",layers:[],layerGroups:[],selectedLayerId:null,adjust:{brightness:100,contrast:100,saturation:100,hue:0,temperature:0,exposure:0,blur:0,vignette:0,highlights:0,shadows:0,sharpness:0,straighten:0,curveShadows:0,curveMidtones:0,curveHighlights:0,blackPoint:0,whitePoint:255,curveGamma:100,hslHue:0,hslSaturation:0,hslLightness:0,colorRange:"all",colorMixHue:0,colorMixSaturation:0,colorMixLightness:0,redBalance:0,greenBalance:0,blueBalance:0,filter:"none"},showGuides:false}}
-function makeOriginalSnapshot(project){return{width:project.width,height:project.height,background:project.background,layers:clone(project.layers),adjust:clone(project.adjust)}}
+function makeOriginalSnapshot(project){return{width:project.width,height:project.height,background:project.background,layers:clone(project.layers),adjust:clone(project.adjust),cutouts:clone(project.cutouts||[])}}
 function makeTemplate(kind){
  const themes={
   youtube:{width:1280,height:720,name:"YouTube Thumbnail",background:"#101526",from:"#26346c",to:"#0b1020",accent:"#ff4568",badge:"NEW VIDEO",title:"WATCH THIS!",subtitle:"YOUR NEXT BIG IDEA"},
@@ -351,7 +351,11 @@ async function renderPass(interactive=false){
  if(a.filter==="cinematic")c.filter+=" contrast(1.12) saturate(.88)";
  if(a.filter==="vintage")c.filter+=" sepia(.48) contrast(1.08) saturate(.82)";
  if(!compareMode&&(a.straighten||0)!==0){c.translate(width/2,height/2);c.rotate((a.straighten||0)*Math.PI/180);c.translate(-width/2,-height/2)}
- for(const layer of state.layers)if(layer.type!=="paint"&&layer.type!=="fill")await drawLayer(c,layer);
+ for(const layer of state.layers)if(layer.type!=="paint"&&layer.type!=="fill"){
+  if(layer.type==="cutout"){
+   if(layer.visible!==false){try{const mask=await openBlob(layer.blob);c.save();c.filter="none";c.globalCompositeOperation="destination-out";c.drawImage(mask,layer.x,layer.y,layer.w,layer.h);c.restore()}catch(error){}}
+  }else await drawLayer(c,layer);
+ }
  c.restore();
  if((a.vignette||0)>0){
   const amount=Math.min(.72,(a.vignette||0)/140),radius=Math.max(width,height)*.72;
@@ -564,8 +568,8 @@ function setActiveTool(tool){
  const exitingCrop=activeTool==="crop"&&tool!=="crop";if(exitingCrop){cropRect=null;cropStart=null;$("cropModal")?.classList.add("hidden")}
  activeTool=tool;Object.values(ids).forEach(id=>$(id)?.classList.remove("active"));$(ids[tool])?.classList.add("active");
  canvas.style.cursor=tool==="move"||tool==="selectLayer"?"default":tool==="clone"||tool==="healing"?"copy":"crosshair";
- if(tool==="crop")toast("Drag on the canvas to choose the exact area you want to keep.");
- if(tool==="clone")toast("Alt-click a clean area on the selected photo, then drag to copy it. A simple click will not paint.");
+ if(tool==="crop")toast("Drag over the area you want to remove. Everything outside the selection will stay.");
+ if(tool==="clone")toast("Alt-click a clean area on one photo to set the source. Select another image layer, then drag to paint from that source.");
  if(tool==="healing")toast("Alt-click a clean area on the selected photo, then drag over the mark to repair it.");
  if(tool==="eyedropper")toast("Click any visible canvas color to sample it.");
  if(tool==="fill")toast("Click a connected colour area to fill it. Adjust Paint Bucket tolerance for larger or smaller regions.");
@@ -575,7 +579,7 @@ function setActiveTool(tool){
  if(exitingCrop&&state)updateSelectionOverlay();updateTransformOverlay();
 }
 function clearSelection(showMessage=true){selectionRect=null;selectionMask=null;selectionPoints=[];selectionMode="rect";updateSelectionOverlay();if(showMessage)toast("Selection cleared.")}
-function updateSelectionOverlay(){const overlay=$("selectionOverlayCanvas");if(!overlay||!state)return;const scale=Math.min(1,1100/state.width,850/state.height);overlay.width=Math.max(1,Math.round(state.width*scale));overlay.height=Math.max(1,Math.round(state.height*scale));overlay.style.width=canvas.style.width||state.width+"px";overlay.style.height=canvas.style.height||state.height+"px";const oc=overlay.getContext("2d");oc.clearRect(0,0,overlay.width,overlay.height);if(selectionMask){const img=oc.createImageData(overlay.width,overlay.height),d=img.data;for(let y=0;y<overlay.height;y++)for(let x=0;x<overlay.width;x++){const sy=Math.min(state.height-1,Math.floor(y/scale)),sx=Math.min(state.width-1,Math.floor(x/scale)),index=sy*state.width+sx;if(!selectionMask[index])continue;const at=(y*overlay.width+x)*4,edge=sx===0||sy===0||sx===state.width-1||sy===state.height-1||!selectionMask[index-1]||!selectionMask[index+1]||!selectionMask[index-state.width]||!selectionMask[index+state.width];d[at]=edge?255:82;d[at+1]=edge?255:142;d[at+2]=255;d[at+3]=edge?210:48}oc.putImageData(img,0,0)}else if(selectionPoints.length>1){oc.save();oc.scale(scale,scale);oc.strokeStyle="#fff";oc.lineWidth=2/scale;oc.setLineDash([8/scale,5/scale]);oc.beginPath();oc.moveTo(selectionPoints[0].x,selectionPoints[0].y);selectionPoints.slice(1).forEach(p=>oc.lineTo(p.x,p.y));oc.stroke();oc.restore()}else if(selectionRect){oc.save();oc.scale(scale,scale);oc.strokeStyle="#fff";oc.lineWidth=2/scale;oc.setLineDash([8/scale,5/scale]);oc.strokeRect(selectionRect.x,selectionRect.y,selectionRect.w,selectionRect.h);oc.restore()}if(state.showGuides){oc.save();oc.scale(scale,scale);oc.strokeStyle="rgba(255,255,255,.86)";oc.lineWidth=2/scale;oc.setLineDash([12/scale,8/scale]);const mx=state.width*.1,my=state.height*.1;oc.strokeRect(mx,my,state.width-2*mx,state.height-2*my);oc.strokeStyle="rgba(255,255,255,.35)";oc.lineWidth=1/scale;oc.setLineDash([6/scale,7/scale]);oc.beginPath();oc.moveTo(state.width/3,0);oc.lineTo(state.width/3,state.height);oc.moveTo(state.width*2/3,0);oc.lineTo(state.width*2/3,state.height);oc.moveTo(0,state.height/3);oc.lineTo(state.width,state.height/3);oc.moveTo(0,state.height*2/3);oc.lineTo(state.width,state.height*2/3);oc.stroke();oc.restore()}if(activeTool==="crop"&&cropRect){oc.save();oc.scale(scale,scale);oc.fillStyle="rgba(4,4,12,.62)";oc.fillRect(0,0,state.width,state.height);oc.clearRect(cropRect.x,cropRect.y,cropRect.w,cropRect.h);oc.strokeStyle="#fff";oc.lineWidth=2/scale;oc.setLineDash([9/scale,5/scale]);oc.strokeRect(cropRect.x,cropRect.y,cropRect.w,cropRect.h);oc.setLineDash([]);oc.strokeStyle="rgba(255,255,255,.48)";oc.lineWidth=1/scale;oc.beginPath();oc.moveTo(cropRect.x+cropRect.w/3,cropRect.y);oc.lineTo(cropRect.x+cropRect.w/3,cropRect.y+cropRect.h);oc.moveTo(cropRect.x+cropRect.w*2/3,cropRect.y);oc.lineTo(cropRect.x+cropRect.w*2/3,cropRect.y+cropRect.h);oc.moveTo(cropRect.x,cropRect.y+cropRect.h/3);oc.lineTo(cropRect.x+cropRect.w,cropRect.y+cropRect.h/3);oc.moveTo(cropRect.x,cropRect.y+cropRect.h*2/3);oc.lineTo(cropRect.x+cropRect.w,cropRect.y+cropRect.h*2/3);oc.stroke();oc.restore()}$("selectionOutline").classList.add("hidden");syncSelectionActions()}
+function updateSelectionOverlay(){const overlay=$("selectionOverlayCanvas");if(!overlay||!state)return;const scale=Math.min(1,1100/state.width,850/state.height);overlay.width=Math.max(1,Math.round(state.width*scale));overlay.height=Math.max(1,Math.round(state.height*scale));overlay.style.width=canvas.style.width||state.width+"px";overlay.style.height=canvas.style.height||state.height+"px";const oc=overlay.getContext("2d");oc.clearRect(0,0,overlay.width,overlay.height);if(selectionMask){const img=oc.createImageData(overlay.width,overlay.height),d=img.data;for(let y=0;y<overlay.height;y++)for(let x=0;x<overlay.width;x++){const sy=Math.min(state.height-1,Math.floor(y/scale)),sx=Math.min(state.width-1,Math.floor(x/scale)),index=sy*state.width+sx;if(!selectionMask[index])continue;const at=(y*overlay.width+x)*4,edge=sx===0||sy===0||sx===state.width-1||sy===state.height-1||!selectionMask[index-1]||!selectionMask[index+1]||!selectionMask[index-state.width]||!selectionMask[index+state.width];d[at]=edge?255:82;d[at+1]=edge?255:142;d[at+2]=255;d[at+3]=edge?210:48}oc.putImageData(img,0,0)}else if(selectionPoints.length>1){oc.save();oc.scale(scale,scale);oc.strokeStyle="#fff";oc.lineWidth=2/scale;oc.setLineDash([8/scale,5/scale]);oc.beginPath();oc.moveTo(selectionPoints[0].x,selectionPoints[0].y);selectionPoints.slice(1).forEach(p=>oc.lineTo(p.x,p.y));oc.stroke();oc.restore()}else if(selectionRect){oc.save();oc.scale(scale,scale);oc.strokeStyle="#fff";oc.lineWidth=2/scale;oc.setLineDash([8/scale,5/scale]);oc.strokeRect(selectionRect.x,selectionRect.y,selectionRect.w,selectionRect.h);oc.restore()}if(state.showGuides){oc.save();oc.scale(scale,scale);oc.strokeStyle="rgba(255,255,255,.86)";oc.lineWidth=2/scale;oc.setLineDash([12/scale,8/scale]);const mx=state.width*.1,my=state.height*.1;oc.strokeRect(mx,my,state.width-2*mx,state.height-2*my);oc.strokeStyle="rgba(255,255,255,.35)";oc.lineWidth=1/scale;oc.setLineDash([6/scale,7/scale]);oc.beginPath();oc.moveTo(state.width/3,0);oc.lineTo(state.width/3,state.height);oc.moveTo(state.width*2/3,0);oc.lineTo(state.width*2/3,state.height);oc.moveTo(0,state.height/3);oc.lineTo(state.width,state.height/3);oc.moveTo(0,state.height*2/3);oc.lineTo(state.width,state.height*2/3);oc.stroke();oc.restore()}if(activeTool==="crop"&&cropRect){oc.save();oc.scale(scale,scale);oc.fillStyle="rgba(4,4,12,.62)";oc.fillRect(cropRect.x,cropRect.y,cropRect.w,cropRect.h);oc.strokeStyle="#fff";oc.lineWidth=2/scale;oc.setLineDash([9/scale,5/scale]);oc.strokeRect(cropRect.x,cropRect.y,cropRect.w,cropRect.h);oc.setLineDash([]);oc.strokeStyle="rgba(255,255,255,.48)";oc.lineWidth=1/scale;oc.beginPath();oc.moveTo(cropRect.x+cropRect.w/3,cropRect.y);oc.lineTo(cropRect.x+cropRect.w/3,cropRect.y+cropRect.h);oc.moveTo(cropRect.x+cropRect.w*2/3,cropRect.y);oc.lineTo(cropRect.x+cropRect.w*2/3,cropRect.y+cropRect.h);oc.moveTo(cropRect.x,cropRect.y+cropRect.h/3);oc.lineTo(cropRect.x+cropRect.w,cropRect.y+cropRect.h/3);oc.moveTo(cropRect.x,cropRect.y+cropRect.h*2/3);oc.lineTo(cropRect.x+cropRect.w,cropRect.y+cropRect.h*2/3);oc.stroke();oc.restore()}$("selectionOutline").classList.add("hidden");syncSelectionActions()}
 function ensurePaintLayer(){let layer=state.layers.find(item=>item.id===paintLayerId&&item.type==="paint");if(!layer){layer={id:id(),type:"paint",name:"Brush & Eraser",strokes:[],opacity:100,visible:true,x:0,y:0,w:state.width,h:state.height};state.layers.push(layer);paintLayerId=layer.id}return layer}
 function readBrushColor(){const value=String($("brushColor").value||"").trim();return /^#[0-9a-f]{6}$/i.test(value)?value.toLowerCase():"#ff3b9d"}
 function beginPaint(point,tool){
@@ -655,7 +659,7 @@ function maskBounds(){const b=selectionMask?selectionBounds():rectSelectionBound
 function syncSelectionActions(){
  const has=!!selectionMask||!!rectSelectionBounds(),locked=!!state?.selectionLock;
  const status=$("selectionStatus"),lockStatus=$("selectionLockStatus"),lockButton=$("lockSelectionBtn"),unlockButton=$("unlockSelectionBtn");
- if(status)status.textContent=has?"Selection ready. Crop, make a patch copy, or edit only this area.":"No selection yet. Choose a selection tool and drag over the photo.";
+ if(status)status.textContent=has?"Selection ready. Remove this area, make a patch copy, or edit only this area.":"No selection yet. Choose a selection tool and drag over the photo.";
  ["cropToSelection","patchFromSelection","clearSelection"].forEach(key=>{const button=$(key);if(button)button.disabled=!has});
  if(lockButton){lockButton.disabled=!has;lockButton.textContent=locked?"Update Locked Area":"Lock Edit Area"}
  if(unlockButton)unlockButton.disabled=!locked;
@@ -704,22 +708,34 @@ function addQuickSelectCircle(point){if(!state)return;const total=state.width*st
 function magicWandSelect(point){if(!state)return;const w=state.width,h=state.height,total=w*h;if(total>8000000){toast("Magic Wand works on canvases up to 8 megapixels. Resize smaller to use it.");return}const image=ctx.getImageData(0,0,w,h).data,startX=Math.max(0,Math.min(w-1,Math.floor(point.x))),startY=Math.max(0,Math.min(h-1,Math.floor(point.y))),start=(startY*w+startX)*4,seed=[image[start],image[start+1],image[start+2]],tol=Number($("wandTolerance").value)||28,mask=new Uint8Array(total),queue=new Int32Array(total);let head=0,tail=0;const startIndex=startY*w+startX;queue[tail++]=startIndex;mask[startIndex]=1;while(head<tail){const index=queue[head++],x=index%w,y=(index/w)|0;const candidates=[x>0?index-1:-1,x<w-1?index+1:-1,y>0?index-w:-1,y<h-1?index+w:-1];for(const next of candidates){if(next<0||mask[next])continue;const p=next*4;if(Math.abs(image[p]-seed[0])<=tol*2.55&&Math.abs(image[p+1]-seed[1])<=tol*2.55&&Math.abs(image[p+2]-seed[2])<=tol*2.55){mask[next]=1;queue[tail++]=next}}}selectionMask=mask;selectionMode="magic";maskBounds();updateSelectionOverlay();syncSelectionActions();toast("Magic Wand selected "+tail.toLocaleString()+" connected pixels.");void lockSelectionToActiveArea()}
 function invertSelection(){if(!state)return;const total=state.width*state.height;if(total>24000000){toast("Canvas is too large to invert this selection.");return}if(!selectionMask){if(!selectionRect){toast("First make a selection, then invert it.");return}selectionMask=makeSelectionMaskFromShape("rect");if(!selectionMask){toast("Could not invert this selection.");return}}for(let i=0;i<total;i++)selectionMask[i]=selectionMask[i]?0:1;maskBounds();updateSelectionOverlay();toast("Selection inverted.");void lockSelectionToActiveArea()}
 async function selectionBlob(){const bounds=maskBounds();if(!bounds)return null;const {x,y,w,h}=bounds,out=document.createElement("canvas");out.width=w;out.height=h;const o=out.getContext("2d");o.drawImage(canvas,x,y,w,h,0,0,w,h);if(selectionMask){const maskCanvas=document.createElement("canvas");maskCanvas.width=w;maskCanvas.height=h;const mc=maskCanvas.getContext("2d"),img=mc.createImageData(w,h);for(let yy=0;yy<h;yy++)for(let xx=0;xx<w;xx++){const at=(yy*w+xx)*4;img.data[at]=255;img.data[at+1]=255;img.data[at+2]=255;img.data[at+3]=selectionMask[(y+yy)*state.width+x+xx]?255:0}mc.putImageData(img,0,0);o.globalCompositeOperation="destination-in";o.drawImage(maskCanvas,0,0);o.globalCompositeOperation="source-over"}return await new Promise(resolve=>out.toBlob(resolve,"image/png"))}
+async function createCutoutEntry(bounds,maskSelection){
+ const width=Math.max(1,Math.round(bounds.w)),height=Math.max(1,Math.round(bounds.h));
+ if(maskSelection&&width*height>4500000)throw new Error("This irregular selection is too large to remove safely. Use a smaller selection.");
+ const maskCanvas=document.createElement("canvas");maskCanvas.width=width;maskCanvas.height=height;
+ const maskContext=maskCanvas.getContext("2d",{willReadFrequently:true});if(!maskContext)throw new Error("Could not prepare the selected area.");
+ if(maskSelection&&selectionMask){
+  const pixels=maskContext.createImageData(width,height);
+  for(let y=0;y<height;y++)for(let x=0;x<width;x++){
+   const sourceIndex=(bounds.y+y)*state.width+bounds.x+x;
+   if(selectionMask[sourceIndex]){const at=(y*width+x)*4;pixels.data[at]=255;pixels.data[at+1]=255;pixels.data[at+2]=255;pixels.data[at+3]=255}
+  }
+  maskContext.putImageData(pixels,0,0);
+ }else{maskContext.fillStyle="#fff";maskContext.fillRect(0,0,width,height)}
+ const blob=await new Promise(resolve=>maskCanvas.toBlob(resolve,"image/png"));
+ if(!blob)throw new Error("Could not save the selected-area mask.");
+ return{id:id(),type:"cutout",name:"Removed Area",visible:true,opacity:100,blob,x:Math.round(bounds.x),y:Math.round(bounds.y),w:width,h:height};
+}
 async function cropCurrentSelection(){
  if(!state)return;
  const bounds=maskBounds();
  if(!bounds){toast("First make a selection on the canvas.");return}
  if(bounds.w<2||bounds.h<2){toast("Choose a larger selection area.");return}
- let blob=null;
- try{await render();blob=await selectionBlob()}catch(error){toast("Crop could not be completed: "+(error.message||"Please try again."));return}
- if(!blob){toast("Could not crop this selection. Please try another area.");return}
- pushHistory();
- state.width=bounds.w;state.height=bounds.h;state.background="transparent";delete state.selectionLock;selectionProtectionCache=null;
- const layer=imageLayer(blob,"Selection Crop",bounds.w,bounds.h);
- layer.x=0;layer.y=0;state.layers=[layer];selectedId=layer.id;state.selectedLayerId=selectedId;paintLayerId=null;
- clearSelection(false);$("backgroundColor").value="#ffffff";setActiveTool("move");
- if(autoFitZoom)fitZoom();
- render().then(scheduleSave);
- toast("Selected area cropped successfully. You can undo it at any time.");
+ try{
+  const cutout=await createCutoutEntry(bounds,!!selectionMask);
+  pushHistory();state.layers.push(cutout);
+  delete state.selectionLock;selectionProtectionCache=null;clearSelection(false);setActiveTool("move");
+  await render();scheduleSave();toast("Selected area removed. Everything outside it has been preserved. You can undo this.");
+ }catch(error){toast("Could not remove this selection: "+(error.message||"Please try again."))}
 }
 async function createPatchFromSelection(){if(!state||(!selectionMask&&!selectionRect)){toast("First make a selection.");return}const bounds=maskBounds();if(!bounds){toast("The selection is empty.");return}const blob=await selectionBlob();if(!blob){toast("Could not create patch.");return}pushHistory();const layer=imageLayer(blob,"Patch Copy",bounds.w,bounds.h);layer.x=bounds.x;layer.y=bounds.y;state.layers.push(layer);selectedId=layer.id;state.selectedLayerId=selectedId;clearSelection(false);render().then(scheduleSave);toast("Masked Patch Copy added as a new movable layer.")}
 async function setManualPatchSource(){if(!state||(!selectionMask&&!selectionRect)){toast("Select a clean source area first.");return}const bounds=maskBounds();if(!bounds){toast("The source selection is empty.");return}if(bounds.w*bounds.h>4500000){toast("Keep the source selection below 4.5 megapixels.");return}const blob=await selectionBlob();if(!blob){toast("Could not save this source area.");return}manualPatchSource={blob,width:bounds.w,height:bounds.h};clearSelection(false);toast("Patch source saved. Now select the area you want to repair.")}
@@ -918,7 +934,18 @@ function makeCropRect(a,b,ratio){const sx=Math.max(0,Math.min(state.width,a.x)),
 function fitCropRectToRatio(){if(!state||!cropRect)return;const ratio=getCropRatio();if(!ratio){updateSelectionOverlay();return}const cx=cropRect.x+cropRect.w/2,cy=cropRect.y+cropRect.h/2;let w=cropRect.w,h=w/ratio;if(h>cropRect.h){h=cropRect.h;w=h*ratio}w=Math.max(2,w);h=Math.max(2,h);cropRect={x:Math.max(0,Math.min(state.width-w,cx-w/2)),y:Math.max(0,Math.min(state.height-h,cy-h/2)),w,h};updateSelectionOverlay()}
 function crop(){if(!state)return;if(selectionMask||selectionRect){cropCurrentSelection();return}selectionRect=null;selectionMask=null;cropStart=null;cropRect={x:0,y:0,w:state.width,h:state.height};$("cropRatio").value="free";setActiveTool("crop");$("cropModal").classList.remove("hidden");updateSelectionOverlay();toast("Drag across the photo to mark your crop, then press Apply Crop.")}
 function cancelCrop(){cropRect=null;cropStart=null;activePointerMode=null;$("cropModal").classList.add("hidden");setActiveTool("move");updateSelectionOverlay()}
-function applyCrop(){if(!state||!cropRect){cancelCrop();return}const ox=Math.max(0,Math.min(state.width-1,Math.round(cropRect.x))),oy=Math.max(0,Math.min(state.height-1,Math.round(cropRect.y))),nw=Math.max(1,Math.min(state.width-ox,Math.round(cropRect.w))),nh=Math.max(1,Math.min(state.height-oy,Math.round(cropRect.h)));if(nw<8||nh<8){toast("Choose a larger crop area.");return}const oldW=state.width;pushHistory();state.layers.forEach(layer=>{if(layer.type==="fill"&&layer.pixels){const old=layer.pixels instanceof Uint8ClampedArray?layer.pixels:new Uint8ClampedArray(layer.pixels),cropped=new Uint8ClampedArray(nw*nh*4);for(let y=0;y<nh;y++){const from=((oy+y)*oldW+ox)*4,to=y*nw*4;cropped.set(old.subarray(from,from+nw*4),to)}layer.pixels=cropped;layer.x=0;layer.y=0;layer.w=nw;layer.h=nh;return}if(layer.type==="paint"){(layer.strokes||[]).forEach(stroke=>{(stroke.points||[]).forEach(point=>{point.x-=ox;point.y-=oy});if(stroke.sourceRect){stroke.sourceRect.x-=ox;stroke.sourceRect.y-=oy}});layer.x=0;layer.y=0;layer.w=nw;layer.h=nh;return}layer.x=(Number(layer.x)||0)-ox;layer.y=(Number(layer.y)||0)-oy});state.width=nw;state.height=nh;cropRect=null;cropStart=null;selectionRect=null;selectionMask=null;activePointerMode=null;$("cropModal").classList.add("hidden");setActiveTool("move");if(autoFitZoom)fitZoom();render().then(scheduleSave);toast("Crop applied. You can undo it at any time.")}
+async function applyCrop(){
+ if(!state||!cropRect){cancelCrop();return}
+ const x=Math.max(0,Math.min(state.width-1,Math.round(cropRect.x))),y=Math.max(0,Math.min(state.height-1,Math.round(cropRect.y)));
+ const w=Math.max(1,Math.min(state.width-x,Math.round(cropRect.w))),h=Math.max(1,Math.min(state.height-y,Math.round(cropRect.h)));
+ if(w<8||h<8){toast("Choose a larger area to remove.");return}
+ try{
+  const cutout=await createCutoutEntry({x,y,w,h},false);
+  pushHistory();state.layers.push(cutout);
+  cropRect=null;cropStart=null;selectionRect=null;selectionMask=null;activePointerMode=null;$("cropModal").classList.add("hidden");setActiveTool("move");
+  await render();scheduleSave();toast("Selected area removed. The rest of the image and canvas size are preserved. You can undo this.");
+ }catch(error){toast("Could not remove this area: "+(error.message||"Please try again."))}
+}
 
 function resizeCanvas(){if(!state)return;const w=Math.max(100,Math.min(6000,Number($("canvasWidth").value)||state.width)),h=Math.max(100,Math.min(6000,Number($("canvasHeight").value)||state.height));const sx=w/state.width,sy=h/state.height;pushHistory();state.width=w;state.height=h;state.layers.forEach(l=>{l.x*=sx;l.y*=sy;l.w*=sx;l.h*=sy;if(l.fontSize)l.fontSize*=Math.min(sx,sy)});if(autoFitZoom)fitZoom();render().then(scheduleSave);toast("Canvas size updated")}
 function rotateLayer(){const targets=selectedTargets();if(!targets.length)return;pushHistory();rotateSelectedTargets(90,targets);render().then(scheduleSave)}
@@ -1149,8 +1176,8 @@ canvas.addEventListener("pointerdown",e=>{
    cloneSource={x:p.x,y:p.y,layer:clone(image)};
    toast(activeTool==="healing"?"Healing source set. Drag over the mark to repair it.":"Clone source set. Drag where you want to copy pixels.");return;
   }
-  if(!cloneSource||!cloneSource.layer||!cloneSource.layer.blob||!image||image.type!=="image"||image.id!==cloneSource.layer.id){
-   toast("Select the same image layer, Alt-click a clean source area, then drag to paint.");return;
+  if(!cloneSource||!cloneSource.layer||!cloneSource.layer.blob||!image||image.type!=="image"){
+   toast("Select a destination image layer, then drag to copy from your saved source image.");return;
   }
   cloneGesture={tool:activeTool,start:{x:p.x,y:p.y},source:cloneSource};activePointerMode="clonePending";canvas.setPointerCapture(e.pointerId);return;
  }

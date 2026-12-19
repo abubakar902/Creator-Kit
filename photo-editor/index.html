@@ -551,7 +551,7 @@ body.photo-access-granted #photoAccessGate{display:none!important}
     <div class="field"><label>Magic Wand tolerance <output id="wandToleranceValue">28</output></label><input type="range" id="wandTolerance" min="1" max="100" value="28"></div>
     <div class="selection-status" id="selectionStatus">No selection yet. Choose a selection tool and drag over the photo.</div>
     <div class="selection-actions">
-     <button class="btn primary small" id="cropToSelection" disabled>Crop Selected Area</button>
+     <button class="btn primary small" id="cropToSelection" disabled>Remove Selected Area</button>
      <button class="btn small" id="patchFromSelection" disabled>Create Patch Copy</button>
      <button class="btn small" id="clearSelection" disabled>Clear Selection</button>
     </div>
@@ -563,7 +563,7 @@ body.photo-access-granted #photoAccessGate{display:none!important}
    </div>
    <div class="group">
     <div class="group-head">Paint & Fill</div>
-    <p class="muted tool-help">Paint directly on a new layer, erase your brush marks, sample a color, or fill a connected color area.</p>
+    <p class="muted tool-help">Paint on a new layer, erase brush marks, sample colors, or use Clone to copy from one image layer onto another.</p>
     <div class="tool-grid">
      <button class="tool-tile" id="toolBrush"><b>🖌</b>Brush</button>
      <button class="tool-tile" id="toolEraser"><b>◩</b>Eraser</button>
@@ -703,7 +703,7 @@ body.photo-access-granted #photoAccessGate{display:none!important}
   <div class="canvas-shell" id="canvasShell"><canvas id="editorCanvas" width="1280" height="720" aria-label="Editable photo canvas"></canvas><canvas id="selectionOverlayCanvas" aria-hidden="true"></canvas><div id="transformOverlay" class="hidden" aria-label="Selected layer resize handles"><span data-handle="nw"></span><span data-handle="n"></span><span data-handle="ne"></span><span data-handle="e"></span><span data-handle="se"></span><span data-handle="s"></span><span data-handle="sw"></span><span data-handle="w"></span></div></div>
   <div class="stage-empty hidden" id="stageEmpty"><div class="big">🖼️</div><strong>Your canvas is ready</strong><p>Upload a photo or add text and shapes to begin designing.</p><button class="btn primary" id="stageUploadBtn">Upload Photo</button></div>
   <div class="stage-hint">Choose a tool on the left · Drag to move layers · Changes auto-save on this device</div>
-  <div id="cropModal" class="crop-toolbar hidden" role="group" aria-label="Crop controls"><div class="crop-toolbar-copy"><strong>Crop</strong><span>Drag on the image to choose exactly what to keep.</span></div><label class="crop-ratio-label" for="cropRatio">Ratio</label><select id="cropRatio"><option value="free">Freeform</option><option value="16:9">16:9</option><option value="4:3">4:3</option><option value="3:2">3:2</option><option value="1:1">1:1 Square</option><option value="4:5">4:5 Portrait</option><option value="9:16">9:16 Story</option></select><button class="btn small" id="cancelCrop" type="button">Cancel</button><button class="btn primary small" id="applyCrop" type="button">Apply Crop</button></div>
+  <div id="cropModal" class="crop-toolbar hidden" role="group" aria-label="Crop controls"><div class="crop-toolbar-copy"><strong>Crop</strong><span>Drag over the part of the image you want to remove. Everything outside stays.</span></div><label class="crop-ratio-label" for="cropRatio">Ratio</label><select id="cropRatio"><option value="free">Freeform</option><option value="16:9">16:9</option><option value="4:3">4:3</option><option value="3:2">3:2</option><option value="1:1">1:1 Square</option><option value="4:5">4:5 Portrait</option><option value="9:16">9:16 Story</option></select><button class="btn small" id="cancelCrop" type="button">Cancel</button><button class="btn primary small" id="applyCrop" type="button">Remove Selected Area</button></div>
   <div id="selectionOutline" class="hidden" aria-hidden="true"></div>
  </main>
  <aside class="right-panel">
