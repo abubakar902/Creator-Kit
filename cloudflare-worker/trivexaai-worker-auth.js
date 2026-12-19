@@ -1120,6 +1120,11 @@ async function getTrialStatus(env,user,now){
   if(Number(changed?.meta?.changes||0)===1)await env.TRIVEXA_DB.prepare("INSERT INTO trial_access_events(id,uid,email,device_hash,event_type,source,actor_uid,details_json,created_at) VALUES(?,?,?,?,?,?,?,?,?)").bind(crypto.randomUUID(),user.uid,user.email||"",row.device_hash||"","trial_expired",row.source||"automatic","system",JSON.stringify({accessId:row.access_id,expiresAt:Number(row.expires_at)}),now).run();
   row=await env.TRIVEXA_DB.prepare("SELECT access_id,source,started_at,expires_at,status,device_hash,signup_provider,cancelled_by,cancelled_at FROM trial_access WHERE uid=?").bind(user.uid).first();
  }
+ if(row?.status==="expired"){
+  try{await addUserNotification(env,{uid:user.uid,category:"account",title:"Premium Trial Expired",body:"Your 7-Day Premium Trial Has Expired. Your account is now on its standard access level.",href:"auth/account.html",dedupeKey:"trial-expired:"+String(row.access_id||"unknown"),now});}catch(notificationError){console.warn("Trial expiry notification skipped:",notificationError?.message||notificationError);}
+ }
+ if(!row){
+ }
  if(!row){
   const legacy=await env.TRIVEXA_DB.prepare("SELECT started_at,expires_at,device_hash,signup_provider FROM trial_accounts WHERE uid=?").bind(user.uid).first();
   if(!legacy){
@@ -1128,6 +1133,7 @@ async function getTrialStatus(env,user,now){
    return {status:"not_eligible",active:false,source:null,reason,eventType:latest?.event_type||"",startedAt:null,expiresAt:null,remainingSeconds:0};
   }
   const expires=Number(legacy.expires_at),active=expires>now;
+  if(!active){try{await addUserNotification(env,{uid:user.uid,category:"account",title:"Premium Trial Expired",body:"Your 7-Day Premium Trial Has Expired. Your account is now on its standard access level.",href:"auth/account.html",dedupeKey:"trial-expired:legacy:"+String(legacy.started_at),now});}catch(notificationError){console.warn("Legacy trial expiry notification skipped:",notificationError?.message||notificationError);}}
   return {status:active?"active":"expired",active,source:"automatic",startedAt:Number(legacy.started_at),expiresAt:expires,remainingSeconds:Math.max(0,expires-now),deviceHash:legacy.device_hash||"",signupProvider:legacy.signup_provider||""};
  }
  const expires=Number(row.expires_at),started=Number(row.started_at),status=row.status==="cancelled"?"cancelled":expires<=now?"expired":"active",active=status==="active";

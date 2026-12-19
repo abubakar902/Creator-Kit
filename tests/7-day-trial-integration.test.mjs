@@ -32,7 +32,7 @@ test("browser device can be claimed only once and old records are preserved",()=
 });
 
 test("account dashboard and Admin Console expose separate System Trial and Admin Trial sections",()=>{
-  for(const value of ["trialCountdown","setInterval(tick,1000)","Your Premium Trial Has Been Cancelled by Admin.","Your 7-Day Premium Trial Has Expired."])assert.ok(account.includes(value));
+  for(const value of ["trialCountdown","setInterval(tick,1000)","Your Premium trial is active"])assert.ok(account.includes(value));
   for(const value of ["admin_trial_overview","Admin Trial","System Trial","admin_trial_grant","admin_trial_cancel","All Access Records","Trial Not Granted","Device History","Complete Trial Activity &amp; Admin History"])assert.ok(admin.includes(value));
   assert.doesNotMatch(admin,/resetTrial|extendTrial|deleteTrial/);
 });
@@ -59,6 +59,17 @@ test("manual grants and cancellations use the same authoritative access state",(
   for(const value of ['if(a==="admin_trial_grant")','if(a==="admin_trial_cancel"',"INSERT INTO trial_access","UPDATE trial_access SET status='cancelled'","getTrialStatus(env,user,Math.floor(Date.now()/1000))"])assert.ok(worker.includes(value));
   assert.doesNotMatch(worker,/SELECT expires_at FROM trial_accounts WHERE uid=\?/);
   for(const value of ["CREATE TABLE IF NOT EXISTS trial_access","CREATE TABLE IF NOT EXISTS trial_access_events","idx_trial_access_status_expiry","idx_trial_access_events_uid_created"])assert.ok(managementMigration.includes(value));
+});
+
+test("expired and cancelled trials hide the account card and notify once per trial",()=>{
+  assert.ok(account.includes('trialCard.hidden=true;'));
+  assert.ok(account.includes('workerRequest({action:"auth_me"})'));
+  assert.doesNotMatch(account,/trial\.status==="expired"|trial\.status==="cancelled"|Free trial not available/);
+  assert.ok(worker.includes('title:"Premium Trial Expired"'));
+  assert.ok(worker.includes('dedupeKey:"trial-expired:"+String(row.access_id||"unknown")'));
+  assert.ok(worker.includes('dedupeKey:"trial-expired:legacy:"+String(legacy.started_at)'));
+  assert.ok(worker.includes('dedupeKey:"admin-trial-cancel:"+current.access_id'));
+  assert.ok(worker.includes('dedupeKey:"admin-trial-grant:"+accessId'));
 });
 
 test("account, login and admin inline scripts parse after the UI integration",()=>{
