@@ -6,6 +6,7 @@ const read=path=>readFileSync(new URL("../"+path,import.meta.url),"utf8");
 const worker=read("cloudflare-worker/trivexaai-worker-auth.js");
 const client=read("auth/auth-client.js");
 const account=read("auth/account.html");
+const loginPage=read("auth/login.html");
 const admin=read("auth/admin.html");
 const migration=read("auth/migrations/2026-12-18-trial-system.sql");
 const managementMigration=read("auth/migrations/2026-12-18-full-trial-management.sql");
@@ -16,10 +17,10 @@ test("email signup collects and persists a display name only in create-account m
   assert.ok(signup.includes("updateProfile(credential.user,{displayName})"));
   assert.ok(signup.includes("displayName.length<2||displayName.length>120"));
   assert.ok(worker.includes('String(c.name||"").slice(0,120)'));
-  assert.ok(account.includes('displayNameLabel.hidden=mode!=="signup"'));
-  assert.ok(account.includes('displayName.required=mode==="signup"'));
-  assert.ok(account.includes('await signUpWithEmail(value,secret,name)'));
-  assert.ok(account.includes('id="displayName"')&&account.includes('required hidden'));
+  assert.ok(loginPage.includes('displayNameLabel.hidden=mode!=="signup"'));
+  assert.ok(loginPage.includes('displayName.required=mode==="signup"'));
+  assert.ok(loginPage.includes('await signUpWithEmail(value,secret,name)'));
+  assert.ok(loginPage.includes('id="displayName"')&&account.includes('required hidden'));
 });
 
 test("Google and email signup register trial proof without relying on client-only eligibility",()=>{
