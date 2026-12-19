@@ -1,0 +1,29 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+const app = readFileSync(new URL("../photo-editor/app.js", import.meta.url), "utf8");
+const html = readFileSync(new URL("../photo-editor/index.html", import.meta.url), "utf8");
+
+test("Photo Editor starts in dedicated Selection mode", () => {
+  assert.match(app, /let activeTool="selectLayer"/);
+  assert.match(app, /setActiveTool\("selectLayer"\);zoomLevel=100/);
+  assert.match(html, /id="moveToolTop"[^>]*>↖ Selection/);
+});
+
+test("top Selection control only activates layer move and resize mode", () => {
+  assert.match(app, /\$\("moveToolTop"\)\.addEventListener\("click",\(\)=>setActiveTool\("selectLayer"\)\)/);
+  assert.match(app, /selectLayer:"moveToolTop"/);
+  assert.match(app, /!\["move","selectLayer"\]\.includes\(activeTool\)/);
+  assert.match(app, /if\(activeTool!=="selectLayer"\)setActiveTool\("selectLayer"\)/);
+});
+
+test("adding an image automatically selects it and switches to Selection mode", () => {
+  assert.match(app, /state\.layers\.push\(layer\);selectedId=layer\.id;state\.selectedLayerId=selectedId;setActiveTool\("selectLayer"\);render\(\)\.then\(scheduleSave\)/);
+});
+
+test("existing rectangle, lasso, brush and crop tools remain independently wired", () => {
+  for (const tool of ["select", "lasso", "brush", "eraser", "crop"]) {
+    assert.ok(app.includes(`setActiveTool("${tool}")`), `missing existing tool: ${tool}`);
+  }
+});
