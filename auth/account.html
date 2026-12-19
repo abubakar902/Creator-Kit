@@ -73,6 +73,7 @@ button,input{font:inherit}button,a{ -webkit-tap-highlight-color:transparent}
 .project-row small,.activity-row small{display:block;color:#9993bb;font-size:9px;margin-top:4px}
 .mini-link{flex:0 0 auto;color:#d8c6ff;text-decoration:none;font-size:10px;font-weight:850;padding:8px 10px;border:1px solid #62518d;border-radius:9px;background:#292148}
 .mini-link:hover{border-color:#ad8aff;background:#34275b}
+#activityToggle{font:inherit;font-size:10px}
 .usage-total{font-size:31px;font-weight:900;letter-spacing:-1px;margin:12px 0 3px}
 .usage-note,.empty-note{font-size:10px;color:#aaa5c7;line-height:1.6}
 .usage-bars{display:grid;gap:10px;margin-top:16px}
@@ -141,13 +142,7 @@ button,input{font:inherit}button,a{ -webkit-tap-highlight-color:transparent}
      <span class="verified">✓ GOOGLE ACCOUNT CONNECTED</span>
     </div>
    </div>
- <section class="trial-card" id="trialCard" hidden aria-live="polite">
-  <div class="eyebrow">✦ 7-DAY PREMIUM TRIAL</div>
-  <h2 id="trialTitle">Your Premium trial is active</h2>
-  <div class="trial-countdown" id="trialCountdown">—</div>
-  <div class="trial-meta"><span>Started: <strong id="trialStarted">—</strong></span><span>Expires: <strong id="trialExpires">—</strong></span></div>
-  <p class="trial-note" id="trialNote">Your Premium access ends automatically at the displayed expiry time.</p>
- </section>
+
    <p class="hero-note">Your TrivexaAI account keeps your creator tools and approved features connected in one place. Your profile photo and verified email come from your Google sign-in.</p>
    <p id="profileMessage" role="status" aria-live="polite"></p>
    <button id="retryProfile" type="button" hidden>Retry account loading</button>
@@ -158,6 +153,13 @@ button,input{font:inherit}button,a{ -webkit-tap-highlight-color:transparent}
    <p id="planDescription">Your account access is being checked securely.</p>
    <span class="plan-status pending" id="planStatus">Checking status</span>
   </aside>
+ </section>
+ <section class="trial-card" id="trialCard" hidden aria-live="polite">
+  <div class="eyebrow">✦ 7-DAY PREMIUM TRIAL</div>
+  <h2 id="trialTitle">Your Premium trial is active</h2>
+  <div class="trial-countdown" id="trialCountdown">—</div>
+  <div class="trial-meta"><span>Started: <strong id="trialStarted">—</strong></span><span>Expires: <strong id="trialExpires">—</strong></span></div>
+  <p class="trial-note" id="trialNote">Your Premium access ends automatically at the displayed expiry time.</p>
  </section>
 
  <section class="stats" aria-label="Account access summary">
@@ -182,6 +184,7 @@ button,input{font:inherit}button,a{ -webkit-tap-highlight-color:transparent}
   <article class="panel wide">
    <div class="panel-head"><div><span class="panel-kicker">YOUR TIMELINE</span><h2>Recent Activity</h2><p class="panel-sub">Your latest successful tracked tool requests.</p></div></div>
    <div class="activity-list" id="dashboardActivity"><p class="empty-note">Loading recent activity…</p></div>
+   <button class="mini-link" id="activityToggle" type="button" hidden aria-expanded="false" style="margin-top:12px;cursor:pointer">Show more activity ↓</button>
   </article>
  </section>
 
@@ -321,16 +324,26 @@ async function loadDashboardAnalytics(){
    });
   }else bars.innerHTML='<p class="empty-note">Your tool usage chart will appear after your first successful tracked AI request.</p>';
   const recent=Array.isArray(data.recent)?data.recent:[];
-  activity.replaceChildren();
-  if(!recent.length){activity.innerHTML='<p class="empty-note">No recent activity to show yet.</p>';return;}
-  recent.forEach(item=>{
-   const row=document.createElement("div");row.className="activity-row";
-   const info=document.createElement("div");info.style.minWidth="0";
-   const title=document.createElement("strong");title.textContent=actionLabel(item.action);
-   const date=document.createElement("small");date.textContent=formatActivityDate(item.created_at);
-   const tag=document.createElement("span");tag.className="state-pill";tag.textContent="Success";
-   info.append(title,date);row.append(info,tag);activity.append(row);
-  });
+  const toggle=$("activityToggle");
+  let showAll=false;
+  const renderActivity=()=>{
+   activity.replaceChildren();
+   const visible=showAll?recent:recent.slice(0,2);
+   if(!visible.length){activity.innerHTML='<p class="empty-note">No recent activity to show yet.</p>';toggle.hidden=true;return;}
+   visible.forEach(item=>{
+    const row=document.createElement("div");row.className="activity-row";
+    const info=document.createElement("div");info.style.minWidth="0";
+    const title=document.createElement("strong");title.textContent=actionLabel(item.action);
+    const date=document.createElement("small");date.textContent=formatActivityDate(item.created_at);
+    const tag=document.createElement("span");tag.className="state-pill";tag.textContent="Success";
+    info.append(title,date);row.append(info,tag);activity.append(row);
+   });
+   toggle.hidden=recent.length<=2;
+   toggle.textContent=showAll?"Show less ↑":"Show more activity ↓";
+   toggle.setAttribute("aria-expanded",String(showAll));
+  };
+  toggle.onclick=()=>{showAll=!showAll;renderActivity();};
+  renderActivity();
  }catch(error){
   $("usageTotal").textContent="—";
   $("usageNote").textContent="Analytics are temporarily unavailable. Please refresh and try again.";
