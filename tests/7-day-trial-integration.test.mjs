@@ -10,6 +10,18 @@ const admin=read("auth/admin.html");
 const migration=read("auth/migrations/2026-12-18-trial-system.sql");
 const managementMigration=read("auth/migrations/2026-12-18-full-trial-management.sql");
 
+test("email signup collects and persists a display name only in create-account mode",()=>{
+  const signup=client.slice(client.indexOf("export async function signUpWithEmail"),client.indexOf("export async function signInWithEmail"));
+  assert.ok(client.includes("updateProfile"));
+  assert.ok(signup.includes("updateProfile(credential.user,{displayName})"));
+  assert.ok(signup.includes("displayName.length<2||displayName.length>120"));
+  assert.ok(worker.includes('String(c.name||"").slice(0,120)'));
+  assert.ok(account.includes('displayNameLabel.hidden=mode!=="signup"'));
+  assert.ok(account.includes('displayName.required=mode==="signup"'));
+  assert.ok(account.includes('await signUpWithEmail(value,secret,name)'));
+  assert.ok(account.includes('id="displayName"')&&account.includes('required hidden'));
+});
+
 test("Google and email signup register trial proof without relying on client-only eligibility",()=>{
   for(const value of ["identitytoolkit.googleapis.com/v1/accounts:lookup","body.isNewSignup!==true","trial_register_signup_intent","createdAt<now-604800"])assert.ok(worker.includes(value));
   for(const value of ['registerTrialSignup(credential.user,"google.com")','registerTrialSignup(credential.user,"password")','activatePendingTrial(credential.user)'])assert.ok(client.includes(value));
