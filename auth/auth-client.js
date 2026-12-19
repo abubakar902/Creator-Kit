@@ -1,5 +1,5 @@
 import {initializeApp} from "https://www.gstatic.com/firebasejs/13.3.0/firebase-app.js";
-import {getAuth,GoogleAuthProvider,signInWithPopup,signInWithRedirect,setPersistence,browserLocalPersistence,onAuthStateChanged,signOut,createUserWithEmailAndPassword,signInWithEmailAndPassword,sendEmailVerification,sendPasswordResetEmail,reload,getAdditionalUserInfo,getRedirectResult} from "https://www.gstatic.com/firebasejs/13.3.0/firebase-auth.js";
+import {getAuth,GoogleAuthProvider,signInWithPopup,signInWithRedirect,setPersistence,browserLocalPersistence,onAuthStateChanged,signOut,createUserWithEmailAndPassword,updateProfile,signInWithEmailAndPassword,sendEmailVerification,sendPasswordResetEmail,reload,getAdditionalUserInfo,getRedirectResult} from "https://www.gstatic.com/firebasejs/13.3.0/firebase-auth.js";
 import {firebaseConfig} from "./firebase-config.js";
 export const WORKER_URL="https://creatorkit-ai.abubakar647648.workers.dev";
 const workerOrigin=new URL(WORKER_URL).origin, nativeFetch=window.fetch.bind(window);
@@ -69,16 +69,19 @@ export function isApprovedSignupEmail(email){
 }
 function emailVerificationSettings(){return {url:new URL("./login.html?verified=1",import.meta.url).href};}
 function authError(message,code){const error=new Error(message);error.code=code;return error;}
-export async function signUpWithEmail(email,password){
+export async function signUpWithEmail(email,password,name){
  if(!authConfigured||!auth)throw authError("Firebase sign-in is not configured yet.","AUTH_NOT_CONFIGURED");
  const value=String(email||"").trim().toLowerCase();
+ const displayName=String(name||"").trim().replace(/\s+/g," ");
  if(!isApprovedSignupEmail(value))throw authError("Use a Gmail, Googlemail, Yahoo, Hotmail, Outlook, or Live email address to create an account.","SIGNUP_DOMAIN_NOT_ALLOWED");
+ if(displayName.length<2||displayName.length>120)throw authError("Enter your name (2–120 characters).","INVALID_DISPLAY_NAME");
  const credential=await createUserWithEmailAndPassword(auth,value,password);
+ await updateProfile(credential.user,{displayName});
  // Trial eligibility is best-effort and must never block account creation or verification email.
  await registerTrialSignup(credential.user,"password");
  await sendEmailVerification(credential.user,emailVerificationSettings());
  await signOut(auth);
- return {verificationSent:true,email:value};
+ return {verificationSent:true,email:value,displayName};
 }
 export async function signInWithEmail(email,password){
  if(!authConfigured||!auth)throw authError("Firebase sign-in is not configured yet.","AUTH_NOT_CONFIGURED");

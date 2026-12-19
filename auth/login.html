@@ -78,6 +78,8 @@
         <button class="auth-tab" id="signupMode" type="button" aria-pressed="false">Create account</button>
       </div>
       <form id="emailForm" novalidate>
+        <label class="field-label" for="displayName" id="displayNameLabel" hidden>Your name</label>
+        <input class="auth-input" id="displayName" name="name" type="text" autocomplete="name" maxlength="120" minlength="2" required hidden>
         <label class="field-label" for="email">Email address</label>
         <input class="auth-input" id="email" name="email" type="email" autocomplete="email" required maxlength="254">
         <label class="field-label" for="password">Password</label>
@@ -97,7 +99,7 @@
   <script type="module">
     import {auth,authReady,trialRedirectReady,authConfigured,signInWithGoogle,signInWithEmail,signUpWithEmail,resendEmailVerification,sendPasswordReset,signOutTrivexaAI,getAccountProfile,getSafeNextUrl,isApprovedSignupEmail} from "./auth-client.js";
     const $=id=>document.getElementById(id);
-    const form=$("emailForm"),email=$("email"),password=$("password"),submit=$("emailSubmit"),status=$("status"),resendWrap=$("resendWrap"),resend=$("resend");
+    const form=$("emailForm"),email=$("email"),password=$("password"),displayName=$("displayName"),displayNameLabel=$("displayNameLabel"),submit=$("emailSubmit"),status=$("status"),resendWrap=$("resendWrap"),resend=$("resend");
     const next=getSafeNextUrl();let mode="login";
     function setMode(value){
       mode=value;$("loginMode").classList.toggle("active",mode==="login");$("signupMode").classList.toggle("active",mode==="signup");
@@ -105,7 +107,7 @@
       $("heading").textContent=mode==="signup"?"Create your account.":"Welcome back.";
       $("intro").textContent=mode==="signup"?"Create a TrivexaAI account, then verify your email from the link we send.":"Sign in to open your TrivexaAI workspace and creator tools.";
       submit.textContent=mode==="signup"?"Create account":"Log in with email";password.autocomplete=mode==="signup"?"new-password":"current-password";
-      password.minLength=mode==="signup"?8:6;$("forgot").hidden=mode==="signup";resendWrap.hidden=true;
+      password.minLength=mode==="signup"?8:6;displayName.hidden=mode!=="signup";displayNameLabel.hidden=mode!=="signup";displayName.required=mode==="signup";$("forgot").hidden=mode==="signup";resendWrap.hidden=true;
       status.textContent=mode==="signup"?"Email verification is required before your account can access TrivexaAI.":"Use your email and password, or continue with Google.";
     }
     $("loginMode").onclick=()=>setMode("login");$("signupMode").onclick=()=>setMode("signup");
@@ -124,9 +126,11 @@
         if(!value||!email.validity.valid)throw new Error("Enter a valid email address.");
         if(mode==="signup"){
           if(!isApprovedSignupEmail(value))throw Object.assign(new Error("Use Gmail, Yahoo, Hotmail, Outlook, or Live email to create an account."),{code:"SIGNUP_DOMAIN_NOT_ALLOWED"});
+          const name=displayName.value.trim().replace(/\s+/g," ");
+          if(name.length<2||name.length>120)throw new Error("Enter your name (2–120 characters).");
           if(secret.length<8)throw new Error("Use a password with at least 8 characters.");
           status.textContent="Creating your account and sending a verification link…";
-          await signUpWithEmail(value,secret);status.textContent="Check your inbox and open the verification link. Then log in with your email and password.";password.value="";
+          await signUpWithEmail(value,secret,name);status.textContent="Check your inbox and open the verification link. Then log in with your email and password.";password.value="";displayName.value="";
         }else{
           if(secret.length<6)throw new Error("Enter your password.");
           status.textContent="Signing in securely…";await signInWithEmail(value,secret);location.replace(next);

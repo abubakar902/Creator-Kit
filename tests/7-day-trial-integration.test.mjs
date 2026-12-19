@@ -6,9 +6,22 @@ const read=path=>readFileSync(new URL("../"+path,import.meta.url),"utf8");
 const worker=read("cloudflare-worker/trivexaai-worker-auth.js");
 const client=read("auth/auth-client.js");
 const account=read("auth/account.html");
+const loginPage=read("auth/login.html");
 const admin=read("auth/admin.html");
 const migration=read("auth/migrations/2026-12-18-trial-system.sql");
 const managementMigration=read("auth/migrations/2026-12-18-full-trial-management.sql");
+
+test("email signup collects and persists a display name only in create-account mode",()=>{
+  const signup=client.slice(client.indexOf("export async function signUpWithEmail"),client.indexOf("export async function signInWithEmail"));
+  assert.ok(client.includes("updateProfile"));
+  assert.ok(signup.includes("updateProfile(credential.user,{displayName})"));
+  assert.ok(signup.includes("displayName.length<2||displayName.length>120"));
+  assert.ok(worker.includes('String(c.name||"").slice(0,120)'));
+  assert.ok(loginPage.includes('displayNameLabel.hidden=mode!=="signup"'));
+  assert.ok(loginPage.includes('displayName.required=mode==="signup"'));
+  assert.ok(loginPage.includes('await signUpWithEmail(value,secret,name)'));
+  assert.ok(loginPage.includes('id="displayName"')&&loginPage.includes('required hidden'));
+});
 
 test("Google and email signup register trial proof without relying on client-only eligibility",()=>{
   for(const value of ["identitytoolkit.googleapis.com/v1/accounts:lookup","body.isNewSignup!==true","trial_register_signup_intent","createdAt<now-604800"])assert.ok(worker.includes(value));
