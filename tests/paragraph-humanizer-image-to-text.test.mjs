@@ -81,3 +81,19 @@ test("Privacy notice distinguishes local language OCR from Gemini Math OCR", () 
   assert.ok(privacy.includes('processed locally'));
   assert.ok(privacy.includes('does not permanently store the image'));
 });
+
+test("Paragraph Humanizer includes a bounded Gemini AI-style comparison for original and rewritten text", () => {
+  assert.match(html, /humanizerAnalysisPanel/);
+  assert.match(html, /humanizerAnalyzeButton/);
+  assert.match(html, /humanizerOriginalAI/);
+  assert.match(html, /humanizerResultHuman/);
+  assert.match(client, /paragraph_humanizer_analyze/);
+  assert.match(client, /humanizerAnalysisSummary/);
+  assert.match(worker, /paragraph_humanizer_analyze/);
+  assert.match(worker, /HUMANIZER_ANALYSIS_INPUT_INVALID/);
+  assert.match(worker, /HUMANIZER_ANALYSIS_FAILED/);
+  assert.match(worker, /gemini-3\.5-flash-lite/);
+  assert.match(worker, /gemini-3\.1-flash-lite/);
+  assert.match(worker, /subjective style estimates/);
+  assert.match(privacy, /estimated writing-style comparison/i);
+});

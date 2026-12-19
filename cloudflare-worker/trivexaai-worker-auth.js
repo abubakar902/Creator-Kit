@@ -4,7 +4,7 @@ const FIREBASE_CERTS_URL = "https://www.googleapis.com/service_accounts/v1/jwk/s
 let firebaseKeys = null;
 let firebaseKeysExpiry = 0;
 const TRACKED_TOOL_ACTIONS = new Set([
-  "generate_text", "generate_image", "generate_voice", "paragraph_humanize", "image_math_ocr", "video_studio",
+  "generate_text", "generate_image", "generate_voice", "paragraph_humanize", "paragraph_humanizer_analyze", "image_math_ocr", "video_studio",
   "video_studio_create", "video_studio_export", "video_studio_ai_assistant",
   "transcribe_audio", "shorts_analyze", "shorts_caption",
   "ai_editing_assistant", "ai_prompt_writer", "creator_intelligence_generate", "channel_doctor_audit", "channel_doctor_provider_diagnostic",
@@ -2080,6 +2080,7 @@ const legacyWorker = {
           const actionLimits = {
             generate_image: 5,
             paragraph_humanize: 8,
+            paragraph_humanizer_analyze: 8,
             image_math_ocr: 5,
             generate_voice: 8,
             transcribe_audio: 5,
@@ -4576,6 +4577,45 @@ Use the uploaded reference photo as the exact same person, not a lookalike. Pres
         }catch(e){failure=e;console.warn("Paragraph Humanizer Gemini model failed:",candidate,e?.message||e);}}
         if(!text)return reply({error:"The Paragraph Humanizer is temporarily unavailable. Please try again shortly.",details:String(failure?.message||"Gemini could not complete the request.").slice(0,350),code:"HUMANIZER_GEMINI_FAILED"},failure?.status===429?429:502);
         return reply({text,model});
+      }
+
+      // HUMANIZER STYLE CHECK — estimated writing-pattern analysis, never a definitive detector.
+      if (body.action === "paragraph_humanizer_analyze") {
+        const originalText = typeof body.originalText === "string" ? body.originalText.trim() : "";
+        const humanizedText = typeof body.humanizedText === "string" ? body.humanizedText.trim() : "";
+        if (body.toolId !== "paragraph-humanizer") return reply({error:"This request is not from the AI Paragraph Humanizer.",code:"HUMANIZER_TOOL_MISMATCH"},400);
+        if (originalText.length < 20 || originalText.length > 8000 || humanizedText.length < 20 || humanizedText.length > 8000) return reply({error:"Both paragraphs must be between 20 and 8,000 characters.",code:"HUMANIZER_ANALYSIS_INPUT_INVALID"},400);
+        if (!env.GEMINI_API_KEY) return reply({error:"Gemini is not configured for the Paragraph Humanizer.",code:"HUMANIZER_AI_NOT_CONFIGURED"},503);
+        const prompt = [
+          "You are a cautious writing-style analyst, not an AI detector.",
+          "Compare the two supplied texts for surface-level writing patterns only. AI authorship cannot be reliably inferred from text alone.",
+          "For each text, estimate AI-like style percentage and human-like style percentage. These are subjective style estimates, not probabilities of authorship. Make the two values add to 100.",
+          "Use conservative scores and avoid extreme values unless the style signals are unusually strong. Consider repetitive structure, generic phrasing, predictable transitions, uniform sentence rhythm, specificity, natural variation and personal voice.",
+          "Return ONLY valid JSON with this exact schema: { \"original\": { \"aiLike\": 0, \"humanLike\": 0 }, \"humanized\": { \"aiLike\": 0, \"humanLike\": 0 }, \"summary\": \"one short explanation\" }.",
+          "All scores must be integers from 0 to 100. Do not claim that any score proves who wrote the text.",
+          "", "ORIGINAL TEXT:", originalText, "", "HUMANIZED TEXT:", humanizedText
+        ].join("\n");
+        let analysis = null, failure = null;
+        for (const candidate of ["gemini-3.5-flash-lite","gemini-3.1-flash-lite"]) {
+          try {
+            const response = await fetchGeminiWithRetry("https://generativelanguage.googleapis.com/v1beta/models/"+candidate+":generateContent", {
+              method:"POST", headers:{"Content-Type":"application/json","x-goog-api-key":env.GEMINI_API_KEY},
+              body:JSON.stringify({contents:[{role:"user",parts:[{text:prompt}]}],generationConfig:{temperature:0.15,maxOutputTokens:500,responseMimeType:"application/json"}})
+            });
+            let data={}; try { data=await response.json(); } catch {}
+            if(!response.ok) throw Object.assign(Error(String(data.error?.message||"Gemini analysis failed.").slice(0,350)),{status:response.status});
+            const raw=(data.candidates?.[0]?.content?.parts||[]).map(part=>typeof part.text==="string"?part.text:"").join("").trim();
+            if(!raw) throw Error("Gemini returned an empty analysis.");
+            const parsed=JSON.parse(raw.replace(/^\x60{3}(?:json)?\s*/i,"").replace(/\s*\x60{3}$/,"").trim());
+            const valid=item=>item&&Number.isFinite(Number(item.aiLike))&&Number.isFinite(Number(item.humanLike))&&Number(item.aiLike)>=0&&Number(item.aiLike)<=100&&Number(item.humanLike)>=0&&Number(item.humanLike)<=100;
+            if(!valid(parsed.original)||!valid(parsed.humanized)||typeof parsed.summary!=="string") throw Error("Gemini returned an invalid analysis format.");
+            const normalize=item=>{const ai=Math.round(Number(item.aiLike));return {aiLike:ai,humanLike:100-ai};};
+            analysis={original:normalize(parsed.original),humanized:normalize(parsed.humanized),summary:String(parsed.summary).slice(0,350)};
+            break;
+          } catch(error) { failure=error; console.warn("Humanizer style analysis model failed:",candidate,error?.message||error); }
+        }
+        if(!analysis) return reply({error:"The style check is temporarily unavailable. Please try again shortly.",details:String(failure?.message||"Gemini could not complete the analysis.").slice(0,350),code:"HUMANIZER_ANALYSIS_FAILED"},failure?.status===429?429:502);
+        return reply({analysis});
       }
 
       // IMAGE TO TEXT — Math & Formulas vision recognition; Gemini-only.
