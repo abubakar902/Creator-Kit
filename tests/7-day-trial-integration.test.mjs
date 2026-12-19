@@ -61,6 +61,17 @@ test("manual grants and cancellations use the same authoritative access state",(
   for(const value of ["CREATE TABLE IF NOT EXISTS trial_access","CREATE TABLE IF NOT EXISTS trial_access_events","idx_trial_access_status_expiry","idx_trial_access_events_uid_created"])assert.ok(managementMigration.includes(value));
 });
 
+test("expired and cancelled trials hide the account card and notify once per trial",()=>{
+  assert.ok(account.includes('trialCard.hidden=true;'));
+  assert.ok(account.includes('workerRequest({action:"auth_me"})'));
+  assert.doesNotMatch(account,/trial\.status==="expired"|trial\.status==="cancelled"|Free trial not available/);
+  assert.ok(worker.includes('title:"Premium Trial Expired"'));
+  assert.ok(worker.includes('dedupeKey:"trial-expired:"+String(row.access_id||"unknown")'));
+  assert.ok(worker.includes('dedupeKey:"trial-expired:legacy:"+String(legacy.started_at)'));
+  assert.ok(worker.includes('dedupeKey:"admin_trial_cancel:"+current.access_id'));
+  assert.ok(worker.includes('dedupeKey:"admin_trial-grant:"+accessId'));
+});
+
 test("account, login and admin inline scripts parse after the UI integration",()=>{
   for(const path of ["auth/account.html","auth/login.html","auth/admin.html"]){
     const html=read(path),scripts=[...html.matchAll(new RegExp("<script[^>]*>([\\s\\S]*?)</script>","gi"))];
