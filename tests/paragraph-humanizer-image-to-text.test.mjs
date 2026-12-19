@@ -94,6 +94,6 @@ test("Paragraph Humanizer includes a bounded Gemini AI-style comparison for orig
   assert.match(worker, /HUMANIZER_ANALYSIS_FAILED/);
   assert.match(worker, /gemini-3\.5-flash-lite/);
   assert.match(worker, /gemini-3\.1-flash-lite/);
-  assert.match(worker, /These are AI-generated style estimates|subjective style estimates/);
+  assert.match(worker, /subjective writing-style estimates|not a definitive detector/);
   assert.match(privacy, /style analysis|writing-style analysis/i);
 });
