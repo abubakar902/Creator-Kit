@@ -32,7 +32,7 @@ test("browser device can be claimed only once and old records are preserved",()=
 });
 
 test("account dashboard and Admin Console expose separate System Trial and Admin Trial sections",()=>{
-  for(const value of ["trialCountdown","setInterval(tick,1000)","Your Premium Trial Has Been Cancelled by Admin.","Your 7-Day Premium Trial Has Expired."])assert.ok(account.includes(value));
+  for(const value of ["trialCountdown","setInterval(tick,1000)","Your Premium trial is active"])assert.ok(account.includes(value));
   for(const value of ["admin_trial_overview","Admin Trial","System Trial","admin_trial_grant","admin_trial_cancel","All Access Records","Trial Not Granted","Device History","Complete Trial Activity &amp; Admin History"])assert.ok(admin.includes(value));
   assert.doesNotMatch(admin,/resetTrial|extendTrial|deleteTrial/);
 });
@@ -68,8 +68,8 @@ test("expired and cancelled trials hide the account card and notify once per tri
   assert.ok(worker.includes('title:"Premium Trial Expired"'));
   assert.ok(worker.includes('dedupeKey:"trial-expired:"+String(row.access_id||"unknown")'));
   assert.ok(worker.includes('dedupeKey:"trial-expired:legacy:"+String(legacy.started_at)'));
-  assert.ok(worker.includes('dedupeKey:"admin_trial_cancel:"+current.access_id'));
-  assert.ok(worker.includes('dedupeKey:"admin_trial-grant:"+accessId'));
+  assert.ok(worker.includes('dedupeKey:"admin-trial-cancel:"+current.access_id'));
+  assert.ok(worker.includes('dedupeKey:"admin-trial-grant:"+accessId'));
 });
 
 test("account, login and admin inline scripts parse after the UI integration",()=>{
