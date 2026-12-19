@@ -351,7 +351,11 @@ async function renderPass(interactive=false){
  if(a.filter==="cinematic")c.filter+=" contrast(1.12) saturate(.88)";
  if(a.filter==="vintage")c.filter+=" sepia(.48) contrast(1.08) saturate(.82)";
  if(!compareMode&&(a.straighten||0)!==0){c.translate(width/2,height/2);c.rotate((a.straighten||0)*Math.PI/180);c.translate(-width/2,-height/2)}
- for(const layer of state.layers)if(layer.type!=="paint"&&layer.type!=="fill")await drawLayer(c,layer);
+ for(const layer of state.layers)if(layer.type!=="paint"&&layer.type!=="fill"){
+  if(layer.type==="cutout"){
+   if(layer.visible!==false){try{const mask=await openBlob(layer.blob);c.save();c.filter="none";c.globalCompositeOperation="destination-out";c.drawImage(mask,layer.x,layer.y,layer.w,layer.h);c.restore()}catch(error){}}
+  }else await drawLayer(c,layer);
+ }
  c.restore();
  if((a.vignette||0)>0){
   const amount=Math.min(.72,(a.vignette||0)/140),radius=Math.max(width,height)*.72;
@@ -366,12 +370,6 @@ async function renderPass(interactive=false){
  if(!compareMode&&(a.straighten||0)!==0){c.translate(width/2,height/2);c.rotate((a.straighten||0)*Math.PI/180);c.translate(-width/2,-height/2)}
  for(const layer of paintOverlays)await drawLayer(c,layer);
  c.restore();
- const cutouts=Array.isArray(state.cutouts)?state.cutouts:[];
- if(cutouts.length){
-  c.save();c.filter="none";c.globalAlpha=1;c.globalCompositeOperation="destination-out";
-  for(const cutout of cutouts){try{const mask=await openBlob(cutout.blob);c.drawImage(mask,cutout.x,cutout.y,cutout.w,cutout.h)}catch(error){}}
-  c.restore();
- }
  if(usingPreviewCanvas){
   ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.filter="none";ctx.globalAlpha=1;ctx.globalCompositeOperation="source-over";
   ctx.clearRect(0,0,width,height);ctx.drawImage(interactionPreviewCanvas,0,0,width,height);ctx.restore();
@@ -389,7 +387,7 @@ async function renderPass(interactive=false){
  interactiveRenderActive=false;
 }
 function scheduleSave(){if(!state)return;state.updatedAt=Date.now();$("saveState").textContent="Saving…";clearTimeout(saveTimer);saveTimer=setTimeout(async()=>{try{const thumb=await new Promise(resolve=>canvas.toBlob(resolve,"image/jpeg",.72));state.thumbnail=thumb;await putProject(state);$("saveState").textContent="✓ Auto-saved";}catch(e){$("saveState").textContent="Save failed";toast("Could not save this project: "+e.message)}},650)}
-function setState(next){manualPatchSource=null;selectionProtectionCache=null;state=next;state.cutouts=Array.isArray(state.cutouts)?state.cutouts:[];state.showGuides=!!state.showGuides;if(!state.adjust)state.adjust={brightness:100,contrast:100,saturation:100,hue:0,temperature:0,exposure:0,blur:0,vignette:0,highlights:0,shadows:0,sharpness:0,straighten:0,blackPoint:0,whitePoint:255,curveGamma:100,hslHue:0,hslSaturation:0,hslLightness:0,colorRange:"all",colorMixHue:0,colorMixSaturation:0,colorMixLightness:0,redBalance:0,greenBalance:0,blueBalance:0,filter:"none"};else Object.assign(state.adjust,{highlights:state.adjust.highlights??0,shadows:state.adjust.shadows??0,sharpness:state.adjust.sharpness??0,straighten:state.adjust.straighten??0,blackPoint:state.adjust.blackPoint??0,whitePoint:state.adjust.whitePoint??255,curveGamma:state.adjust.curveGamma??100,hslHue:state.adjust.hslHue??0,hslSaturation:state.adjust.hslSaturation??0,hslLightness:state.adjust.hslLightness??0,colorRange:state.adjust.colorRange||"all",colorMixHue:state.adjust.colorMixHue??0,colorMixSaturation:state.adjust.colorMixSaturation??0,colorMixLightness:state.adjust.colorMixLightness??0,redBalance:state.adjust.redBalance??0,greenBalance:state.adjust.greenBalance??0,blueBalance:state.adjust.blueBalance??0});if(!state.originalSnapshot)state.originalSnapshot=makeOriginalSnapshot(state);selectedId=state.selectedLayerId||null;selectedLayerIds=new Set(selectedId?[selectedId]:[]);lastLayerClickId=selectedId;transformGesture=null;if(!Array.isArray(state.layerGroups))state.layerGroups=[];const validGroups=new Set(state.layerGroups.map(group=>group.id));state.layers.forEach(layer=>{if(layer.groupId&&!validGroups.has(layer.groupId))delete layer.groupId});state.layerGroups=state.layerGroups.filter(group=>state.layers.some(layer=>layer.groupId===group.id));paintLayerId=state.layers.find(layer=>layer.type==="paint")?.id||null;cloneSource=null;cloneGesture=null;cropRect=null;cropStart=null;$("cropModal").classList.add("hidden");activeStroke=null;activePointerMode=null;dragging=null;selectionRect=null;setActiveTool("selectLayer");zoomLevel=100;autoFitZoom=true;$("backgroundColor").value=/^#[0-9a-f]{6}$/i.test(state.background||"")?state.background:"#ffffff";$("safeAreaGuidesBtn").textContent=state.showGuides?"Hide Guides":"Show Guides";activateRail("basic");showScreen("workspace");fitZoom();render().then(scheduleSave);updateHistoryButtons()}
+function setState(next){manualPatchSource=null;selectionProtectionCache=null;state=next;state.showGuides=!!state.showGuides;if(!state.adjust)state.adjust={brightness:100,contrast:100,saturation:100,hue:0,temperature:0,exposure:0,blur:0,vignette:0,highlights:0,shadows:0,sharpness:0,straighten:0,blackPoint:0,whitePoint:255,curveGamma:100,hslHue:0,hslSaturation:0,hslLightness:0,colorRange:"all",colorMixHue:0,colorMixSaturation:0,colorMixLightness:0,redBalance:0,greenBalance:0,blueBalance:0,filter:"none"};else Object.assign(state.adjust,{highlights:state.adjust.highlights??0,shadows:state.adjust.shadows??0,sharpness:state.adjust.sharpness??0,straighten:state.adjust.straighten??0,blackPoint:state.adjust.blackPoint??0,whitePoint:state.adjust.whitePoint??255,curveGamma:state.adjust.curveGamma??100,hslHue:state.adjust.hslHue??0,hslSaturation:state.adjust.hslSaturation??0,hslLightness:state.adjust.hslLightness??0,colorRange:state.adjust.colorRange||"all",colorMixHue:state.adjust.colorMixHue??0,colorMixSaturation:state.adjust.colorMixSaturation??0,colorMixLightness:state.adjust.colorMixLightness??0,redBalance:state.adjust.redBalance??0,greenBalance:state.adjust.greenBalance??0,blueBalance:state.adjust.blueBalance??0});if(!state.originalSnapshot)state.originalSnapshot=makeOriginalSnapshot(state);selectedId=state.selectedLayerId||null;selectedLayerIds=new Set(selectedId?[selectedId]:[]);lastLayerClickId=selectedId;transformGesture=null;if(!Array.isArray(state.layerGroups))state.layerGroups=[];const validGroups=new Set(state.layerGroups.map(group=>group.id));state.layers.forEach(layer=>{if(layer.groupId&&!validGroups.has(layer.groupId))delete layer.groupId});state.layerGroups=state.layerGroups.filter(group=>state.layers.some(layer=>layer.groupId===group.id));paintLayerId=state.layers.find(layer=>layer.type==="paint")?.id||null;cloneSource=null;cloneGesture=null;cropRect=null;cropStart=null;$("cropModal").classList.add("hidden");activeStroke=null;activePointerMode=null;dragging=null;selectionRect=null;setActiveTool("selectLayer");zoomLevel=100;autoFitZoom=true;$("backgroundColor").value=/^#[0-9a-f]{6}$/i.test(state.background||"")?state.background:"#ffffff";$("safeAreaGuidesBtn").textContent=state.showGuides?"Hide Guides":"Show Guides";activateRail("basic");showScreen("workspace");fitZoom();render().then(scheduleSave);updateHistoryButtons()}
 async function openExisting(projectId){const project=await getProject(projectId);if(!project){toast("This saved project could not be found.");return}try{history.replaceState(null,"",location.pathname+"?id="+encodeURIComponent(projectId))}catch(e){}$("backgroundColor").value=/^#[0-9a-f]{6}$/i.test(project.background||"")?project.background:"#ffffff";$("safeAreaGuidesBtn").textContent=project.showGuides?"Hide Guides":"Show Guides";undoStack=[];redoStack=[];compareMode=false;setState(project)}
 async function openNew(project){try{history.replaceState(null,"",location.pathname)}catch(e){}$("backgroundColor").value=/^#[0-9a-f]{6}$/i.test(project.background||"")?project.background:"#ffffff";$("safeAreaGuidesBtn").textContent=project.showGuides?"Hide Guides":"Show Guides";undoStack=[];redoStack=[];setState(project)}
 async function refreshRecent(){const list=$("recentGrid");try{const items=await allProjects();$("recentCount").textContent=items.length+" saved on this device";if(!items.length){list.innerHTML='<div class="empty-state">No saved projects yet. Create a project or upload a photo to get started.</div>';return}list.replaceChildren();items.slice(0,8).forEach(item=>{const card=document.createElement("article");card.className="recent-card";const thumb=document.createElement("div");thumb.className="recent-thumb";if(item.thumbnail){const img=document.createElement("img");img.src=URL.createObjectURL(item.thumbnail);img.alt="";thumb.append(img)}else thumb.textContent="🖼️";const info=document.createElement("div");info.className="recent-info";const title=document.createElement("strong");title.textContent=item.name||"Untitled";const date=document.createElement("small");date.textContent=new Date(item.updatedAt||Date.now()).toLocaleString();const buttons=document.createElement("div");buttons.className="recent-buttons";const open=document.createElement("button");open.className="btn small primary";open.textContent="Open";open.addEventListener("click",()=>openExisting(item.id));const rename=document.createElement("button");rename.className="btn small";rename.textContent="Rename";rename.addEventListener("click",()=>openRenameModal(item));const copy=document.createElement("button");copy.className="btn small";copy.textContent="Duplicate";copy.addEventListener("click",()=>duplicateProject(item.id));const del=document.createElement("button");del.className="btn small";del.textContent="Delete";del.addEventListener("click",()=>openDeleteProjectModal(item));buttons.append(open,rename,copy,del);info.append(title,date,buttons);card.append(thumb,info);list.append(card)})}catch(e){list.innerHTML='<div class="empty-state">Project storage is unavailable in this browser.</div>'}}
@@ -725,7 +723,7 @@ async async function createCutoutEntry(bounds,maskSelection){
  }else{maskContext.fillStyle="#fff";maskContext.fillRect(0,0,width,height)}
  const blob=await new Promise(resolve=>maskCanvas.toBlob(resolve,"image/png"));
  if(!blob)throw new Error("Could not save the selected-area mask.");
- return{blob,x:Math.round(bounds.x),y:Math.round(bounds.y),w:width,h:height};
+ return{id:id(),type:"cutout",name:"Removed Area",visible:true,opacity:100,blob,x:Math.round(bounds.x),y:Math.round(bounds.y),w:width,h:height};
 }
 async function cropCurrentSelection(){
  if(!state)return;
@@ -734,7 +732,7 @@ async function cropCurrentSelection(){
  if(bounds.w<2||bounds.h<2){toast("Choose a larger selection area.");return}
  try{
   const cutout=await createCutoutEntry(bounds,!!selectionMask);
-  pushHistory();state.cutouts=Array.isArray(state.cutouts)?state.cutouts:[];state.cutouts.push(cutout);
+  pushHistory();state.layers.push(cutout);
   delete state.selectionLock;selectionProtectionCache=null;clearSelection(false);setActiveTool("move");
   await render();scheduleSave();toast("Selected area removed. Everything outside it has been preserved. You can undo this.");
  }catch(error){toast("Could not remove this selection: "+(error.message||"Please try again."))}
@@ -943,7 +941,7 @@ async function applyCrop(){
  if(w<8||h<8){toast("Choose a larger area to remove.");return}
  try{
   const cutout=await createCutoutEntry({x,y,w,h},false);
-  pushHistory();state.cutouts=Array.isArray(state.cutouts)?state.cutouts:[];state.cutouts.push(cutout);
+  pushHistory();state.layers.push(cutout);
   cropRect=null;cropStart=null;selectionRect=null;selectionMask=null;activePointerMode=null;$("cropModal").classList.add("hidden");setActiveTool("move");
   await render();scheduleSave();toast("Selected area removed. The rest of the image and canvas size are preserved. You can undo this.");
  }catch(error){toast("Could not remove this area: "+(error.message||"Please try again."))}
