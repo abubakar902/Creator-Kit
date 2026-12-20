@@ -583,7 +583,8 @@ function beginPaint(point,tool){
  const previousSelectedId=selectedId,existing=state.layers.find(item=>item.id===paintLayerId&&item.type==="paint");
  const layer=ensurePaintLayer(),oldIndex=state.layers.indexOf(layer);
  pushPaintStrokeHistory(layer,!existing,oldIndex,previousSelectedId);
- if(oldIndex>=0&&oldIndex!==state.layers.length-1)state.layers.push(state.layers.splice(oldIndex,1)[0]);
+ // Keep an existing paint layer at its user-defined stack position. Starting a
+ // new brush/eraser stroke must not silently move it above text or image layers.
  selectedId=layer.id;state.selectedLayerId=layer.id;
  activeStroke={tool,points:[point],size:Number($("brushSize").value)||24,color:readBrushColor(),opacity:Number($("brushOpacity").value)||100};
  layer.strokes.push(activeStroke);activePointerMode="paint";livePaintRasterState=null;render(true);
