@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
-const [html, client, worker, privacy] = await Promise.all([
+const [html, client, worker, privacy, videoScript, videoHtml, doctorApp] = await Promise.all([
   readFile(new URL("../index.html", import.meta.url), "utf8"),
   readFile(new URL("../index-tools.js", import.meta.url), "utf8"),
   readFile(new URL("../cloudflare-worker/trivexaai-worker-auth.js", import.meta.url), "utf8"),
