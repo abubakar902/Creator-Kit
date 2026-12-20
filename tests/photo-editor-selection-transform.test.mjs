@@ -41,3 +41,10 @@ test("Brush and Paint Bucket layers render in their actual layer-stack position"
   assert.match(app, /for\(const layer of state\.layers\)\{\s*if\(layer\.type==="paint"\|\|layer\.type==="fill"\)\{\s*c\.save\(\);c\.filter="none";await drawLayer\(c,layer\);c\.restore\(\);/);
   assert.doesNotMatch(app, /for\(const layer of paintOverlays\)await drawLayer\(c,layer\)/);
 });
+
+test("Starting a brush or eraser stroke does not reorder an existing paint layer", () => {
+  const beginPaint = app.match(/function beginPaint\(point,tool\)\{([\s\S]*?)\n\}/)?.[1] || "";
+  assert.ok(beginPaint, "beginPaint implementation should exist");
+  assert.match(beginPaint, /pushPaintStrokeHistory\(layer,!existing,oldIndex,previousSelectedId\)/);
+  assert.doesNotMatch(beginPaint, /state\.layers\.push\(state\.layers\.splice\(oldIndex,1\)\[0\]\)/);
+});
