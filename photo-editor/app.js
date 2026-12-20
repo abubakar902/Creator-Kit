@@ -341,7 +341,6 @@ async function renderPass(interactive=false){
  if(state.background!=="transparent"){c.fillStyle=state.background||"#fff";c.fillRect(0,0,width,height)}
  const a=compareMode?{brightness:100,contrast:100,saturation:100,hue:0,temperature:0,exposure:0,blur:0,vignette:0,highlights:0,shadows:0,sharpness:0,straighten:0,blackPoint:0,whitePoint:255,curveGamma:100,hslHue:0,hslSaturation:0,hslLightness:0,colorRange:"all",colorMixHue:0,colorMixSaturation:0,colorMixLightness:0,redBalance:0,greenBalance:0,blueBalance:0,filter:"none"}:state.adjust;
  const exposureFactor=Math.pow(2,(a.exposure||0)/100);
- const paintOverlays=state.layers.filter(layer=>layer.type==="paint"||layer.type==="fill");
  c.save();
  c.filter="brightness("+(a.brightness*exposureFactor)+"%) contrast("+a.contrast+"%) saturate("+a.saturation+"%) hue-rotate("+(a.hue||0)+"deg) blur("+(a.blur||0)+"px)";
  if((a.temperature||0)>0)c.filter+=" sepia("+Math.min(.45,a.temperature/220)+")";
@@ -351,8 +350,10 @@ async function renderPass(interactive=false){
  if(a.filter==="cinematic")c.filter+=" contrast(1.12) saturate(.88)";
  if(a.filter==="vintage")c.filter+=" sepia(.48) contrast(1.08) saturate(.82)";
  if(!compareMode&&(a.straighten||0)!==0){c.translate(width/2,height/2);c.rotate((a.straighten||0)*Math.PI/180);c.translate(-width/2,-height/2)}
- for(const layer of state.layers)if(layer.type!=="paint"&&layer.type!=="fill"){
-  if(layer.type==="cutout"){
+ for(const layer of state.layers){
+  if(layer.type==="paint"||layer.type==="fill"){
+   c.save();c.filter="none";await drawLayer(c,layer);c.restore();
+  }else if(layer.type==="cutout"){
    if(layer.visible!==false){try{const mask=await openBlob(layer.blob);c.save();c.filter="none";c.globalCompositeOperation="destination-out";c.drawImage(mask,layer.x,layer.y,layer.w,layer.h);c.restore()}catch(error){}}
   }else await drawLayer(c,layer);
  }
@@ -365,11 +366,7 @@ async function renderPass(interactive=false){
  }
  const livePainting=activePointerMode==="paint"&&!!activeStroke;
  if(!compareMode&&!livePainting)await applyAdvancedColorAdjustments(c);
- // Paint and bucket layers keep their selected colors instead of inheriting photo color grading.
- c.save();c.filter="none";
- if(!compareMode&&(a.straighten||0)!==0){c.translate(width/2,height/2);c.rotate((a.straighten||0)*Math.PI/180);c.translate(-width/2,-height/2)}
- for(const layer of paintOverlays)await drawLayer(c,layer);
- c.restore();
+
  if(usingPreviewCanvas){
   ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.filter="none";ctx.globalAlpha=1;ctx.globalCompositeOperation="source-over";
   ctx.clearRect(0,0,width,height);ctx.drawImage(interactionPreviewCanvas,0,0,width,height);ctx.restore();
