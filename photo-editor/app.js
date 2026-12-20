@@ -305,7 +305,8 @@ let renderRunning=false,renderPending=false,renderNeedsFull=true,renderTask=Prom
 let adjustmentPreviewActive=false,adjustmentPreviewFrame=0;
 let interactionPreviewCanvas=null,interactionPreviewContext=null;
 let currentRenderScaleX=1,currentRenderScaleY=1;
-// Keep interactive canvas renders at native resolution; downscaled previews made the image look blurry while editing.\nconst INTERACTION_PREVIEW_MAX_PIXELS=Number.POSITIVE_INFINITY;
+// Keep interactive canvas renders at native resolution; downscaled previews made the image look blurry while editing.
+const INTERACTION_PREVIEW_MAX_PIXELS=Number.POSITIVE_INFINITY;
 let layerTransformPreviewActive=false,layerPreviewFrame=0,interactiveRenderActive=false;
 let livePaintRasterState=null;
 function requestLayerPreview(){
