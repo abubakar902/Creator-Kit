@@ -60,3 +60,9 @@ test("Paint raster cache signature includes every stroke point", () => {
   assert.match(app, /pathHash=Math\.imul\(pathHash\^y,16777619\)/);
   assert.match(app, /points\.length,pathHash/);
 });
+
+test("Clone Stamp and Healing use a continuous round stroke mask without gaps", () => {
+  assert.match(app, /const points=stroke\.points\|\|\[\];\s*if\(points\.length\)\{\s*sc\.beginPath\(\)/);
+  assert.match(app, /sc\.lineCap="round";sc\.lineJoin="round";sc\.stroke\(\)/);
+  assert.match(app, /sc\.clip\(\);sc\.drawImage\(source,dx,dy,src\.w,src\.h\)/);
+});
