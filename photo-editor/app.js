@@ -237,12 +237,16 @@ async function getRasterizedLayer(layer,excludeActive=false){
      const source=await openBlob(stroke.sourceBlob),src=stroke.sourceRect||{x:0,y:0,w:source.width,h:source.height};
      const dx=src.x-(stroke.offsetX||0),dy=src.y-(stroke.offsetY||0);
      sc.save();sc.globalAlpha=(stroke.opacity??100)/100;sc.filter=stroke.tool==="healing"?"blur(0.75px)":"none";
-     const points=stroke.points||[];
+     const points=stroke.points||[],radius=Math.max(1,(stroke.size||24)/2);
      if(points.length){
       sc.beginPath();
-      if(points.length===1)sc.arc(points[0].x,points[0].y,stroke.size/2,0,Math.PI*2);
-      else{sc.moveTo(points[0].x,points[0].y);for(let i=1;i<points.length;i++)sc.lineTo(points[i].x,points[i].y);sc.lineWidth=stroke.size;sc.lineCap="round";sc.lineJoin="round";sc.stroke()}
-      sc.clip();sc.drawImage(source,dx,dy,src.w,src.h);
+      const addDot=point=>sc.arc(point.x,point.y,radius,0,Math.PI*2);
+      addDot(points[0]);
+      for(let i=1;i<points.length;i++){
+       const from=points[i-1],to=points[i],distance=Math.hypot(to.x-from.x,to.y-from.y),steps=Math.max(1,Math.ceil(distance/Math.max(1,radius*.4)));
+       for(let step=1;step<=steps;step++){const t=step/steps;addDot({x:from.x+(to.x-from.x)*t,y:from.y+(to.y-from.y)*t})}
+      }
+      sc.fill();sc.clip();sc.drawImage(source,dx,dy,src.w,src.h);
      }
      sc.restore();
     }catch(error){}
