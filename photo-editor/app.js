@@ -1173,6 +1173,7 @@ canvas.addEventListener("pointerdown",async e=>{
   const image=selected();
   if(e.altKey){
    if(!image||image.type!=="image"){toast("Select an image layer first, then Alt-click a clean source area.");return}
+   if(!pointHitsLayer(image,p)){toast("Alt-click inside the selected image to set a Clone or Healing source.");return}
    const sourceCanvas=document.createElement("canvas");sourceCanvas.width=state.width;sourceCanvas.height=state.height;const sourceContext=sourceCanvas.getContext("2d");await drawLayer(sourceContext,image);const sourceBlob=await new Promise(resolve=>sourceCanvas.toBlob(resolve,"image/png"));if(!sourceBlob){toast("Could not capture the selected image source.");return}cloneSource={x:p.x,y:p.y,layer:{blob:sourceBlob,x:0,y:0,w:state.width,h:state.height}};
    toast(activeTool==="healing"?"Healing source set. Drag over the mark to repair it.":"Clone source set. Drag where you want to copy pixels.");return;
   }
