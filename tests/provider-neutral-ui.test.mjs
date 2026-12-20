@@ -44,7 +44,7 @@ test("Channel Doctor progress does not identify the provider or model", async ()
   assert.match(source, /neutralUserMessage/);
 });
 
-test("Worker removes provider metadata and raw error details from public AI responses", async () => {
+test("Worker removes raw provider diagnostics from public AI error responses", async () => {
   const source = await read("cloudflare-worker/trivexaai-worker-auth.js");
   assert.match(source, /const PUBLIC_AI_ACTIONS = new Set/);
   assert.match(source, /delete publicData\.details/);
