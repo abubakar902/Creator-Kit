@@ -2846,7 +2846,7 @@ function aiRenderPlan(plan){
  $("aiPreviewPlanBtn").disabled=plan.needsClarification||!plan.operations.length;
  aiSetBusy(false);
  if(plan.needsClarification){
-  aiSetStatus("Gemini needs one clarification. The question appears above the Step 2 input. Add your answer in that prompt box, then try again.");
+  aiSetStatus("One clarification is needed. Answer the question above, then try again.");
   requestAnimationFrame(()=>{
    const field=$("aiEditPrompt");
    field.focus({preventScroll:true});
@@ -2875,8 +2875,8 @@ async function generateAiEditPlan(){
   if(!response.ok){
    if(response.status===401)throw new Error("Please sign in with Google again. Your AI request could not be authenticated.");
    if(response.status===403)throw new Error("AI Editor requires an invitation or admin approval for advanced access.");
-   if(response.status===429)throw new Error(data.code==="TOOL_RATE_LIMITED"?"Your account has reached the short-term request limit for this tool. Please wait a moment and try again.":data.code==="AI_EDITOR_GEMINI_FAILED"?"Gemini has temporarily limited AI edit-plan requests. Please wait a moment and try again.":data.error||"AI Editor requests are temporarily limited. Please try again shortly.");
-   throw new Error(data.error||"The AI edit plan could not be prepared. Please try again.");
+   if(response.status===429)throw new Error(data.code==="TOOL_RATE_LIMITED"?"Your account has reached the short-term request limit for this tool. Please wait a moment and try again.":data.code==="AI_EDITOR_GEMINI_FAILED"?"This feature is temporarily busy. Please wait a moment and try again.":aiNeutralUserMessage(data.error,"Requests are temporarily limited. Please try again shortly."));
+   throw new Error(aiNeutralUserMessage(data.error,"The edit plan could not be prepared. Please try again."));
   }
   const raw=aiParsePlan(data.text);
   const plan=aiValidatePlan(raw);
@@ -2885,11 +2885,12 @@ async function generateAiEditPlan(){
  }catch(error){
   aiCurrentPlan=null;
   $("aiPlanCard").hidden=true;
-  aiSetStatus(aiFriendlyConnectionError(error,"AI Editor"),error?.name==="TypeError"?"error":"");
+  aiSetStatus(aiNeutralUserMessage(aiFriendlyConnectionError(error,"AI Editor"),"The edit plan could not be prepared. Please try again."),error?.name==="TypeError"?"error":"");
  }finally{
   aiSetBusy(false);
  }
 }
+function aiNeutralUserMessage(value,fallback="This feature is temporarily unavailable. Please try again."){const message=String(value||"").trim();return !message||/\b(?:gemini|openrouter|claude|openai|anthropic|gpt[-\s]?\d|flash[-\s]?lite|provider|model)\b/i.test(message)?fallback:message;}
 function aiSetPromptWriterStatus(message){
  $("aiPromptWriterStatus").textContent=String(message||"");
 }
@@ -2901,14 +2902,14 @@ async function generateAiPrompt(){
  if(!auth?.currentUser){aiSetPromptWriterStatus("Your Google sign-in session has expired. Please sign in again.");return;}
  aiPromptWriterBusy=true;
  $("aiPromptWriterStatus").style.color="";
- $("aiPromptWriterGenerateBtn").textContent="Gemini is creating your prompt…";
+ $("aiPromptWriterGenerateBtn").textContent="Generating prompt…";
 
  $("aiPromptWriterQuestion").hidden=true;
  $("aiPromptWriterResultWrap").hidden=true;
  $("aiPromptWriterResult").value="";
  $("aiPromptWriterOutputPlaceholder").hidden=false;
- $("aiPromptWriterOutputPlaceholder").textContent="Preparing Gemini's response…";
- aiSetPromptWriterStatus("Gemini is converting your request into a clear Video Studio editing prompt…");
+ $("aiPromptWriterOutputPlaceholder").textContent="Preparing your result…";
+ aiSetPromptWriterStatus("Preparing your editing prompt…");
  aiSetBusy(false);
  try{
   const token=await auth.currentUser.getIdToken();
@@ -2926,8 +2927,8 @@ async function generateAiPrompt(){
   if(!response.ok){
    if(response.status===401)throw new Error("Please sign in with Google again. Your request could not be authenticated.");
    if(response.status===403)throw new Error("AI Prompt Writer requires an invitation or admin approval for advanced access.");
-   if(response.status===429)throw new Error(data.code==="TOOL_RATE_LIMITED"?"Your account has reached the short-term request limit for this tool. Please wait a moment and try again.":data.code==="AI_PROMPT_WRITER_GEMINI_FAILED"?"Gemini has temporarily limited prompt-generation requests. Please wait a moment and try again.":data.error||"Prompt generation is temporarily limited. Please try again shortly.");
-   throw new Error(data.error||"The prompt could not be generated. Please try again.");
+   if(response.status===429)throw new Error(data.code==="TOOL_RATE_LIMITED"?"Your account has reached the short-term request limit for this tool. Please wait a moment and try again.":data.code==="AI_PROMPT_WRITER_GEMINI_FAILED"?"This feature is temporarily busy. Please wait a moment and try again.":aiNeutralUserMessage(data.error,"Prompt generation is temporarily limited. Please try again shortly."));
+   throw new Error(aiNeutralUserMessage(data.error,"The prompt could not be generated. Please try again."));
   }
   if(data.needsClarification===true){
    $("aiPromptWriterQuestionText").textContent=data.question||"One detail needs clarification. Please update your request.";
@@ -2935,7 +2936,7 @@ async function generateAiPrompt(){
    $("aiPromptWriterResultWrap").hidden=true;
    $("aiPromptWriterOutputPlaceholder").hidden=false;
    $("aiPromptWriterOutputPlaceholder").textContent="Your final prompt will appear here after you answer the clarification question.";
-   aiSetPromptWriterStatus("Gemini needs one clarification. Read the question above the input, add your answer in the same box, then click Generate Prompt again.");
+   aiSetPromptWriterStatus("One clarification is needed. Answer the question above, then generate the prompt again.");
    requestAnimationFrame(()=>{
     const field=$("aiPromptWriterInput");
     field.focus({preventScroll:true});
@@ -3431,10 +3432,10 @@ function wireAiEditorAssistant(){
   $("aiPromptWriterOutputPlaceholder").hidden=false;
   const hasQuestion=!$("aiPromptWriterQuestion").hidden;
   $("aiPromptWriterOutputPlaceholder").textContent=hasQuestion
-   ?"Your final prompt will appear here after you answer Gemini's question."
+   ?"Your final prompt will appear here after you answer the question."
    :"Your generated prompt will appear here.";
   aiSetPromptWriterStatus(hasQuestion
-   ?"Gemini's question is visible above. Add your answer in this input box, then click Generate Prompt again."
+   ?"The question is visible above. Add your answer in this input box, then click Generate Prompt again."
    :"Request updated. Generate a new prompt.");
  });
  $("aiPromptWriterInput").addEventListener("keydown",event=>{
