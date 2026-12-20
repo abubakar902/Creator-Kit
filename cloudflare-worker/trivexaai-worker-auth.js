@@ -1933,8 +1933,26 @@ const legacyWorker = {
       "Access-Control-Expose-Headers": "Content-Disposition"
     };
 
-    const reply = (data, status = 200) =>
-      Response.json(data, { status, headers: corsHeaders });
+    let activeAction = "";
+    const PUBLIC_AI_ACTIONS = new Set([
+      "generate_text","generate_image","generate_voice","paragraph_humanize","paragraph_humanizer_analyze","image_math_ocr",
+      "video_studio","video_studio_create","video_studio_export","video_studio_ai_assistant","transcribe_audio","shorts_analyze","shorts_caption",
+      "ai_editing_assistant","ai_prompt_writer","creator_intelligence_generate","channel_doctor_audit","channel_doctor_conversation",
+      "photo_editor_prompt_writer","photo_editor_thumbnail_critic","storyboard_breakdown"
+    ]);
+    const reply = (data, status = 200) => {
+      let publicData = data;
+      if (PUBLIC_AI_ACTIONS.has(activeAction) && data && typeof data === "object" && !Array.isArray(data)) {
+        publicData = { ...data };
+        delete publicData.model;
+        delete publicData.provider;
+        delete publicData.details;
+        if (typeof publicData.error === "string" && /\\b(?:gemini|openrouter|claude|openai|anthropic|gpt[-\\s]?\\d|flash[-\\s]?lite|provider|model)\\b/i.test(publicData.error)) {
+          publicData.error = "This feature is temporarily unavailable. Please try again.";
+        }
+      }
+      return Response.json(publicData, { status, headers: corsHeaders });
+    };
 
     if (request.method === "OPTIONS") {
       return new Response(null, { status: 204, headers: corsHeaders });
@@ -1951,6 +1969,7 @@ const legacyWorker = {
       } catch {
         return reply({ error: "Send a valid JSON request." }, 400);
       }
+      activeAction = String(body?.action || "");
 
       // Retry transient Gemini network/server failures so a temporary 503 does not instantly fail the editor.
       const fetchGeminiWithRetry = async (url, options) => {
