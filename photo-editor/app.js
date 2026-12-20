@@ -237,7 +237,13 @@ async function getRasterizedLayer(layer,excludeActive=false){
      const source=await openBlob(stroke.sourceBlob),src=stroke.sourceRect||{x:0,y:0,w:source.width,h:source.height};
      const dx=src.x-(stroke.offsetX||0),dy=src.y-(stroke.offsetY||0);
      sc.save();sc.globalAlpha=(stroke.opacity??100)/100;sc.filter=stroke.tool==="healing"?"blur(0.75px)":"none";
-     for(const point of stroke.points||[]){sc.save();sc.beginPath();sc.arc(point.x,point.y,stroke.size/2,0,Math.PI*2);sc.clip();sc.drawImage(source,dx,dy,src.w,src.h);sc.restore()}
+     const points=stroke.points||[];
+     if(points.length){
+      sc.beginPath();
+      if(points.length===1)sc.arc(points[0].x,points[0].y,stroke.size/2,0,Math.PI*2);
+      else{sc.moveTo(points[0].x,points[0].y);for(let i=1;i<points.length;i++)sc.lineTo(points[i].x,points[i].y);sc.lineWidth=stroke.size;sc.lineCap="round";sc.lineJoin="round";sc.stroke()}
+      sc.clip();sc.drawImage(source,dx,dy,src.w,src.h);
+     }
      sc.restore();
     }catch(error){}
     continue;
