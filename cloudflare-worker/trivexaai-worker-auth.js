@@ -1947,7 +1947,7 @@ const legacyWorker = {
         delete publicData.model;
         delete publicData.provider;
         delete publicData.details;
-        if (typeof publicData.error === "string" && /\\b(?:gemini|openrouter|claude|openai|anthropic|gpt[-\\s]?\\d|flash[-\\s]?lite|provider|model)\\b/i.test(publicData.error)) {
+        if (typeof publicData.error === "string" && /\b(?:gemini|openrouter|claude|openai|anthropic|gpt[-\s]?\d|flash[-\s]?lite|provider|model)\b/i.test(publicData.error)) {
           publicData.error = "This feature is temporarily unavailable. Please try again.";
         }
       }
