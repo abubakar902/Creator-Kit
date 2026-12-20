@@ -205,7 +205,7 @@ function paintLayerSignature(layer,excludeStroke=null){
 }
 async function getRasterizedLayer(layer,excludeActive=false){
  const isFill=layer.type==="fill",pixels=isFill?layer.pixels:null;
- const useScaledPreview=layer.type==="paint"&&(currentRenderScaleX<.999||currentRenderScaleY<.999);
+ const useScaledPreview=false; // Paint and Eraser rasters stay at the document’s full resolution.
  const width=useScaledPreview?Math.max(1,Math.round(state.width*currentRenderScaleX)):state.width;
  const height=useScaledPreview?Math.max(1,Math.round(state.height*currentRenderScaleY)):state.height;
  const excluded=excludeActive?activeStroke:null;
@@ -295,7 +295,7 @@ let renderRunning=false,renderPending=false,renderNeedsFull=true,renderTask=Prom
 let adjustmentPreviewActive=false,adjustmentPreviewFrame=0;
 let interactionPreviewCanvas=null,interactionPreviewContext=null;
 let currentRenderScaleX=1,currentRenderScaleY=1;
-const INTERACTION_PREVIEW_MAX_PIXELS=120000;
+// Keep interactive canvas renders at native resolution; downscaled previews made the image look blurry while editing.\nconst INTERACTION_PREVIEW_MAX_PIXELS=Number.POSITIVE_INFINITY;
 let layerTransformPreviewActive=false,layerPreviewFrame=0,interactiveRenderActive=false;
 let livePaintRasterState=null;
 function requestLayerPreview(){
