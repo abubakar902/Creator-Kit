@@ -48,3 +48,10 @@ test("Starting a brush or eraser stroke does not reorder an existing paint layer
   assert.match(beginPaint, /pushPaintStrokeHistory\(layer,!existing,oldIndex,previousSelectedId\)/);
   assert.doesNotMatch(beginPaint, /state\.layers\.push\(state\.layers\.splice\(oldIndex,1\)\[0\]\)/);
 });
+
+test("Text fill and outline color changes create Undo history before editing", () => {
+  assert.match(app, /let textColorHistoryReady=false;const beginTextColor=\(\)=>\{if\(state&&selectedTargets\(\)\.some\(layer=>layer\.type==="text"\)&&!textColorHistoryReady\)\{pushHistory\(\);textColorHistoryReady=true\}\}/);
+  assert.match(app, /let textOutlineColorHistoryReady=false;const beginTextOutlineColor=\(\)=>\{if\(state&&selectedTargets\(\)\.some\(layer=>layer\.type==="text"\)&&!textOutlineColorHistoryReady\)\{pushHistory\(\);textOutlineColorHistoryReady=true\}\}/);
+  assert.match(app, /\$\("textColor"\)\.addEventListener\("change",\(\)=>\{textColorHistoryReady=false;/);
+  assert.match(app, /\$\("textOutlineColor"\)\.addEventListener\("change",\(\)=>\{textOutlineColorHistoryReady=false;/);
+});
