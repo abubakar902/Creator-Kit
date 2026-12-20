@@ -193,8 +193,14 @@ function blobIdentity(blob){if(!blob||typeof blob!=="object")return 0;let value=
 function paintLayerSignature(layer,excludeStroke=null){
  const strokes=(layer.strokes||[]).filter(stroke=>stroke!==excludeStroke);
  return strokes.map(stroke=>{
-  const points=stroke.points||[],last=points[points.length-1]||{},src=stroke.sourceRect||{};
-  return [stroke.tool,stroke.color,stroke.size,stroke.opacity,points.length,last.x,last.y,stroke.offsetX,stroke.offsetY,src.x,src.y,src.w,src.h,blobIdentity(stroke.sourceBlob)].join(":");
+  const points=stroke.points||[],src=stroke.sourceRect||{};
+  // Hash every point so same-length edits with an unchanged endpoint invalidate the raster.
+  let pathHash=2166136261;
+  for(const point of points){
+   const x=Math.round((Number(point.x)||0)*100),y=Math.round((Number(point.y)||0)*100);
+   pathHash=Math.imul(pathHash^x,16777619);pathHash=Math.imul(pathHash^y,16777619);
+  }
+  return [stroke.tool,stroke.color,stroke.size,stroke.opacity,points.length,pathHash,stroke.offsetX,stroke.offsetY,src.x,src.y,src.w,src.h,blobIdentity(stroke.sourceBlob)].join(":");
  }).join("|");
 }
 async function getRasterizedLayer(layer,excludeActive=false){
