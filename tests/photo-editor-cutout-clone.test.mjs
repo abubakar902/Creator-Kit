@@ -30,3 +30,13 @@ test("Clone Stamp can sample one image layer and paint onto a different selected
   assert.match(app, /sourceBlob:source\.layer\.blob/);
   assert.match(app, /Select another image layer, then drag to paint from that source/);
 });
+
+
+test("Canvas resize scales paint strokes and resamples Paint Bucket pixels", () => {
+  assert.match(app, /if\(layer\.type==="paint"&&Array\.isArray\(layer\.strokes\)\)/);
+  assert.match(app, /point\.x\*=sx;point\.y\*=sy/);
+  assert.match(app, /stroke\.size\*=scale/);
+  assert.match(app, /else if\(layer\.type==="fill"&&layer\.pixels\)/);
+  assert.match(app, /const resized=new Uint8ClampedArray\(w\*h\*4\)/);
+  assert.match(app, /layerRasterCache=new WeakMap\(\);livePaintRasterState=null/);
+});
