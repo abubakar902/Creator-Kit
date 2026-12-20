@@ -1193,7 +1193,7 @@ canvas.addEventListener("pointermove",e=>{
   const start=cloneGesture.start;if(Math.hypot(p.x-start.x,p.y-start.y)<2.5)return;
   const source=cloneGesture.source,tool=cloneGesture.tool,previousSelectedId=selectedId,existing=state.layers.find(item=>item.id===paintLayerId&&item.type==="paint");
   const layer=ensurePaintLayer(),previousLayerIndex=state.layers.indexOf(layer);pushPaintStrokeHistory(layer,!existing,previousLayerIndex,previousSelectedId);
-  if(previousLayerIndex>=0&&previousLayerIndex!==state.layers.length-1)state.layers.push(state.layers.splice(previousLayerIndex,1)[0]);
+  // Clone and Healing strokes must preserve the paint layer position too.
   selectedId=layer.id;state.selectedLayerId=layer.id;
   activeStroke={tool,points:[start,p],size:Number($("brushSize").value)||24,opacity:Number($("brushOpacity").value)||100,sourceBlob:source.layer.blob,sourceRect:{x:source.layer.x,y:source.layer.y,w:source.layer.w,h:source.layer.h},offsetX:source.x-start.x,offsetY:source.y-start.y};
   layer.strokes.push(activeStroke);cloneGesture=null;activePointerMode="paint";render(true);return;
