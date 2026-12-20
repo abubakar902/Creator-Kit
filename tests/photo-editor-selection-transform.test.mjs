@@ -27,3 +27,12 @@ test("existing rectangle, lasso, brush and crop tools remain independently wired
     assert.ok(app.includes(`setActiveTool("${tool}")`), `missing existing tool: ${tool}`);
   }
 });
+
+
+test("Selection and Move hit-testing skips full-canvas paint, fill, and cutout layers", () => {
+  assert.match(app, /find\(l=>l\.visible!==false&&!\["paint","fill","cutout"\]\.includes\(l\.type\)&&pointHitsLayer\(l,p\)\)/);
+});
+
+test("Opening a project clears all previous selection and live paint state", () => {
+  assert.match(app, /function setState\(next\)\{manualPatchSource=null;selectionProtectionCache=null;selectionRect=null;selectionMask=null;selectionPoints=\[\];livePaintRasterState=null;state=next;/);
+});
