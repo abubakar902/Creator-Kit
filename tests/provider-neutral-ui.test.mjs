@@ -51,7 +51,8 @@ test("Worker removes provider metadata and raw error details from public AI resp
   assert.match(source, /delete publicData\.provider/);
   assert.match(source, /delete publicData\.details/);
   assert.match(source, /This feature is temporarily unavailable/);
-  const publicActions = source.match(/const PUBLIC_AI_ACTIONS = new Set\(\[([\s\S]*?)\]\);/)?.[1] || "";\n  assert.equal(publicActions.includes("channel_doctor_provider_diagnostic"), false);
+  const publicActions = source.match(/const PUBLIC_AI_ACTIONS = new Set\(\[([\s\S]*?)\]\);/)?.[1] || "";
+  assert.equal(publicActions.includes("channel_doctor_provider_diagnostic"), false);
 });
 
 test("Provider disclosures remain in privacy and consent information", async () => {
