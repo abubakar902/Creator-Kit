@@ -40,3 +40,11 @@ test("Canvas resize scales paint strokes and resamples Paint Bucket pixels", () 
   assert.match(app, /resized=new Uint8ClampedArray\(w\*h\*4\)/);
   assert.match(app, /layerRasterCache=new WeakMap\(\);livePaintRasterState=null/);
 });
+
+test("Crop clears selection protection state so removed pixels stay removed", () => {
+  assert.match(app, /delete state\.selectionLock;selectionProtectionCache=null;\s*cropRect=null;cropStart=null;selectionRect=null;selectionMask=null;selectionPoints=\[\]/);
+});
+
+test("Reset transform clears both horizontal and vertical flips", () => {
+  assert.match(app, /l\.rotation=0;l\.opacity=100;l\.flipX=false;l\.flipY=false/);
+});
