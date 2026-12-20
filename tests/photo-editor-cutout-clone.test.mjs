@@ -61,10 +61,10 @@ test("Paint raster cache signature includes every stroke point", () => {
   assert.match(app, /points\.length,pathHash/);
 });
 
-test("Clone Stamp and Healing use a continuous round stroke mask without gaps", () => {
-  assert.match(app, /const points=stroke\.points\|\|\[\];\s*if\(points\.length\)\{\s*sc\.beginPath\(\)/);
-  assert.match(app, /sc\.lineCap="round";sc\.lineJoin="round";sc\.stroke\(\)/);
-  assert.match(app, /sc\.clip\(\);sc\.drawImage\(source,dx,dy,src\.w,src\.h\)/);
+test("Clone Stamp and Healing use continuous circular masks without gaps", () => {
+  assert.match(app, /const points=stroke\.points\|\|\[\],radius=Math\.max\(1,\(stroke\.size\|\|24\)\/2\)/);
+  assert.match(app, /steps=Math\.max\(1,Math\.ceil\(distance\/Math\.max\(1,radius\*\.4\)\)\)/);
+  assert.match(app, /sc\.fill\(\);sc\.clip\(\);sc\.drawImage\(source,dx,dy,src\.w,src\.h\)/);
 });
 
 test("Image Eraser removes pixels only from the selected image layer", () => {
