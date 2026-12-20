@@ -95,7 +95,7 @@ test("AI generation statuses and failures do not expose provider names", () => {
   assert.match(client, /Reviewing your thumbnail and preparing suggestions/);
   assert.match(client, /Rewriting your paragraph while preserving its meaning/);
   assert.match(client, /Recognizing mathematical notation/);
-  assert.match(worker, /delete publicData\\.details/);
+  assert.match(worker, /delete publicData\.details/);
   assert.match(worker, /This feature is temporarily unavailable/);
 });
 
