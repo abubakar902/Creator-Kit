@@ -36,3 +36,8 @@ test("Selection and Move hit-testing skips full-canvas paint, fill, and cutout l
 test("Opening a project clears all previous selection and live paint state", () => {
   assert.match(app, /function setState\(next\)\{manualPatchSource=null;selectionProtectionCache=null;selectionRect=null;selectionMask=null;selectionPoints=\[\];livePaintRasterState=null;state=next;/);
 });
+
+test("Brush and Paint Bucket layers render in their actual layer-stack position", () => {
+  assert.match(app, /for\(const layer of state\.layers\)\{\s*if\(layer\.type==="paint"\|\|layer\.type==="fill"\)\{\s*c\.save\(\);c\.filter="none";await drawLayer\(c,layer\);c\.restore\(\);/);
+  assert.doesNotMatch(app, /for\(const layer of paintOverlays\)await drawLayer\(c,layer\)/);
+});
