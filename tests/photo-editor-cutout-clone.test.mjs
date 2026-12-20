@@ -37,6 +37,6 @@ test("Canvas resize scales paint strokes and resamples Paint Bucket pixels", () 
   assert.match(app, /point\.x\*=sx;point\.y\*=sy/);
   assert.match(app, /stroke\.size\*=scale/);
   assert.match(app, /else if\(layer\.type==="fill"&&layer\.pixels\)/);
-  assert.match(app, /const resized=new Uint8ClampedArray\(w\*h\*4\)/);
+  assert.match(app, /resized=new Uint8ClampedArray\(w\*h\*4\)/);
   assert.match(app, /layerRasterCache=new WeakMap\(\);livePaintRasterState=null/);
 });
