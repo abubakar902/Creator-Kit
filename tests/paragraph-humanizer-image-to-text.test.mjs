@@ -115,8 +115,8 @@ test("Video Studio uses neutral generation and clarification wording", () => {
 
 test("Channel Doctor checkup progress uses neutral wording", () => {
   assert.match(doctorApp, /Analyzing channel health and available evidence/);
-  assert.doesNotMatch(doctorApp, /Gemini 3\\.5 Flash-Lite primary/i);
-  assert.doesNotMatch(doctorApp, /Gemini 3\\.1 Flash-Lite backup/i);
+  assert.doesNotMatch(doctorApp, /Gemini 3\.5 Flash-Lite primary/i);
+  assert.doesNotMatch(doctorApp, /Gemini 3\.1 Flash-Lite backup/i);
   assert.match(doctorApp, /neutralUserMessage/);
 });
 
