@@ -68,7 +68,7 @@ test("Clone Stamp and Healing use continuous circular masks without gaps", () =>
 });
 
 test("Image Eraser removes pixels only from the selected image layer", () => {
-  assert.match(app, /image\.eraserStrokes\|\|\[\]/);
+  assert.match(app, /layer\\.eraserStrokes\\|\\|\\[\\]/);
   assert.match(app, /globalCompositeOperation="destination-out"/);
   assert.match(app, /activePointerMode="imageEraser"/);
   assert.match(app, /Select an image layer and erase inside that image\. Other layers will be preserved\./);
