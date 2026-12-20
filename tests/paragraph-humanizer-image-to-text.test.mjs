@@ -52,7 +52,7 @@ test("Paragraph Humanizer is authenticated, rate-limited and Gemini-only", () =>
   assert.match(route, /roughly 20–25% or more/);
   assert.match(route, /Rebuild sentence structures and vary sentence length and rhythm/);
   assert.match(route, /Do not merely replace a few words/);
-  assert.match(route, /temperature:0\\.65,maxOutputTokens:5000/);
+  assert.match(route, /temperature:0\.65,maxOutputTokens:5000/);
   assert.match(route, /Preserve the complete meaning, factual claims, names, numbers, dates/);
 });
 
