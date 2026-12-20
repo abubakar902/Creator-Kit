@@ -942,7 +942,8 @@ async function applyCrop(){
  try{
   const cutout=await createCutoutEntry({x,y,w,h},false);
   pushHistory();state.layers.push(cutout);
-  cropRect=null;cropStart=null;selectionRect=null;selectionMask=null;activePointerMode=null;$("cropModal").classList.add("hidden");setActiveTool("move");
+  delete state.selectionLock;selectionProtectionCache=null;
+  cropRect=null;cropStart=null;selectionRect=null;selectionMask=null;selectionPoints=[];activePointerMode=null;$("cropModal").classList.add("hidden");setActiveTool("move");
   await render();scheduleSave();toast("Selected area removed. The rest of the image and canvas size are preserved. You can undo this.");
  }catch(error){toast("Could not remove this area: "+(error.message||"Please try again."))}
 }
