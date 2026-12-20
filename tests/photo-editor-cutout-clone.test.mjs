@@ -75,7 +75,7 @@ test("Image Eraser removes pixels only from the selected image layer", () => {
   assert.match(app, /function pointToLayerLocal\(layer,point\)/);
   assert.match(app, /if\(activePointerMode==="imageEraser"&&activeStroke\)/);
   assert.match(app, /Selected image erased\. Other layers were preserved\./);
-  assert.match(app, /layer\.eraserStrokes\)\{layer\.eraserStrokes\.forEach/);
+  assert.match(app, /for\(const stroke of \(layer\.eraserStrokes\|\|\[\]\)\)/);
 });
 
 test("Clone and Healing layers are inserted directly above the destination image", () => {
