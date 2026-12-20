@@ -2954,7 +2954,7 @@ async function generateAiPrompt(){
  }catch(error){
   $("aiPromptWriterOutputPlaceholder").hidden=false;
   $("aiPromptWriterOutputPlaceholder").textContent="No prompt has been generated yet. Review your request and try again.";
-  aiSetPromptWriterStatus(aiFriendlyConnectionError(error,"Prompt Writer"));
+  aiSetPromptWriterStatus(aiNeutralUserMessage(aiFriendlyConnectionError(error,"Prompt Writer"),"The prompt could not be generated. Please try again."));
   if(error?.name==="TypeError")$("aiPromptWriterStatus").style.color="#ffd9dc";
  }finally{
   aiPromptWriterBusy=false;
