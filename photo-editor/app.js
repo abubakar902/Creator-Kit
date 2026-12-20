@@ -1163,7 +1163,7 @@ transformOverlayElement.addEventListener("pointerdown",beginTransformResize);
 transformOverlayElement.addEventListener("pointermove",moveTransformResize);
 transformOverlayElement.addEventListener("pointerup",finishTransformResize);
 transformOverlayElement.addEventListener("pointercancel",finishTransformResize);
-function pointToLayerLocal(layer,point){const dx=point.x-(Number(layer.x)||0)-(Number(layer.w)||0)/2,dy=point.y-(Number(layer.y)||0)-(Number(layer.h)||0)/2;let x=dx,y=dy;if(layer.flipX)x=-x;if(layer.flipY)y=-y;const sx=Math.tan((Number(layer.skewX)||0)*Math.PI/180),sy=Math.tan((Number(layer.skewY)||0)*Math.PI/180),det=1-sx*sy;if(Math.abs(det)<.05)return null;const ox=x,oy=y;x=(ox-sx*oy)/det;y=(-sy*ox+oy)/det;const a=-(Number(layer.rotation)||0)*Math.PI/180,co=Math.cos(a),si=Math.sin(a);return{x:co*x-si*y,y:si*x+co*y}}
+function pointToLayerLocal(layer,point){const dx=point.x-(Number(layer.x)||0)-(Number(layer.w)||0)/2,dy=point.y-(Number(layer.y)||0)-(Number(layer.h)||0)/2;const a=-(Number(layer.rotation)||0)*Math.PI/180,co=Math.cos(a),si=Math.sin(a);let x=co*dx-si*dy,y=si*dx+co*dy;const sx=Math.tan((Number(layer.skewX)||0)*Math.PI/180),sy=Math.tan((Number(layer.skewY)||0)*Math.PI/180),det=1-sx*sy;if(Math.abs(det)<.05)return null;const ox=x,oy=y;x=(ox-sx*oy)/det;y=(-sy*ox+oy)/det;if(layer.flipX)x=-x;if(layer.flipY)y=-y;return{x,y}}
 function pointHitsLayer(layer,point){
  const width=Math.abs(Number(layer.w)||0),height=Math.abs(Number(layer.h)||0);if(!width||!height)return false;
  const dx=point.x-(Number(layer.x)||0)-(Number(layer.w)||0)/2,dy=point.y-(Number(layer.y)||0)-(Number(layer.h)||0)/2;
