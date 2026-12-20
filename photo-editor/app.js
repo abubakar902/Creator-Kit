@@ -900,9 +900,10 @@ function redo(){
  }else if(entry?.__historyType==="paintStroke"){
   let layer=state.layers.find(item=>item.id===entry.layerId);
   if(entry.createdLayer&&entry.layer){
-   layer=entry.layer;state.layers.push(layer);paintLayerId=layer.id;
+   layer=entry.layer;const insertAt=Number.isInteger(entry.index)?entry.index:state.layers.length;state.layers.splice(Math.max(0,Math.min(insertAt,state.layers.length)),0,layer);paintLayerId=layer.id;
   }else if(layer&&entry.strokes){
-   const index=state.layers.indexOf(layer);if(index>=0){state.layers.splice(index,1);state.layers.push(layer)}
+   const index=state.layers.indexOf(layer),insertAt=Number.isInteger(entry.previousLayerIndex)?entry.previousLayerIndex:index;
+   if(index>=0&&index!==insertAt){state.layers.splice(index,1);state.layers.splice(Math.max(0,Math.min(insertAt,state.layers.length)),0,layer)}
    layer.strokes.push(...entry.strokes);
   }
   selectedId=entry.layerId;state.selectedLayerId=selectedId;undoStack.push(entry);
