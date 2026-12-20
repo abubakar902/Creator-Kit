@@ -52,3 +52,11 @@ test("Crop clears selection protection state so removed pixels stay removed", ()
 test("Reset transform clears both horizontal and vertical flips", () => {
   assert.match(app, /l\.rotation=0;l\.opacity=100;l\.flipX=false;l\.flipY=false/);
 });
+
+test("Paint raster cache signature includes every stroke point", () => {
+  assert.match(app, /let pathHash=2166136261/);
+  assert.match(app, /for\(const point of points\)/);
+  assert.match(app, /pathHash=Math\.imul\(pathHash\^x,16777619\)/);
+  assert.match(app, /pathHash=Math\.imul\(pathHash\^y,16777619\)/);
+  assert.match(app, /points\.length,pathHash/);
+});
