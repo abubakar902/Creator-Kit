@@ -70,3 +70,9 @@ test("Redo restores paint and clone layers at their previous stack position", ()
   assert.match(redo, /const index=state\.layers\.indexOf\(layer\),insertAt=Number\.isInteger\(entry\.previousLayerIndex\)\?entry\.previousLayerIndex:index/);
   assert.doesNotMatch(redo, /state\.layers\.push\(layer\)/);
 });
+
+test("Interactive editing renders at native canvas resolution", () => {
+  assert.match(app, /INTERACTION_PREVIEW_MAX_PIXELS=Number\.POSITIVE_INFINITY/);
+  assert.match(app, /const useScaledPreview=false/);
+  assert.match(app, /currentRenderScaleX=1;currentRenderScaleY=1/);
+});
