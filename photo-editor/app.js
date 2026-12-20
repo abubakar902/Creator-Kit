@@ -613,7 +613,9 @@ function finishPaint(){
   if(cached&&livePaintRasterState&&cached.canvas===livePaintRasterState.canvas){
    cached.signature=paintLayerSignature(layer);layerRasterCache.set(layer,cached);
   }
+  const finishedTool=activeStroke.tool;
   activeStroke=null;livePaintRasterState=null;
+  if(finishedTool==="clone"||finishedTool==="healing")paintLayerId=null;
   render().then(scheduleSave);
  }
  activePointerMode=null;
