@@ -1,5 +1,6 @@
 name: Photo Editor Regression Tests
 on:
+  workflow_dispatch:
   push:
     branches:
       - fix/photo-editor-core-layer-system
