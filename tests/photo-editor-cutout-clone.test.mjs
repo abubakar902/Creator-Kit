@@ -66,3 +66,14 @@ test("Clone Stamp and Healing use a continuous round stroke mask without gaps", 
   assert.match(app, /sc\.lineCap="round";sc\.lineJoin="round";sc\.stroke\(\)/);
   assert.match(app, /sc\.clip\(\);sc\.drawImage\(source,dx,dy,src\.w,src\.h\)/);
 });
+
+test("Image Eraser removes pixels only from the selected image layer", () => {
+  assert.match(app, /image\.eraserStrokes\|\|\[\]/);
+  assert.match(app, /globalCompositeOperation="destination-out"/);
+  assert.match(app, /activePointerMode="imageEraser"/);
+  assert.match(app, /Select an image layer and erase inside that image\. Other layers will be preserved\./);
+  assert.match(app, /function pointToLayerLocal\(layer,point\)/);
+  assert.match(app, /if\(activePointerMode==="imageEraser"&&activeStroke\)/);
+  assert.match(app, /Selected image erased\. Other layers were preserved\./);
+  assert.match(app, /layer\.eraserStrokes\)\{layer\.eraserStrokes\.forEach/);
+});
