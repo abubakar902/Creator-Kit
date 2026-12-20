@@ -62,3 +62,11 @@ test("Clone and Healing strokes do not reorder an existing paint layer", () => {
   assert.match(cloneHandler, /pushPaintStrokeHistory\(layer,!existing,previousLayerIndex,previousSelectedId\)/);
   assert.doesNotMatch(cloneHandler, /state\.layers\.push\(state\.layers\.splice\(previousLayerIndex,1\)\[0\]\)/);
 });
+
+test("Redo restores paint and clone layers at their previous stack position", () => {
+  const redo = app.match(/function redo\(\)\{([\s\S]*?)\n\}/)?.[1] || "";
+  assert.ok(redo, "redo implementation should exist");
+  assert.match(redo, /const insertAt=Number\.isInteger\(entry\.index\)\?entry\.index:state\.layers\.length;state\.layers\.splice/);
+  assert.match(redo, /const index=state\.layers\.indexOf\(layer\),insertAt=Number\.isInteger\(entry\.previousLayerIndex\)\?entry\.previousLayerIndex:index/);
+  assert.doesNotMatch(redo, /state\.layers\.push\(layer\)/);
+});
