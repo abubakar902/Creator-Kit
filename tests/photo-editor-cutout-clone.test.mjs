@@ -26,6 +26,7 @@ test("Crop preview and controls clearly identify the selected area as the part t
 test("Clone Stamp can sample one image layer and paint onto a different selected image layer", () => {
   assert.match(app, /sourceCanvas\.width=state\.width;sourceCanvas\.height=state\.height/);
   assert.match(app, /await drawLayer\(sourceContext,image\)/);
+  assert.match(app, /if\(!pointHitsLayer\(image,p\)\)\{toast\("Alt-click inside the selected image to set a Clone or Healing source\."\);return\}/);
   assert.match(app, /sourceCanvas\.toBlob\(resolve,"image\/png"\)/);
   assert.match(app, /cloneSource=\{x:p\.x,y:p\.y,layer:\{blob:sourceBlob,x:0,y:0,w:state\.width,h:state\.height\}\}/);
   assert.match(app, /if\(!cloneSource\|\|!cloneSource\.layer\|\|!cloneSource\.layer\.blob\|\|!image\|\|image\.type!=="image"\)/);
