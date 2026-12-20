@@ -1159,7 +1159,7 @@ function pointHitsLayer(layer,point){
  if(Math.abs(det)<.05)return false;const oldX=x,oldY=y;x=(oldX-skewX*oldY)/det;y=(-skewY*oldX+oldY)/det;
  return Math.abs(x)<=width/2&&Math.abs(y)<=height/2;
 }
-canvas.addEventListener("pointerdown",e=>{
+canvas.addEventListener("pointerdown",async e=>{
  if(!state)return;const p=pointerPos(e);
  if(activeTool==="crop"){cropStart=p;cropRect={x:p.x,y:p.y,w:1,h:1};activePointerMode="crop";canvas.setPointerCapture(e.pointerId);updateSelectionOverlay();return}
  if(activeTool==="select"||activeTool==="ellipseSelect"){selectionMask=null;selectionPoints=[];selectionRect={x:p.x,y:p.y,w:0,h:0};activePointerMode=activeTool==="ellipseSelect"?"ellipseSelect":"select";canvas.setPointerCapture(e.pointerId);updateSelectionOverlay();return}
@@ -1173,7 +1173,7 @@ canvas.addEventListener("pointerdown",e=>{
   const image=selected();
   if(e.altKey){
    if(!image||image.type!=="image"){toast("Select an image layer first, then Alt-click a clean source area.");return}
-   cloneSource={x:p.x,y:p.y,layer:clone(image)};
+   const sourceCanvas=document.createElement("canvas");sourceCanvas.width=state.width;sourceCanvas.height=state.height;const sourceContext=sourceCanvas.getContext("2d");await drawLayer(sourceContext,image);const sourceBlob=await new Promise(resolve=>sourceCanvas.toBlob(resolve,"image/png"));if(!sourceBlob){toast("Could not capture the selected image source.");return}cloneSource={x:p.x,y:p.y,layer:{blob:sourceBlob,x:0,y:0,w:state.width,h:state.height}};
    toast(activeTool==="healing"?"Healing source set. Drag over the mark to repair it.":"Clone source set. Drag where you want to copy pixels.");return;
   }
   if(!cloneSource||!cloneSource.layer||!cloneSource.layer.blob||!image||image.type!=="image"){
