@@ -56,11 +56,13 @@ test("Text fill and outline color changes create Undo history before editing", (
   assert.match(app, /\$\("textOutlineColor"\)\.addEventListener\("change",\(\)=>\{textOutlineColorHistoryReady=false;/);
 });
 
-test("Clone and Healing strokes do not reorder an existing paint layer", () => {
+test("Clone and Healing create a dedicated layer without moving existing paint layers", () => {
   const cloneHandler = app.match(/if\(activePointerMode==="clonePending"&&cloneGesture\)\{([\s\S]*?)\n \}/)?.[1] || "";
   assert.ok(cloneHandler, "clone pending handler should exist");
-  assert.match(cloneHandler, /pushPaintStrokeHistory\(layer,!existing,previousLayerIndex,previousSelectedId\)/);
-  assert.doesNotMatch(cloneHandler, /state\.layers\.push\(state\.layers\.splice\(previousLayerIndex,1\)\[0\]\)/);
+  assert.match(cloneHandler, /previousLayerIndex=state\.layers\.indexOf\(destination\)\+1/);
+  assert.match(cloneHandler, /state\.layers\.splice\(Math\.max\(0,previousLayerIndex\),0,layer\)/);
+  assert.match(cloneHandler, /pushPaintStrokeHistory\(layer,true,previousLayerIndex,previousSelectedId\)/);
+  assert.doesNotMatch(cloneHandler, /state\.layers\.push\(state\.layers\.splice/);
 });
 
 test("Redo restores paint and clone layers at their previous stack position", () => {
