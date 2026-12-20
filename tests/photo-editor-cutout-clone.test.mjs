@@ -77,3 +77,10 @@ test("Image Eraser removes pixels only from the selected image layer", () => {
   assert.match(app, /Selected image erased\. Other layers were preserved\./);
   assert.match(app, /layer\.eraserStrokes\)\{layer\.eraserStrokes\.forEach/);
 });
+
+test("Clone and Healing layers are inserted directly above the destination image", () => {
+  assert.match(app, /destination=selected\(\)/);
+  assert.match(app, /previousLayerIndex=state\.layers\.indexOf\(destination\)\+1/);
+  assert.match(app, /state\.layers\.splice\(Math\.max\(0,previousLayerIndex\),0,layer\)/);
+  assert.match(app, /name:tool==="healing"\?"Healing Strokes":"Clone Strokes"/);
+});
