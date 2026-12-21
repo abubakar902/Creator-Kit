@@ -57,6 +57,11 @@ test("Paragraph Humanizer is authenticated, rate-limited and Gemini-only", () =>
   assert.match(route, /Do not merely replace a few words/);
   assert.match(route, /temperature:0\.65,maxOutputTokens:5000/);
   assert.match(route, /Preserve the complete meaning, factual claims, names, numbers, dates/);
+  assert.match(route, /Check whether the rewrite is meaningfully different/);
+  assert.match(route, /const needsRepair=/);
+  assert.match(route, /qualityRepairAttempted/);
+  assert.match(route, /PREVIOUS DRAFT TO IMPROVE/);
+  assert.match(route, /temperature:0\.78,maxOutputTokens:5000/);
 });
 
 test("Math & Formulas is an option in the existing language selector, not a separate tool", () => {
