@@ -107,19 +107,22 @@
     <p class="foot">© 2026 TrivexaAI · Create something worth sharing.</p>
   </main>
   <script type="module">
-    import {auth,authReady,trialRedirectReady,authConfigured,signInWithGoogle,signInWithEmail,signUpWithEmail,resendEmailVerification,sendPasswordReset,applyEmailVerificationCode,signOutTrivexaAI,getAccountProfile,getSafeNextUrl,isApprovedSignupEmail} from "./auth-client.js";
+    import {auth,authReady,trialRedirectReady,authConfigured,signInWithGoogle,signInWithEmail,signUpWithEmail,resendEmailVerification,sendPasswordReset,signOutTrivexaAI,getAccountProfile,getSafeNextUrl,isApprovedSignupEmail} from "./auth-client.js";
     const $=id=>document.getElementById(id);
     const form=$("emailForm"),email=$("email"),password=$("password"),displayName=$("displayName"),displayNameLabel=$("displayNameLabel"),submit=$("emailSubmit"),status=$("status"),resendWrap=$("resendWrap"),resend=$("resend");
     const next=getSafeNextUrl();let mode="login";
-    const verificationParams=new URLSearchParams(location.search),verificationCode=verificationParams.get("oobCode"),verificationMode=verificationParams.get("mode");
-    const verificationPanel=$("verificationPanel"),verifyStatus=$("verifyStatus"),confirmVerification=$("confirmVerification");
+    const verificationParams=new URLSearchParams(location.search);
+    const verifiedLanding=verificationParams.get("verified")==="1";
+    if(verifiedLanding){
+      for(const child of [...document.querySelector(".card").children])child.hidden=true;
+      const panel=document.createElement("div");panel.className="verification-panel";
+      panel.innerHTML='<div class="verification-icon" aria-hidden="true">✓</div><div class="eyebrow">Email confirmed</div><h1>Email verified successfully</h1><p class="intro">Your TrivexaAI email address has been confirmed. You can now sign in securely and continue to your creator workspace.</p><button class="email-btn" id="verifiedContinue" type="button">Continue to sign in</button><p class="foot">Your account is ready.</p>';
+      document.querySelector(".card").prepend(panel);
+      panel.querySelector("#verifiedContinue").onclick=()=>{location.href="./login.html";};
+    }
     const cooldownKey=emailValue=>"trivexaai_verify_resend_"+encodeURIComponent(String(emailValue||"").trim().toLowerCase());let cooldownTimer=null;
     function startResendCooldown(emailValue,seconds=60){const key=cooldownKey(emailValue),until=Date.now()+seconds*1000;try{localStorage.setItem(key,String(until));}catch{}renderResendCooldown(emailValue);}
-    function renderResendCooldown(emailValue){if(cooldownTimer)clearInterval(cooldownTimer);const key=cooldownKey(emailValue);const tick=()=>{let until=0;try{until=Number(localStorage.getItem(key)||0);}catch{}const remaining=Math.max(0,Math.ceil((until-Date.now())/1000));resend.disabled=remaining>0;if(remaining>0)resend.textContent="Resend available in "+remaining+"s";else{resend.textContent="Resend verification email";try{localStorage.removeItem(key);}catch{}if(cooldownTimer){clearInterval(cooldownTimer);cooldownTimer=null;}}};tick();if(resend.disabled)cooldownTimer=setInterval(tick,1000);}
-    function showVerificationHandler(){if(verificationMode!=="verifyEmail")return false;for(const child of [...document.querySelector(".card").children])if(child!==verificationPanel)child.hidden=true;verificationPanel.hidden=false;if(!verificationCode){$("verificationHeading").textContent="Verification link unavailable";$("verificationIntro").textContent="This link is incomplete. Return to sign in and request a new verification email.";confirmVerification.hidden=true;verifyStatus.textContent="No verification code was found in this link.";}return true;}
-    $("returnToLogin").onclick=()=>{location.href="./login.html";};
-    if(showVerificationHandler())confirmVerification.onclick=async()=>{confirmVerification.disabled=true;verifyStatus.textContent="Verifying your email securely…";try{await applyEmailVerificationCode(verificationCode);$("verificationHeading").textContent="Email verified successfully";$("verificationIntro").textContent="Your TrivexaAI account is now verified. You can sign in and continue to your workspace.";confirmVerification.hidden=true;verifyStatus.textContent="Verification complete. Your account is ready.";const loginLink=document.createElement("button");loginLink.className="email-btn";loginLink.type="button";loginLink.textContent="Continue to sign in";loginLink.onclick=()=>location.href="./login.html?verified=1";verificationPanel.append(loginLink);}catch(error){const code=error.code||"";if(code==="auth/expired-action-code"||code==="auth/invalid-action-code"||code==="INVALID_VERIFICATION_LINK"){ $("verificationHeading").textContent="This link has expired or is invalid";$("verificationIntro").textContent="For your security, verification links can only be used once and may expire. Return to sign in and request a fresh link.";verifyStatus.textContent="Request a new verification email to continue.";}else verifyStatus.textContent="We could not verify your email right now. Check your connection and try again.";confirmVerification.disabled=false;}};
-    if(verificationMode==="verifyEmail"){}
+    function renderResendCooldown(emailValue){if(cooldownTimer)clearInterval(cooldownTimer);const key=cooldownKey(emailValue);const tick=()=>{let until=0;try{until=Number(localStorage.getItem(key)||0);}catch{}const remaining=Math.max(0,Math.ceil((until-Date.now())/1000));resend.disabled=remaining>0;resend.textContent=remaining>0?"Resend available in "+remaining+"s":"Resend verification email";if(!remaining){try{localStorage.removeItem(key);}catch{}if(cooldownTimer){clearInterval(cooldownTimer);cooldownTimer=null;}}};tick();if(resend.disabled)cooldownTimer=setInterval(tick,1000);}
     function setMode(value){
       mode=value;$("loginMode").classList.toggle("active",mode==="login");$("signupMode").classList.toggle("active",mode==="signup");
       $("loginMode").setAttribute("aria-pressed",String(mode==="login"));$("signupMode").setAttribute("aria-pressed",String(mode==="signup"));
@@ -149,7 +152,7 @@
           if(name.length<2||name.length>120)throw new Error("Enter your name (2–120 characters).");
           if(secret.length<8)throw new Error("Use a password with at least 8 characters.");
           status.textContent="Creating your account and sending a verification link…";
-          await signUpWithEmail(value,secret,name);status.textContent="Your account has been created. Check your inbox and follow the verification link to activate your account. Enter your password again below if you need to resend the email.";password.value="";displayName.value="";resendWrap.hidden=false;renderResendCooldown(value);
+          await signUpWithEmail(value,secret,name);status.textContent="Your account has been created. Check your inbox and follow the verification link to activate your account. Enter your password again below if you need to resend the email.";password.value="";displayName.value="";resendWrap.hidden=false;startResendCooldown(value);
         }else{
           if(secret.length<6)throw new Error("Enter your password.");
           status.textContent="Signing in securely…";await signInWithEmail(value,secret);location.replace(next);
@@ -178,7 +181,7 @@
       resend.disabled=true;status.textContent="Sending a new verification link…";
       try{const result=await resendEmailVerification(value,secret);status.textContent=result.alreadyVerified?"Your email is already verified. Log in now.":"A new verification link has been sent. Check your inbox.";if(result.alreadyVerified)resendWrap.hidden=true;else startResendCooldown(value);}
       catch(error){status.textContent=error.message||"The verification link could not be sent. Please wait and try again.";}
-      finally{if(!resend.disabled)resend.disabled=false;}
+      finally{if(!cooldownTimer){resend.disabled=false;resend.textContent="Resend verification email";}}
     };
     $("go").onclick=async()=>{const button=$("go");button.disabled=true;status.textContent="Connecting securely to Google…";try{const result=await signInWithGoogle();if(!result?.redirecting)location.replace(next);}catch(error){status.textContent=error.message||"Google sign-in failed. Please try again.";button.disabled=false;}};
   </script>
