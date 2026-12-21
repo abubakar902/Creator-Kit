@@ -15,8 +15,7 @@ Email/password sign-in with Firebase verification links is live on GitHub Pages 
 1. Open https://console.firebase.google.com/ and create/use a TrivexaAI project.
 2. Authentication → Sign-in method → enable Google and Email/Password; choose a support email.
 3. Authentication → Templates → keep the email verification template enabled. Set the sender name to `TrivexaAI`, choose an appropriate support/reply-to address you control, and use a clear subject such as `Verify your TrivexaAI email address`. Firebase's built-in email service does not allow editing the verification message body; no SMTP provider is used.
-4. In the Email address verification template, choose **Customize action URL** and set it to `https://abubakar902.github.io/Creator-Kit/auth/login.html`. Save. This enables the branded verification confirmation page; Firebase appends the one-time action parameters automatically.
-5. After signup, users open the verification link, confirm on the TrivexaAI page, then sign in with their email and password.
+4. After signup, users open the Firebase verification link. Firebase then returns them to the branded TrivexaAI confirmation screen, where they can continue to sign in.
 6. Authentication → Settings → Authorized domains: add `abubakar902.github.io` (no /Creator-Kit path).
 7. Project settings → General → Web app: copy the Web App config into `auth/firebase-config.js`.
 8. Restrict the Firebase browser API key to HTTP referrer `https://abubakar902.github.io/*` and required Firebase Authentication APIs. Never put service-account JSON, private keys or Gemini keys in browser files.
