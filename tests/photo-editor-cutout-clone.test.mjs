@@ -84,3 +84,17 @@ test("Clone and Healing layers are inserted directly above the destination image
   assert.match(app, /state\.layers\.splice\(Math\.max\(0,previousLayerIndex\),0,layer\)/);
   assert.match(app, /name:tool==="healing"\?"Healing Strokes":"Clone Strokes"/);
 });
+
+test("Before and After renders the original snapshot and restores the edited state", () => {
+  assert.match(app, /const original=liveState\.originalSnapshot\|\|makeOriginalSnapshot\(liveState\)/);
+  assert.match(app, /state=\{\.\.\.liveState,\.\.\.clone\(original\),originalSnapshot:liveState\.originalSnapshot\|\|clone\(original\)\}/);
+  assert.match(app, /finally\{state=liveState;syncAdjustmentControls\(\);updateTransformOverlay\(\);\}/);
+});
+
+test("Photo Editor rail exposes clear tool categories and maps them to tool groups", () => {
+  for (const category of ["selection", "paint", "retouch", "adjustments", "design"]) {
+    assert.match(html, new RegExp('data-rail="' + category + '"'));
+  }
+  assert.match(app, /function applyPhotoToolCategory\(category\)/);
+  assert.match(app, /adjustments:\["Adjustments","Advanced Color","Tone Curves & Levels","HSL & Color Balance","Filters & Effects","Creative Presets"\]/);
+});
