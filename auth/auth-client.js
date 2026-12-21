@@ -1,5 +1,5 @@
 import {initializeApp} from "https://www.gstatic.com/firebasejs/13.3.0/firebase-app.js";
-import {getAuth,GoogleAuthProvider,signInWithPopup,signInWithRedirect,setPersistence,browserLocalPersistence,onAuthStateChanged,signOut,createUserWithEmailAndPassword,updateProfile,signInWithEmailAndPassword,sendEmailVerification,sendPasswordResetEmail,reload,getAdditionalUserInfo,getRedirectResult} from "https://www.gstatic.com/firebasejs/13.3.0/firebase-auth.js";
+import {getAuth,GoogleAuthProvider,signInWithPopup,signInWithRedirect,setPersistence,browserLocalPersistence,onAuthStateChanged,signOut,createUserWithEmailAndPassword,updateProfile,signInWithEmailAndPassword,sendEmailVerification,sendPasswordResetEmail,applyActionCode,reload,getAdditionalUserInfo,getRedirectResult} from "https://www.gstatic.com/firebasejs/13.3.0/firebase-auth.js";
 import {firebaseConfig} from "./firebase-config.js";
 export const WORKER_URL="https://creatorkit-ai.abubakar647648.workers.dev";
 const workerOrigin=new URL(WORKER_URL).origin, nativeFetch=window.fetch.bind(window);
@@ -67,7 +67,8 @@ export function isApprovedSignupEmail(email){
  const at=value.lastIndexOf("@");
  return at>0&&approvedSignupDomains.has(value.slice(at+1));
 }
-function emailVerificationSettings(){return {url:new URL("./login.html?verified=1",import.meta.url).href};}
+function emailVerificationSettings(){return {url:new URL("./login.html?verified=1",import.meta.url).href,handleCodeInApp:false};}
+export async function applyEmailVerificationCode(code){if(!authConfigured||!auth)throw authError("Firebase sign-in is not configured yet.","AUTH_NOT_CONFIGURED");if(!code)throw authError("This verification link is incomplete. Request a new link.","INVALID_VERIFICATION_LINK");return applyActionCode(auth,code);}
 function authError(message,code){const error=new Error(message);error.code=code;return error;}
 export async function signUpWithEmail(email,password,name){
  if(!authConfigured||!auth)throw authError("Firebase sign-in is not configured yet.","AUTH_NOT_CONFIGURED");
