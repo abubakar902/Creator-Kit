@@ -581,6 +581,15 @@ function setActiveTool(tool){
  const ids={move:"moveToolTop",selectLayer:"moveToolTop",select:"toolSelect",lasso:"toolLasso",magicWand:"toolMagicWand",quickSelect:"toolQuickSelect",ellipseSelect:"toolEllipseSelect",brush:"toolBrush",eraser:"toolEraser",clone:"toolClone",eyedropper:"toolEyedropper",healing:"toolHealing",fill:"toolFill",crop:"cropBtn"};
  if(activeTool!==tool){cloneSource=null;cloneGesture=null;if(activePointerMode==="clonePending")activePointerMode=null}
  const exitingCrop=activeTool==="crop"&&tool!=="crop";if(exitingCrop){cropRect=null;cropStart=null;$("cropModal")?.classList.add("hidden")}
+ // Image-editing and pixel-selection tools should always start on a usable photo layer.
+ const imageTargetTools=new Set(["select","lasso","magicWand","quickSelect","ellipseSelect","brush","eraser","clone","eyedropper","healing","fill","crop"]);
+ if(state&&imageTargetTools.has(tool)){
+  const current=selected();
+  const target=current?.type==="image"&&current.visible!==false?current:[...state.layers].reverse().find(layer=>layer.type==="image"&&layer.visible!==false);
+  if(target){selectedId=target.id;selectedLayerIds=new Set([target.id]);state.selectedLayerId=target.id;lastLayerClickId=target.id;}
+  else{selectedId=null;selectedLayerIds.clear();state.selectedLayerId=null;}
+  updateLayerList();updateProperties();updateTransformOverlay();
+ }
  activeTool=tool;Object.values(ids).forEach(id=>$(id)?.classList.remove("active"));$(ids[tool])?.classList.add("active");
  canvas.style.cursor=tool==="move"||tool==="selectLayer"?"default":tool==="clone"||tool==="healing"?"copy":"crosshair";
  if(tool==="crop")toast("Drag over the area you want to remove. Everything outside the selection will stay.");
@@ -1142,7 +1151,7 @@ function activateRail(which){
 function selectTab(tab){if(activeTool==="crop")cancelCrop();document.querySelectorAll(".right-tabs button").forEach(b=>b.classList.toggle("active",b.dataset.tab===tab));$("layersTab").classList.toggle("hidden",tab!=="layers");$("propertiesTab").classList.toggle("hidden",tab!=="properties")}
 function applyZoom(){if(state){canvas.style.width=Math.round(state.width*zoomLevel/100)+"px";canvas.style.height=Math.round(state.height*zoomLevel/100)+"px"}const shell=$("canvasShell");if(shell)shell.style.transform="none";const label=$("zoomLabel");if(label)label.textContent=zoomLevel+"%";updateTransformOverlay()}
 function changeZoom(amount){autoFitZoom=false;zoomLevel=Math.max(5,Math.min(200,zoomLevel+amount));applyZoom()}
-function fitZoom(){if(!state)return;const stage=$("stage"),availableW=Math.max(100,stage.clientWidth-44),availableH=Math.max(100,stage.clientHeight-44);autoFitZoom=true;zoomLevel=Math.max(5,Math.min(100,Math.floor(Math.min(availableW/state.width,availableH/state.height)*100)));applyZoom()}
+function fitZoom(){if(!state)return;const stage=$("stage"),style=getComputedStyle(stage),paddingX=(parseFloat(style.paddingLeft)||0)+(parseFloat(style.paddingRight)||0),paddingY=(parseFloat(style.paddingTop)||0)+(parseFloat(style.paddingBottom)||0),availableW=Math.max(1,stage.clientWidth-paddingX-12),availableH=Math.max(1,stage.clientHeight-paddingY-12),fitRatio=Math.min(availableW/state.width,availableH/state.height);autoFitZoom=true;zoomLevel=Math.max(5,Math.min(200,Math.floor(fitRatio*1000)/10));applyZoom();stage.scrollLeft=0;stage.scrollTop=0}
 function pointerPos(e){const r=canvas.getBoundingClientRect();return{x:(e.clientX-r.left)*canvas.width/r.width,y:(e.clientY-r.top)*canvas.height/r.height}}
 function beginTransformResize(e){
  const handle=e.target.closest("[data-handle]");if(!handle||!state)return;
