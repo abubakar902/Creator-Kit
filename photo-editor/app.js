@@ -382,7 +382,7 @@ async function renderPass(interactive=false){
   c.fillStyle=vg;c.fillRect(0,0,width,height);
  }
  const livePainting=activePointerMode==="paint"&&!!activeStroke;
- if(!compareMode&&!livePainting)await applyAdvancedColorAdjustments(c);
+ if(!livePainting)await applyAdvancedColorAdjustments(c);
 
  if(usingPreviewCanvas){
   ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.filter="none";ctx.globalAlpha=1;ctx.globalCompositeOperation="source-over";
