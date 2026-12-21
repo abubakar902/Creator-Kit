@@ -29,6 +29,7 @@
     .google-btn:hover{transform:translateY(-2px);box-shadow:0 12px 28px rgba(0,0,0,.28)}
     .google-btn:disabled{opacity:.62;cursor:wait;transform:none}
     .google-g{display:grid;place-items:center;width:23px;height:23px;border-radius:50%;font-size:19px;font-weight:900;background:conic-gradient(from -45deg,#4285f4 0 25%,#34a853 25% 50%,#fbbc05 50% 75%,#ea4335 75%);color:white;text-shadow:0 1px 2px rgba(0,0,0,.28)}
+    .verification-panel{padding:22px 0 4px}.verification-icon{display:grid;place-items:center;width:68px;height:68px;margin:0 auto 18px;border:1px solid rgba(140,240,189,.28);border-radius:22px;background:rgba(140,240,189,.1);font-size:30px}.verification-panel .email-btn{margin-top:22px}.verification-panel #verifyStatus{min-height:24px;margin:14px 0 0;color:#d8c9f0;font-size:12px;line-height:1.6}
     #status{min-height:24px;margin:14px 0 0;color:#d8c9f0;font-size:12px;line-height:1.6}
     .secure{display:flex;align-items:center;justify-content:center;gap:7px;margin:15px 0 0;color:#9387a9;font-size:10px}
     .back{display:inline-flex;align-items:center;justify-content:center;margin-top:22px;color:#d9c9ff;font-size:12px;font-weight:700;text-decoration:none}
@@ -64,6 +65,15 @@
       <span class="brand-name">Trivexa<span>AI</span></span>
     </a>
     <section class="card">
+      <div class="verification-panel" id="verificationPanel" hidden>
+        <div class="verification-icon" aria-hidden="true">✉</div>
+        <div class="eyebrow">Account verification</div>
+        <h1 id="verificationHeading">Confirm your email</h1>
+        <p class="intro" id="verificationIntro">Confirm that this email address belongs to you to secure your TrivexaAI account.</p>
+        <button class="email-btn" id="confirmVerification" type="button">Verify email address</button>
+        <p id="verifyStatus" role="status" aria-live="polite">Your verification link is ready. Select the button to continue.</p>
+        <button class="text-button" id="returnToLogin" type="button">Return to sign in</button>
+      </div>
       <div class="eyebrow"><span aria-hidden="true">✦</span> Your creator workspace</div>
       <h1 id="heading">Welcome back.</h1>
       <p class="intro" id="intro">Sign in to open your TrivexaAI workspace and creator tools.</p>
@@ -97,10 +107,19 @@
     <p class="foot">© 2026 TrivexaAI · Create something worth sharing.</p>
   </main>
   <script type="module">
-    import {auth,authReady,trialRedirectReady,authConfigured,signInWithGoogle,signInWithEmail,signUpWithEmail,resendEmailVerification,sendPasswordReset,signOutTrivexaAI,getAccountProfile,getSafeNextUrl,isApprovedSignupEmail} from "./auth-client.js";
+    import {auth,authReady,trialRedirectReady,authConfigured,signInWithGoogle,signInWithEmail,signUpWithEmail,resendEmailVerification,sendPasswordReset,applyEmailVerificationCode,signOutTrivexaAI,getAccountProfile,getSafeNextUrl,isApprovedSignupEmail} from "./auth-client.js";
     const $=id=>document.getElementById(id);
     const form=$("emailForm"),email=$("email"),password=$("password"),displayName=$("displayName"),displayNameLabel=$("displayNameLabel"),submit=$("emailSubmit"),status=$("status"),resendWrap=$("resendWrap"),resend=$("resend");
     const next=getSafeNextUrl();let mode="login";
+    const verificationParams=new URLSearchParams(location.search),verificationCode=verificationParams.get("oobCode"),verificationMode=verificationParams.get("mode");
+    const verificationPanel=$("verificationPanel"),verifyStatus=$("verifyStatus"),confirmVerification=$("confirmVerification");
+    const cooldownKey=emailValue=>"trivexaai_verify_resend_"+encodeURIComponent(String(emailValue||"").trim().toLowerCase());let cooldownTimer=null;
+    function startResendCooldown(emailValue,seconds=60){const key=cooldownKey(emailValue),until=Date.now()+seconds*1000;try{localStorage.setItem(key,String(until));}catch{}renderResendCooldown(emailValue);}
+    function renderResendCooldown(emailValue){if(cooldownTimer)clearInterval(cooldownTimer);const key=cooldownKey(emailValue);const tick=()=>{let until=0;try{until=Number(localStorage.getItem(key)||0);}catch{}const remaining=Math.max(0,Math.ceil((until-Date.now())/1000));resend.disabled=remaining>0;if(remaining>0)resend.textContent="Resend available in "+remaining+"s";else{resend.textContent="Resend verification email";try{localStorage.removeItem(key);}catch{}if(cooldownTimer){clearInterval(cooldownTimer);cooldownTimer=null;}}};tick();if(resend.disabled)cooldownTimer=setInterval(tick,1000);}
+    function showVerificationHandler(){if(verificationMode!=="verifyEmail")return false;for(const child of [...document.querySelector(".card").children])if(child!==verificationPanel)child.hidden=true;verificationPanel.hidden=false;if(!verificationCode){$("verificationHeading").textContent="Verification link unavailable";$("verificationIntro").textContent="This link is incomplete. Return to sign in and request a new verification email.";confirmVerification.hidden=true;verifyStatus.textContent="No verification code was found in this link.";}return true;}
+    $("returnToLogin").onclick=()=>{location.href="./login.html";};
+    if(showVerificationHandler())confirmVerification.onclick=async()=>{confirmVerification.disabled=true;verifyStatus.textContent="Verifying your email securely…";try{await applyEmailVerificationCode(verificationCode);$("verificationHeading").textContent="Email verified successfully";$("verificationIntro").textContent="Your TrivexaAI account is now verified. You can sign in and continue to your workspace.";confirmVerification.hidden=true;verifyStatus.textContent="Verification complete. Your account is ready.";const loginLink=document.createElement("button");loginLink.className="email-btn";loginLink.type="button";loginLink.textContent="Continue to sign in";loginLink.onclick=()=>location.href="./login.html?verified=1";verificationPanel.append(loginLink);}catch(error){const code=error.code||"";if(code==="auth/expired-action-code"||code==="auth/invalid-action-code"||code==="INVALID_VERIFICATION_LINK"){ $("verificationHeading").textContent="This link has expired or is invalid";$("verificationIntro").textContent="For your security, verification links can only be used once and may expire. Return to sign in and request a fresh link.";verifyStatus.textContent="Request a new verification email to continue.";}else verifyStatus.textContent="We could not verify your email right now. Check your connection and try again.";confirmVerification.disabled=false;}};
+    if(verificationMode==="verifyEmail"){}
     function setMode(value){
       mode=value;$("loginMode").classList.toggle("active",mode==="login");$("signupMode").classList.toggle("active",mode==="signup");
       $("loginMode").setAttribute("aria-pressed",String(mode==="login"));$("signupMode").setAttribute("aria-pressed",String(mode==="signup"));
@@ -111,7 +130,7 @@
       status.textContent=mode==="signup"?"Email verification is required before your account can access TrivexaAI.":"Use your email and password, or continue with Google.";
     }
     $("loginMode").onclick=()=>setMode("login");$("signupMode").onclick=()=>setMode("signup");
-    if(new URLSearchParams(location.search).get("verified")==="1")status.textContent="Email verified. Log in with your email and password.";
+    if(verificationParams.get("verified")==="1")status.textContent="Email verified. Log in with your email and password.";
     if(!authConfigured){$("go").disabled=true;submit.disabled=true;status.textContent="Firebase sign-in is not configured yet. Please try again later.";}
     else authReady.then(async()=>{
       await trialRedirectReady;
@@ -130,7 +149,7 @@
           if(name.length<2||name.length>120)throw new Error("Enter your name (2–120 characters).");
           if(secret.length<8)throw new Error("Use a password with at least 8 characters.");
           status.textContent="Creating your account and sending a verification link…";
-          await signUpWithEmail(value,secret,name);status.textContent="Check your inbox and open the verification link. Then log in with your email and password.";password.value="";displayName.value="";
+          await signUpWithEmail(value,secret,name);status.textContent="Your account has been created. Check your inbox and follow the verification link to activate your account. Enter your password again below if you need to resend the email.";password.value="";displayName.value="";resendWrap.hidden=false;renderResendCooldown(value);
         }else{
           if(secret.length<6)throw new Error("Enter your password.");
           status.textContent="Signing in securely…";await signInWithEmail(value,secret);location.replace(next);
@@ -157,9 +176,9 @@
     resend.onclick=async()=>{
       const value=email.value.trim().toLowerCase(),secret=password.value;if(!value||!secret){status.textContent="Enter your email and password first, then request another verification link.";return;}
       resend.disabled=true;status.textContent="Sending a new verification link…";
-      try{const result=await resendEmailVerification(value,secret);status.textContent=result.alreadyVerified?"Your email is already verified. Log in now.":"A new verification link has been sent. Check your inbox.";if(result.alreadyVerified)resendWrap.hidden=true;}
+      try{const result=await resendEmailVerification(value,secret);status.textContent=result.alreadyVerified?"Your email is already verified. Log in now.":"A new verification link has been sent. Check your inbox.";if(result.alreadyVerified)resendWrap.hidden=true;else startResendCooldown(value);}
       catch(error){status.textContent=error.message||"The verification link could not be sent. Please wait and try again.";}
-      finally{resend.disabled=false;}
+      finally{if(!resend.disabled)resend.disabled=false;}
     };
     $("go").onclick=async()=>{const button=$("go");button.disabled=true;status.textContent="Connecting securely to Google…";try{const result=await signInWithGoogle();if(!result?.redirecting)location.replace(next);}catch(error){status.textContent=error.message||"Google sign-in failed. Please try again.";button.disabled=false;}};
   </script>
