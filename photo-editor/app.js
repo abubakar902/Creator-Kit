@@ -246,7 +246,8 @@ async function getRasterizedLayer(layer,excludeActive=false){
        const from=points[i-1],to=points[i],distance=Math.hypot(to.x-from.x,to.y-from.y),steps=Math.max(1,Math.ceil(distance/Math.max(1,radius*.4)));
        for(let step=1;step<=steps;step++){const t=step/steps;addDot({x:from.x+(to.x-from.x)*t,y:from.y+(to.y-from.y)*t})}
       }
-      // Clip directly to the soft brush footprint. Filling the path first paints a dark underlay that creates a visible clone-edge halo.\n      sc.clip();sc.drawImage(source,dx,dy,src.w,src.h);
+      // Clip directly to the soft brush footprint; do not paint an underlay beneath the sampled pixels.
+      sc.clip();sc.drawImage(source,dx,dy,src.w,src.h);
      }
      sc.restore();
     }catch(error){}
@@ -1126,7 +1127,7 @@ function setupToolGroups(){
 function applyPhotoToolCategory(category){
  const groups=[...$("basicTools").querySelectorAll(":scope > .group")];
  const allowed={basic:["Basic Editing"],selection:["Selection Tools"],paint:["Paint & Fill"],retouch:["Retouch & Repair"],adjustments:["Adjustments","Advanced Color","Tone Curves & Levels","HSL & Color Balance","Filters & Effects","Creative Presets"],design:["Background","Shapes & Lines","Gradient","Stickers","Text","Images"]};
- groups.forEach(group=>{const title=group.querySelector(":scope > .group-head")?.textContent.trim().replace(/\\s+/g," ");group.classList.toggle("hidden",!((allowed[category]||[]).includes(title)))});
+ groups.forEach(group=>{const title=group.querySelector(":scope > .group-head")?.textContent.trim().replace(/\s+/g," ");group.classList.toggle("hidden",!((allowed[category]||[]).includes(title)))});
 }
 function activateRail(which){
  if(activeTool==="crop")cancelCrop();
