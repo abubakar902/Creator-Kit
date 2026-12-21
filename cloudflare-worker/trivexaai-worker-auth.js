@@ -4593,7 +4593,38 @@ Use the uploaded reference photo as the exact same person, not a lookalike. Pres
           if(!text)throw Error("Gemini returned an empty paragraph.");model=candidate;break;
         }catch(e){failure=e;console.warn("Paragraph Humanizer Gemini model failed:",candidate,e?.message||e);}}
         if(!text)return reply({error:"The Paragraph Humanizer is temporarily unavailable. Please try again shortly.",details:String(failure?.message||"Gemini could not complete the request.").slice(0,350),code:"HUMANIZER_GEMINI_FAILED"},failure?.status===429?429:502);
-        return reply({text,model});
+
+        // Check whether the rewrite is meaningfully different before returning it.
+        // This is a conservative wording-overlap check, not an AI-authorship detector.
+        const stopWords=new Set(["the","and","for","that","with","this","from","have","has","had","are","was","were","will","would","could","should","can","you","your","their","they","them","there","here","about","into","onto","over","under","then","than","when","what","which","who","why","how","not","but","also","very","more","most","some","such","each","other","our","its","his","her","she","him","one","two","all","any","may","might","been","being","because","while","where","after","before","between","through","these","those","does","did","done","use","using","used"]);
+        const contentWords=value=>new Set((String(value).toLowerCase().match(/[a-z0-9]{3,}/g)||[]).filter(word=>!stopWords.has(word)));
+        const sourceWords=contentWords(sourceText),resultWords=contentWords(text);
+        const overlap=sourceWords.size?[...sourceWords].filter(word=>resultWords.has(word)).length/sourceWords.size:0;
+        const lengthRatio=text.length/Math.max(1,sourceText.length);
+        const needsRepair=(sourceWords.size>=12&&overlap>0.9)||lengthRatio<0.55||lengthRatio>1.8;
+        let qualityRepairAttempted=false;
+        if(needsRepair){
+          qualityRepairAttempted=true;
+          const repairModel=model==="gemini-3.5-flash-lite"?"gemini-3.1-flash-lite":"gemini-3.5-flash-lite";
+          const repairPrompt=[
+            "Rewrite the source paragraph again. The previous draft stayed too close to the source or changed its length too much.",
+            "Make a genuinely fresh rewrite by rebuilding sentence structures, varying sentence rhythm, and changing clause order where natural. Do not just substitute synonyms.",
+            "Preserve every fact, name, number, date, qualification, example and the author's intended meaning. Do not add or remove information.",
+            "Keep the same language, requested tone and requested style. Avoid generic filler, fake personal details, clichés and robotic transitions.",
+            "Keep approximately the same amount of information and a sensible length. Return only the rewritten paragraph.",
+            "Tone: "+toneText+". Style: "+styleText+".",
+            "", "SOURCE PARAGRAPH:", sourceText, "", "PREVIOUS DRAFT TO IMPROVE:", text
+          ].join("\\n");
+          try{
+            const repairResponse=await fetchGeminiWithRetry("https://generativelanguage.googleapis.com/v1beta/models/"+repairModel+":generateContent",{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":env.GEMINI_API_KEY},body:JSON.stringify({contents:[{role:"user",parts:[{text:repairPrompt}]}],generationConfig:{temperature:0.78,maxOutputTokens:5000}})});
+            let repairData={};try{repairData=await repairResponse.json();}catch{}
+            if(repairResponse.ok){
+              const repaired=(repairData.candidates?.[0]?.content?.parts||[]).map(part=>typeof part.text==="string"?part.text:"").join("").trim();
+              if(repaired.length>=20){text=repaired;model=repairModel;}
+            }
+          }catch(repairError){console.warn("Paragraph Humanizer quality repair was unavailable:",repairError?.message||repairError);}
+        }
+        return reply({text,model,qualityRepairAttempted});
       }
 
       // HUMANIZER STYLE CHECK — estimated writing-pattern analysis, never a definitive detector.
