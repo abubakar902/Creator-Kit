@@ -64,7 +64,9 @@ test("Paint raster cache signature includes every stroke point", () => {
 test("Clone Stamp and Healing use continuous circular masks without gaps", () => {
   assert.match(app, /const points=stroke\.points\|\|\[\],radius=Math\.max\(1,\(stroke\.size\|\|24\)\/2\)/);
   assert.match(app, /steps=Math\.max\(1,Math\.ceil\(distance\/Math\.max\(1,radius\*\.4\)\)\)/);
-  assert.match(app, /sc\.fill\(\);sc\.clip\(\);sc\.drawImage\(source,dx,dy,src\.w,src\.h\)/);
+  assert.match(app, /sc\.clip\(\);sc\.drawImage\(source,dx,dy,src\.w,src\.h\)/);
+  assert.match(app, /sc\.moveTo\(point\.x\+radius,point\.y\);sc\.arc/);
+  assert.doesNotMatch(app, /sc\.fill\(\);sc\.clip\(\)/);
 });
 
 test("Image Eraser removes pixels only from the selected image layer", () => {
@@ -83,4 +85,18 @@ test("Clone and Healing layers are inserted directly above the destination image
   assert.match(app, /previousLayerIndex=state\.layers\.indexOf\(destination\)\+1/);
   assert.match(app, /state\.layers\.splice\(Math\.max\(0,previousLayerIndex\),0,layer\)/);
   assert.match(app, /name:tool==="healing"\?"Healing Strokes":"Clone Strokes"/);
+});
+
+test("Before and After renders the original snapshot and restores the edited state", () => {
+  assert.match(app, /const original=liveState\.originalSnapshot\|\|makeOriginalSnapshot\(liveState\)/);
+  assert.match(app, /state=\{\.\.\.liveState,\.\.\.clone\(original\),originalSnapshot:liveState\.originalSnapshot\|\|clone\(original\)\}/);
+  assert.match(app, /finally\{state=liveState;syncAdjustmentControls\(\);updateTransformOverlay\(\);\}/);
+});
+
+test("Photo Editor rail exposes clear tool categories and maps them to tool groups", () => {
+  for (const category of ["selection", "paint", "retouch", "adjustments", "design"]) {
+    assert.match(html, new RegExp('data-rail="' + category + '"'));
+  }
+  assert.match(app, /function applyPhotoToolCategory\(category\)/);
+  assert.match(app, /adjustments:\["Adjustments","Advanced Color","Tone Curves & Levels","HSL & Color Balance","Filters & Effects","Creative Presets"\]/);
 });
