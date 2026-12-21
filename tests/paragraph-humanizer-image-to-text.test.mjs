@@ -2,11 +2,14 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
-const [html, client, worker, privacy] = await Promise.all([
+const [html, client, worker, privacy, videoScript, videoHtml, doctorApp] = await Promise.all([
   readFile(new URL("../index.html", import.meta.url), "utf8"),
   readFile(new URL("../index-tools.js", import.meta.url), "utf8"),
   readFile(new URL("../cloudflare-worker/trivexaai-worker-auth.js", import.meta.url), "utf8"),
-  readFile(new URL("../privacy.html", import.meta.url), "utf8")
+  readFile(new URL("../privacy.html", import.meta.url), "utf8"),
+  readFile(new URL("../video-studio/editor.js", import.meta.url), "utf8"),
+  readFile(new URL("../video-studio/editor.html", import.meta.url), "utf8"),
+  readFile(new URL("../channel-doctor/app.js", import.meta.url), "utf8")
 ]);
 
 test("both new tools are registered in the directory and workspaces", () => {
@@ -81,6 +84,42 @@ test("Math OCR Worker route is authenticated, Gemini-only, bounded and rate-limi
   assert.ok(route.includes('inline_data'));
   assert.ok(route.includes('IMAGE_MATH_IMAGE_INVALID'));
 });
+test("AI generation statuses and failures do not expose provider names", () => {
+  for (const exposed of [
+    "Gemini is preparing feedback",
+    "Gemini is refining your paragraph",
+    "Gemini is comparing both paragraphs",
+    "Gemini is recognizing mathematical notation"
+  ]) assert.equal(client.includes(exposed), false, exposed);
+  assert.match(client, /safeAiUiMessage/);
+  assert.match(client, /Reviewing your thumbnail and preparing suggestions/);
+  assert.match(client, /Rewriting your paragraph while preserving its meaning/);
+  assert.match(client, /Recognizing mathematical notation/);
+  assert.match(worker, /delete publicData\.details/);
+  assert.match(worker, /This feature is temporarily unavailable/);
+});
+
+test("Video Studio uses neutral generation and clarification wording", () => {
+  for (const exposed of [
+    "Gemini is creating your prompt",
+    "Preparing Gemini's response",
+    "Gemini is converting your request",
+    "Gemini needs one clarification",
+    "Gemini needs one detail",
+    "Gemini's question is visible above"
+  ]) assert.equal(videoScript.includes(exposed) || videoHtml.includes(exposed), false, exposed);
+  assert.match(videoScript, /Generating prompt/);
+  assert.match(videoScript, /aiNeutralUserMessage/);
+  assert.match(videoHtml, /Generated result/);
+});
+
+test("Channel Doctor checkup progress uses neutral wording", () => {
+  assert.match(doctorApp, /Analyzing channel health and available evidence/);
+  assert.doesNotMatch(doctorApp, /Gemini 3\.5 Flash-Lite primary/i);
+  assert.doesNotMatch(doctorApp, /Gemini 3\.1 Flash-Lite backup/i);
+  assert.match(doctorApp, /neutralUserMessage/);
+});
+
 test("Privacy notice distinguishes local language OCR from Gemini Math OCR", () => {
   assert.ok(privacy.includes('Math &amp; Formulas'));
   assert.ok(privacy.includes('Google Gemini'));

@@ -7,6 +7,8 @@ const load=()=>{try{const x=JSON.parse(localStorage.getItem(key())||"[]");return
 const save=x=>{try{localStorage.setItem(key(),JSON.stringify(x.slice(0,25)));return true}catch{return false}};
 function channelUrl(raw){if(!raw.trim())return {kind:"none"};let u;try{u=new URL(raw)}catch{throw Error("Enter a complete YouTube channel URL.")}if(u.protocol!=="https:"||u.username||u.password||u.port||u.search||u.hash)throw Error("Use a secure https:// YouTube channel URL without extra parameters.");if(!["youtube.com","m.youtube.com","www.youtube.com"].includes(u.hostname.toLowerCase()))throw Error("Only YouTube channel URLs are supported.");let p=u.pathname.replace(/\/+$/,""),id=p.match(/^\/channel\/(UC[a-zA-Z0-9_-]{22})$/),h=p.match(/^\/@([\w.-]{3,50})$/);if(id)return{kind:"channel_id",channelId:id[1],url:"https://www.youtube.com/channel/"+id[1]};if(h)return{kind:"handle",handle:"@"+h[1],url:"https://www.youtube.com/@"+h[1]};throw Error("Use a /channel/UC… or /@handle URL, not a video URL.")}
 function progress(t,d,n){$("progressTitle").textContent=t;$("progressText").textContent=d;$("progressBar").style.width=n+"%";}
+function neutralUserMessage(value,fallback="This feature is temporarily unavailable. Please try again."){const message=String(value||"").trim();return !message||/\b(?:gemini|openrouter|claude|openai|anthropic|gpt[-\s]?\d|flash[-\s]?lite|provider|model)\b/i.test(message)?fallback:message;}
+
 async function refreshCheckupEligibility(channelId){
  const button=$("runAudit"),status=$("checkupScheduleStatus");
  if(!button||!channelId){if(button)button.disabled=true;if(status)status.textContent="Open a saved channel to view its checkup schedule.";return null}
@@ -92,17 +94,17 @@ async function run(){
   const input={channel:parsed,channelName:ch.channelName,niche:ch.niche,language:ch.language||"",format:ch.format||"",description:ch.description||"",audience:ch.audience||"",goal:ch.goal||"Build a consistent content strategy",subscribers:ch.subscribers??null,averageViews:ch.averageViews??null,recentVideos:rawTitles,competitors:rawCompetitors,totalVideos:details.totalVideos??null};
   const evidence={userProvided:input,profileSavedAt:ch.updatedAt||null,thumbnailMetadata:[],note:"The saved channel profile was reused. Public YouTube information is fetched fresh for this checkup."};
   progress("Preparing fresh public evidence","The Doctor is checking the latest available public channel feed.",45);
-  progress("Running channel checkup","Gemini 3.5 Flash-Lite primary; Gemini 3.1 Flash-Lite backup.",68);
+  progress("Running channel checkup","Analyzing channel health and available evidence…",68);
   const controller=new AbortController(),requestTimeout=setTimeout(()=>controller.abort(),55000);let response;
   try{response=await workerRequest({action:"channel_doctor_audit",toolId:"channel-doctor",channelId:savedChannelId,input,evidence},{signal:controller.signal})}
-  catch(error){if(error?.name==="AbortError")throw Error("The checkup took too long and was stopped after 55 seconds. Please try again later; no paid provider was used.");throw error}
+  catch(error){if(error?.name==="AbortError")throw Error("The checkup took too long and was stopped. Please try again later.");throw error}
   finally{clearTimeout(requestTimeout)}
   if(!response?.report||typeof response.report!=="object")throw Error("The audit service returned an incomplete report.");
   const r={id:response.checkup?.id||crypto.randomUUID(),caseId:response.checkup?.caseId||null,channelId:savedChannelId,channelName:ch.channelName,createdAt:Date.now(),input,evidence,scores:response.report.scores||{},overallScore:response.report.overallScore??null,scoreCoverage:response.report.scoreCoverage??0,diagnosis:response.report.diagnosis||{},sections:response.report.sections||{},provider:response.provider||"free-tier",checkupId:response.checkup?.id||null};
   const localCopySaved=save([r,...load().filter(x=>x.id!==r.id)]);savedList();
   progress("Checkup complete",localCopySaved?"Your cloud medical record and recent browser copy are ready.":"Your cloud medical record is saved. This browser could not keep a local report copy.",100);
   await openMedicalHistory(savedChannelId);await refreshCheckupEligibility(savedChannelId);await showReportPage(r);
- }catch(error){alert(error.message||"Checkup failed. No paid provider was used.");await refreshCheckupEligibility(savedChannelId)}
+ }catch(error){alert(neutralUserMessage(error.message,"The checkup could not be completed. Please try again."));await refreshCheckupEligibility(savedChannelId)}
  finally{busy=false;$("progress").hidden=true;await refreshCheckupEligibility(savedChannelId)}
 }
 function applyChannelProfile(ch){if(!ch)return;for(const [id,value] of [["channelName",ch.channelName],["niche",ch.niche],["channelUrl",ch.channelUrl],["language",ch.language],["format",ch.format],["description",ch.description],["audience",ch.audience],["goal",ch.goal],["subscribers",ch.subscribers],["averageViews",ch.averageViews]]){const field=$(id);if(field&&value!==null&&value!==undefined)field.value=value}}
