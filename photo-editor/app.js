@@ -1127,7 +1127,7 @@ function setupToolGroups(){
 function applyPhotoToolCategory(category){
  const groups=[...$("basicTools").querySelectorAll(":scope > .group")];
  const allowed={basic:["Basic Editing"],selection:["Selection Tools"],paint:["Paint & Fill"],retouch:["Retouch & Repair"],adjustments:["Adjustments","Advanced Color","Tone Curves & Levels","HSL & Color Balance","Filters & Effects","Creative Presets"],design:["Background","Shapes & Lines","Gradient","Stickers","Text","Images"]};
- groups.forEach(group=>{const title=group.querySelector(":scope > .group-head")?.textContent.trim().replace(/\s+/g," ");group.classList.toggle("hidden",!((allowed[category]||[]).includes(title)))});
+ groups.forEach(group=>{const title=group.querySelector(":scope > .group-head")?.textContent.trim().replace(/\s+/g," ").replace(/\s*⌃\s*$/,"");group.classList.toggle("hidden",!((allowed[category]||[]).includes(title)))});
 }
 function activateRail(which){
  if(activeTool==="crop")cancelCrop();

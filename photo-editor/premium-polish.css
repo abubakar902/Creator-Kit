@@ -107,3 +107,7 @@
   .right-tabs button,.bottom-tabs button { transition:none!important; }
   #startScreen .btn:active,.workspace .btn:active:not(:disabled) { transform:none; }
 }
+
+/* Keep the expanded tool-category rail usable on shorter screens. */
+.tool-rail { overflow-y:auto; overflow-x:hidden; scrollbar-width:thin; }
+.tool-rail .rail-btn { flex:0 0 auto; }
