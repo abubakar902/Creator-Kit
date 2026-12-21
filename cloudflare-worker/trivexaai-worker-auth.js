@@ -4614,7 +4614,7 @@ Use the uploaded reference photo as the exact same person, not a lookalike. Pres
             "Keep approximately the same amount of information and a sensible length. Return only the rewritten paragraph.",
             "Tone: "+toneText+". Style: "+styleText+".",
             "", "SOURCE PARAGRAPH:", sourceText, "", "PREVIOUS DRAFT TO IMPROVE:", text
-          ].join("\\n");
+          ].join("\n");
           try{
             const repairResponse=await fetchGeminiWithRetry("https://generativelanguage.googleapis.com/v1beta/models/"+repairModel+":generateContent",{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":env.GEMINI_API_KEY},body:JSON.stringify({contents:[{role:"user",parts:[{text:repairPrompt}]}],generationConfig:{temperature:0.78,maxOutputTokens:5000}})});
             let repairData={};try{repairData=await repairResponse.json();}catch{}
