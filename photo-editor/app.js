@@ -240,7 +240,7 @@ async function getRasterizedLayer(layer,excludeActive=false){
      const points=stroke.points||[],radius=Math.max(1,(stroke.size||24)/2);
      if(points.length){
       sc.beginPath();
-      const addDot=point=>sc.arc(point.x,point.y,radius,0,Math.PI*2);
+      const addDot=point=>{sc.moveTo(point.x+radius,point.y);sc.arc(point.x,point.y,radius,0,Math.PI*2)};
       addDot(points[0]);
       for(let i=1;i<points.length;i++){
        const from=points[i-1],to=points[i],distance=Math.hypot(to.x-from.x,to.y-from.y),steps=Math.max(1,Math.ceil(distance/Math.max(1,radius*.4)));
