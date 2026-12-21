@@ -67,7 +67,7 @@ export function isApprovedSignupEmail(email){
  const at=value.lastIndexOf("@");
  return at>0&&approvedSignupDomains.has(value.slice(at+1));
 }
-function emailVerificationSettings(){return {url:new URL("./login.html?verified=1",import.meta.url).href};}
+function emailVerificationSettings(){return {url:new URL("./login.html?verified=1",import.meta.url).href,handleCodeInApp:false};}
 function authError(message,code){const error=new Error(message);error.code=code;return error;}
 export async function signUpWithEmail(email,password,name){
  if(!authConfigured||!auth)throw authError("Firebase sign-in is not configured yet.","AUTH_NOT_CONFIGURED");
