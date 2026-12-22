@@ -3893,13 +3893,13 @@ Use the uploaded reference photo as the exact same person, not a lookalike. Pres
         };
         const userPrompt = "Audit this channel using only the supplied data. Return the exact JSON schema requested.\nDATA:\n" + JSON.stringify(diagnosticPayload);
         const result = {ok:false,configured:Boolean(String(env.GEMINI_API_KEY || "").trim()),
-          model:"gemini-3.1-flash-lite",auditQuotaUsed:false,diagnosticMode:"representative_full_audit_prompt"};
+          model:"gemini-3.5-flash-lite",auditQuotaUsed:false,diagnosticMode:"representative_full_audit_prompt"};
         if (!result.configured) {
           result.message = "GEMINI_API_KEY is not configured.";
           result.httpStatus = 0;
         } else {
           try {
-            const response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-lite:generateContent", {
+            const response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent", {
               method:"POST",
               headers:{"Content-Type":"application/json","x-goog-api-key":env.GEMINI_API_KEY},
               body:JSON.stringify({
