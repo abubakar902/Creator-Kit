@@ -42,3 +42,22 @@ test("AI Shorts Maker provides an explicit, non-destructive legacy project recov
   assert.match(app, /Only continue if these projects are yours/);
   assert.match(app, /Projects already linked to another account will not be changed/);
 });
+
+test("Video Studio scopes new, listed, opened and restored projects to the signed-in account", async () => {
+  const app = await read("video-studio/app.js");
+  const editor = await read("video-studio/editor.js");
+  assert.match(app, /ownerUid:auth\.currentUser\.uid/);
+  assert.match(app, /readProjects\(\)\.filter\(p=>uid&&p&&p\.ownerUid===uid\)/);
+  assert.match(app, /p\.ownerUid===auth\?\.currentUser\?\.uid/);
+  assert.match(editor, /p=>p\.id===projectId&&p\.ownerUid===auth\?\.currentUser\?\.uid/);
+  assert.match(editor, /project&&project\.ownerUid!==auth\.currentUser\.uid/);
+  assert.match(editor, /ownerUid:auth\.currentUser\.uid/);
+});
+
+test("Video Studio offers an explicit legacy recovery path without changing other accounts' records", async () => {
+  const app = await read("video-studio/app.js");
+  const html = await read("video-studio/index.html");
+  assert.match(html, /id="recoverLegacyVideoProjects"/);
+  assert.match(app, /Only continue if these projects are yours/);
+  assert.match(app, /record\.ownerUid!==uid/);
+});
