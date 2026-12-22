@@ -115,6 +115,38 @@ function renderProjects(){
  }));
  list.querySelectorAll("[data-delete]").forEach(button=>button.addEventListener("click",()=>askDeleteProject(button.dataset.delete,button)));
 }
+async function recoverLegacyVideoProjects(){
+ const uid=auth?.currentUser?.uid;if(!uid){toast("Please sign in before recovering older projects.");return;}
+ const button=$("recoverLegacyVideoProjects");button.disabled=true;
+ try{
+  const all=readProjects(),legacy=all.filter(p=>p&&!p.ownerUid);
+  if(!legacy.length){toast("No unlinked older projects were found.");return;}
+  if(!confirm("Found "+legacy.length+" older project(s) without saved account ownership. Recover them into the currently signed-in account? Only continue if these projects are yours. Projects linked to another account will not be changed."))return;
+  const database=await openStudioDatabase(),claimed=new Set();
+  try{
+   await new Promise((resolve,reject)=>{
+    const tx=database.transaction("projects","readwrite"),store=tx.objectStore("projects");
+    const request=store.getAll();
+    request.onsuccess=()=>{
+     const records=request.result||[];
+     for(const meta of legacy){
+      const record=records.find(item=>item&&item.id===meta.id);
+      if(record?.ownerUid&&record.ownerUid!==uid)continue;
+      if(record)store.put({...record,ownerUid:uid});
+      claimed.add(meta.id);
+     }
+    };
+    request.onerror=()=>reject(request.error||new Error("Could not inspect stored project records."));
+    tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error||new Error("Could not recover older projects."));tx.onabort=()=>reject(tx.error||new Error("Project recovery was cancelled."));
+   });
+  }finally{database.close();}
+  const updated=all.map(item=>claimed.has(item.id)?{...item,ownerUid:uid}:item);
+  localStorage.setItem(storageKey,JSON.stringify(updated));
+  renderProjects();toast(claimed.size+" older project(s) linked to this account. Other accounts' projects were left untouched.");
+ }catch(error){toast(error?.message||"Older projects could not be recovered.");}
+ finally{button.disabled=false;}
+}
+$("recoverLegacyVideoProjects").addEventListener("click",recoverLegacyVideoProjects);
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function setRatio(r){selectedRatio=r;document.querySelectorAll(".ratio").forEach(b=>{const on=b.dataset.ratio===r;b.classList.toggle("selected",on);b.setAttribute("aria-pressed",String(on));});$("customFields").classList.toggle("show",r==="custom");const size={"9:16":"1080x1920","4:5":"1080x1350","1:1":"1080x1080","16:9":"1920x1080"}[r];if(size){let option=[...$("resolution").options].find(o=>o.value===size);if(!option){option=document.createElement("option");option.value=size;option.textContent=size.replace("x"," × ")+" (Aspect preset)";$("resolution").append(option);}$("resolution").value=size;}}
 document.querySelectorAll(".ratio").forEach(b=>b.addEventListener("click",()=>setRatio(b.dataset.ratio)));
