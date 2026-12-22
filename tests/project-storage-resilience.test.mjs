@@ -118,3 +118,18 @@ test("Video Studio recovery drafts are written to IndexedDB as well as the local
   assert.match(app, /indexedDB\.open\("trivexaai-video-studio",2\)/);
   assert.match(app, /transaction\.objectStore\("recovery"\)\.delete\(projectId\)/);
 });
+
+test("Video Studio can display IndexedDB-rebuilt projects even when localStorage cannot be rewritten", async () => {
+  const app = await read("video-studio/app.js");
+  assert.match(app, /try\{localStorage\.setItem\(storageKey,JSON\.stringify\(rebuilt\)\)\}catch\(error\)\{\}/);
+  assert.match(app, /return rebuilt/);
+  assert.match(app, /function renderProjects\(rebuiltIndex\)/);
+  assert.match(app, /renderProjects\(repairedIndex\)/);
+});
+
+test("Video Studio deletes canonical IndexedDB data before best-effort index updates", async () => {
+  const app = await read("video-studio/app.js");
+  const deletion = app.slice(app.indexOf("async function confirmProjectDeletion"), app.indexOf("function openProjectEditor"));
+  assert.ok(deletion.indexOf("await deleteProjectData(projectId)") < deletion.indexOf("localStorage.setItem(storageKey"));
+  assert.match(deletion, /catch\(error\)\{\}\s*pendingDeleteProjectId=null/);
+});
