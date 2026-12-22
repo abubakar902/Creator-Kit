@@ -1,0 +1,28 @@
+name: Project storage resilience tests
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "video-studio/**"
+      - "creator-intelligence/**"
+      - "shared/cloud-project-sync.js"
+      - "tests/project-storage-resilience.test.mjs"
+      - ".github/workflows/project-storage-resilience.yml"
+  push:
+    branches: [main]
+    paths:
+      - "video-studio/**"
+      - "creator-intelligence/**"
+      - "shared/cloud-project-sync.js"
+      - "tests/project-storage-resilience.test.mjs"
+      - ".github/workflows/project-storage-resilience.yml"
+jobs:
+  storage-regressions:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --check video-studio/app.js && node --check video-studio/editor.js && node --check shorts-maker/app.js && node --check photo-editor/app.js
+      - run: node --test tests/project-storage-resilience.test.mjs

@@ -7,11 +7,12 @@ function readProjects(){try{const data=JSON.parse(localStorage.getItem(storageKe
 let pendingDeleteProjectId=null,deleteReturnFocus=null,deletePreviousOverflow="";
 function openStudioDatabase(){
  return new Promise((resolve,reject)=>{
-  const request=indexedDB.open("trivexaai-video-studio",1);
+  const request=indexedDB.open("trivexaai-video-studio",2);
   request.onupgradeneeded=()=>{
    const database=request.result;
    if(!database.objectStoreNames.contains("projects"))database.createObjectStore("projects",{keyPath:"id"});
    if(!database.objectStoreNames.contains("assets"))database.createObjectStore("assets",{keyPath:"id"});
+   if(!database.objectStoreNames.contains("recovery"))database.createObjectStore("recovery",{keyPath:"id"});
   };
   request.onsuccess=()=>resolve(request.result);
   request.onerror=()=>reject(request.error||new Error("Could not open project storage."));
@@ -24,10 +25,11 @@ async function deleteProjectData(projectId){
   await new Promise((resolve,reject)=>{
    let transaction;
    try{
-    transaction=database.transaction(["projects","assets"],"readwrite");
+    transaction=database.transaction(["projects","assets","recovery"],"readwrite");
     const projectStore=transaction.objectStore("projects");
     const assetStore=transaction.objectStore("assets");
     projectStore.delete(projectId);
+    transaction.objectStore("recovery").delete(projectId);
     const request=assetStore.getAll();
     request.onsuccess=()=>{
      for(const asset of request.result||[]){
@@ -42,6 +44,26 @@ async function deleteProjectData(projectId){
   });
  }finally{database.close();}
 }
+async function repairProjectIndex(){
+ const database=await openStudioDatabase();
+ let records=[];
+ try{
+  records=await new Promise((resolve,reject)=>{
+   const request=database.transaction("projects","readonly").objectStore("projects").getAll();
+   request.onsuccess=()=>resolve(request.result||[]);
+   request.onerror=()=>reject(request.error||new Error("Could not rebuild the Video Studio project list."));
+  });
+ }finally{database.close();}
+ const byId=new Map(readProjects().filter(item=>item&&item.id).map(item=>[item.id,item]));
+ for(const record of records){
+  if(!record||!record.id)continue;
+  const previous=byId.get(record.id)||{};
+  byId.set(record.id,{...previous,id:record.id,...(record.ownerUid?{ownerUid:record.ownerUid}:{}),name:record.name||previous.name||"Untitled project",ratio:record.ratio||previous.ratio||"16:9",ratioLabel:record.ratioLabel||previous.ratioLabel||record.ratio||"16:9",resolution:record.resolution||previous.resolution||"1920x1080",resolutionLabel:record.resolutionLabel||previous.resolutionLabel||String(record.resolution||"1920x1080").replace("x"," × "),fps:Number(record.fps||previous.fps)||30,createdAt:record.createdAt||previous.createdAt||new Date().toISOString(),updatedAt:record.updatedAt||previous.updatedAt||new Date().toISOString()});
+ }
+ const rebuilt=[...byId.values()].sort((a,b)=>Date.parse(b.updatedAt||0)-Date.parse(a.updatedAt||0));
+ try{localStorage.setItem(storageKey,JSON.stringify(rebuilt));}catch(error){}
+ return rebuilt;
+}
 function closeProjectDeleteModal(){
  const modal=$("projectDeleteModal");
  if(modal)modal.hidden=true;
@@ -52,7 +74,7 @@ function closeProjectDeleteModal(){
  if(target&&target.isConnected)target.focus();
 }
 function askDeleteProject(projectId,sourceButton){
- const item=readProjects().find(p=>p.id===projectId);
+ const item=projects.find(p=>p.id===projectId&&p.ownerUid===auth?.currentUser?.uid);
  if(!item)return;
  pendingDeleteProjectId=projectId;
  deleteReturnFocus=sourceButton||null;
@@ -67,14 +89,13 @@ async function confirmProjectDeletion(){
  if(!projectId)return;
  const button=$("confirmDeleteProject");
  const originalLabel=button.textContent;
- const previousProjects=readProjects();
+ const storedProjects=readProjects();
+ const previousProjects=storedProjects.length?storedProjects:projects.slice();
  const remaining=previousProjects.filter(p=>p.id!==projectId);
  button.disabled=true;button.textContent="Deleting…";
- let listUpdated=false;
  try{
-  localStorage.setItem(storageKey,JSON.stringify(remaining));
-  listUpdated=true;
   await deleteProjectData(projectId);
+  try{localStorage.setItem(storageKey,JSON.stringify(remaining));}catch(error){}
   pendingDeleteProjectId=null;
   const target=deleteReturnFocus;deleteReturnFocus=null;
   $("projectDeleteModal").hidden=true;
@@ -84,7 +105,6 @@ async function confirmProjectDeletion(){
   const focusTarget=$("projectList").querySelector("[data-open]")||$("createProject");
   if(target&&target.isConnected)target.focus();else focusTarget?.focus();
  }catch(error){
-  if(listUpdated){try{localStorage.setItem(storageKey,JSON.stringify(previousProjects));}catch(rollbackError){}}
   toast("Could not delete this project. Your saved project has been kept. "+(error?.message||"Please try again."));
  }finally{
   button.disabled=false;button.textContent=originalLabel;
@@ -102,8 +122,8 @@ function openProjectEditor(projectId){
  const destination="editor.html?id="+encodeURIComponent(projectId)+"&v=20261120-loader4";
  requestAnimationFrame(()=>requestAnimationFrame(()=>setTimeout(()=>{location.assign(destination);},650)));
 }
-function renderProjects(){
- projects=readProjects();const list=$("projectList");
+function renderProjects(rebuiltIndex){
+ const uid=auth?.currentUser?.uid;projects=(Array.isArray(rebuiltIndex)?rebuiltIndex:readProjects()).filter(p=>uid&&p&&p.ownerUid===uid);const list=$("projectList");
  if(!projects.length){list.innerHTML='<div class="empty">No projects yet. Create your first video project above.</div>';return;}
  list.innerHTML=projects.slice().reverse().map(p=>{
   const id=escapeHtml(p.id),name=escapeHtml(p.name||"Untitled project");
@@ -115,6 +135,38 @@ function renderProjects(){
  }));
  list.querySelectorAll("[data-delete]").forEach(button=>button.addEventListener("click",()=>askDeleteProject(button.dataset.delete,button)));
 }
+async function recoverLegacyVideoProjects(){
+ const uid=auth?.currentUser?.uid;if(!uid){toast("Please sign in before recovering older projects.");return;}
+ const button=$("recoverLegacyVideoProjects");button.disabled=true;
+ try{
+  const all=readProjects(),legacy=all.filter(p=>p&&!p.ownerUid);
+  if(!legacy.length){toast("No unlinked older projects were found.");return;}
+  if(!confirm("Found "+legacy.length+" older project(s) without saved account ownership. Recover them into the currently signed-in account? Only continue if these projects are yours. Projects linked to another account will not be changed."))return;
+  const database=await openStudioDatabase(),claimed=new Set();
+  try{
+   await new Promise((resolve,reject)=>{
+    const tx=database.transaction("projects","readwrite"),store=tx.objectStore("projects");
+    const request=store.getAll();
+    request.onsuccess=()=>{
+     const records=request.result||[];
+     for(const meta of legacy){
+      const record=records.find(item=>item&&item.id===meta.id);
+      if(record?.ownerUid&&record.ownerUid!==uid)continue;
+      if(record)store.put({...record,ownerUid:uid});
+      claimed.add(meta.id);
+     }
+    };
+    request.onerror=()=>reject(request.error||new Error("Could not inspect stored project records."));
+    tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error||new Error("Could not recover older projects."));tx.onabort=()=>reject(tx.error||new Error("Project recovery was cancelled."));
+   });
+  }finally{database.close();}
+  const updated=all.map(item=>claimed.has(item.id)?{...item,ownerUid:uid}:item);
+  localStorage.setItem(storageKey,JSON.stringify(updated));
+  renderProjects();toast(claimed.size+" older project(s) linked to this account. Other accounts' projects were left untouched.");
+ }catch(error){toast(error?.message||"Older projects could not be recovered.");}
+ finally{button.disabled=false;}
+}
+$("recoverLegacyVideoProjects").addEventListener("click",recoverLegacyVideoProjects);
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function setRatio(r){selectedRatio=r;document.querySelectorAll(".ratio").forEach(b=>{const on=b.dataset.ratio===r;b.classList.toggle("selected",on);b.setAttribute("aria-pressed",String(on));});$("customFields").classList.toggle("show",r==="custom");const size={"9:16":"1080x1920","4:5":"1080x1350","1:1":"1080x1080","16:9":"1920x1080"}[r];if(size){let option=[...$("resolution").options].find(o=>o.value===size);if(!option){option=document.createElement("option");option.value=size;option.textContent=size.replace("x"," × ")+" (Aspect preset)";$("resolution").append(option);}$("resolution").value=size;}}
 document.querySelectorAll(".ratio").forEach(b=>b.addEventListener("click",()=>setRatio(b.dataset.ratio)));
@@ -122,7 +174,7 @@ const presets={youtube:{ratio:"16:9",resolution:"1920x1080",fps:"30"},shorts:{ra
 function applyPreset(key){const p=presets[key];setRatio(p.ratio);const option=[...$("resolution").options].find(o=>o.value===p.resolution);if(option)$("resolution").value=p.resolution;else{const o=document.createElement("option");o.value=p.resolution;o.textContent=p.resolution.replace("x"," × ")+" (Preset)";$("resolution").append(o);$("resolution").value=p.resolution;}$("fps").value=p.fps;toast("Preset applied. You can adjust any setting.");}
 document.querySelectorAll("[data-preset]").forEach(b=>b.addEventListener("click",()=>applyPreset(b.dataset.preset)));
 $("quickPreset").addEventListener("click",()=>applyPreset("youtube"));
-$("createProject").addEventListener("click",()=>{const name=$("projectName").value.trim();if(!name){toast("Please enter a project name.");$("projectName").focus();return;}let resolution=$("resolution").value;if(selectedRatio==="custom"){const w=Number($("customWidth").value),h=Number($("customHeight").value);if(!Number.isInteger(w)||!Number.isInteger(h)||w<240||h<240||w>3840||h>3840){toast("Custom width and height must be between 240 and 3840 pixels.");return;}resolution=w+"x"+h;}const [w,h]=resolution.split("x").map(Number);const ratioLabel=selectedRatio==="custom"?"Custom ("+w+":"+h+")":selectedRatio;const project={id:crypto.randomUUID?crypto.randomUUID():String(Date.now()),name,ratio:selectedRatio,ratioLabel,resolution,resolutionLabel:w+" × "+h,fps:Number($("fps").value),createdAt:new Date().toISOString(),updatedAt:new Date().toISOString()};projects=readProjects();projects.push(project);try{localStorage.setItem(storageKey,JSON.stringify(projects));renderProjects();openProjectEditor(project.id);}catch(e){toast("Could not save this project in your browser. Check available storage.");}});
+$("createProject").addEventListener("click",()=>{const name=$("projectName").value.trim();if(!name){toast("Please enter a project name.");$("projectName").focus();return;}let resolution=$("resolution").value;if(selectedRatio==="custom"){const w=Number($("customWidth").value),h=Number($("customHeight").value);if(!Number.isInteger(w)||!Number.isInteger(h)||w<240||h<240||w>3840||h>3840){toast("Custom width and height must be between 240 and 3840 pixels.");return;}resolution=w+"x"+h;}const [w,h]=resolution.split("x").map(Number);const ratioLabel=selectedRatio==="custom"?"Custom ("+w+":"+h+")":selectedRatio;const project={id:crypto.randomUUID?crypto.randomUUID():String(Date.now()),ownerUid:auth.currentUser.uid,name,ratio:selectedRatio,ratioLabel,resolution,resolutionLabel:w+" × "+h,fps:Number($("fps").value),createdAt:new Date().toISOString(),updatedAt:new Date().toISOString()};projects=readProjects();projects.push(project);try{localStorage.setItem(storageKey,JSON.stringify(projects));renderProjects();openProjectEditor(project.id);}catch(e){toast("Could not save this project in your browser. Check available storage.");}});
 $("cancelDeleteProject").addEventListener("click",closeProjectDeleteModal);
 $("confirmDeleteProject").addEventListener("click",confirmProjectDeletion);
 $("projectDeleteModal").addEventListener("click",event=>{if(event.target===$("projectDeleteModal"))closeProjectDeleteModal();});
@@ -142,12 +194,13 @@ async function start(){
    return;
   }
   setStudioStartupMessage("Preparing your projects and creative workspace…");
-  renderProjects();
+  let repairedIndex=null;try{repairedIndex=await repairProjectIndex();}catch(error){toast("The project list could not be fully repaired. Saved IndexedDB project data has been kept.");}
+  renderProjects(repairedIndex);
   $("app").hidden=false;
   hideStudioStartupLoading();
   const aiDeleteProjectId=new URLSearchParams(location.search).get("aiDeleteProject");
   if(aiDeleteProjectId){
-   const target=readProjects().find(item=>item.id===aiDeleteProjectId);
+   const target=projects.find(item=>item.id===aiDeleteProjectId);
    try{history.replaceState(null,"",location.pathname+location.hash);}catch(error){}
    if(target)requestAnimationFrame(()=>askDeleteProject(aiDeleteProjectId,null));
    else toast("The project requested by AI is no longer available. Nothing was deleted.");
