@@ -59,3 +59,24 @@ test("Provider disclosures remain in privacy and consent information", async () 
   assert.match(privacy, /Google Gemini/);
   assert.match(video, /Gemini AI/);
 });
+
+test("Worker AI routes never call OpenRouter or switch to a secondary Gemini model", async () => {
+  const worker = await read("cloudflare-worker/trivexaai-worker-auth.js");
+  assert.doesNotMatch(worker, /env\\.OPENROUTER_API_KEY/);
+  assert.doesNotMatch(worker, /fetchOpenRouterText/);
+  assert.doesNotMatch(worker, /https:\\/\\/openrouter\\.ai\\//i);
+  const routeSlices = [
+    ["if (a === \"channel_doctor_conversation\")", "if (a === \"channel_doctor_medical_history\")"],
+    ["// AI STORYBOARD BREAKDOWN", "// AI IMAGE GENERATOR"],
+    ["// Photo Editor AI endpoints", "// AI CHANNEL DOCTOR"],
+    ["// AI CHANNEL DOCTOR", "// CREATOR INTELLIGENCE"],
+    ["// AI PARAGRAPH HUMANIZER", "// EXISTING TEXT AI TOOLS"],
+    ["// IMAGE TO TEXT — Math & Formulas", "// EXISTING TEXT AI TOOLS"]
+  ];
+  for (const [startMarker, endMarker] of routeSlices) {
+    const start = worker.indexOf(startMarker);
+    const end = worker.indexOf(endMarker, start + startMarker.length);
+    assert.ok(start >= 0 && end > start, `Expected Worker section: ${startMarker}`);
+    assert.doesNotMatch(worker.slice(start, end), /gemini-3\\.1-flash-lite/, `No backup model in ${startMarker}`);
+  }
+});
