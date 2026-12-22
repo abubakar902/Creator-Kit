@@ -58,6 +58,8 @@ test("Provider disclosures remain in privacy and consent information", async () 
   const video = await read("video-studio/editor.html");
   assert.match(privacy, /Google Gemini/);
   assert.match(video, /Gemini AI/);
+  assert.equal(privacy.toLowerCase().includes("openrouter"), false);
+  assert.match(privacy, /does not automatically send the same request to OpenRouter/i);
 });
 
 test("Worker AI routes never call OpenRouter or switch to a secondary Gemini model", async () => {
