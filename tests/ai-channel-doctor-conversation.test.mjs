@@ -4,7 +4,7 @@ import {readFile} from "node:fs/promises";
 const worker=await readFile(new URL("../cloudflare-worker/trivexaai-worker-auth.js",import.meta.url),"utf8");
 const app=await readFile(new URL("../channel-doctor/app.js",import.meta.url),"utf8");
 const html=await readFile(new URL("../channel-doctor/index.html",import.meta.url),"utf8");
-test("Doctor conversation uses the free Gemini-only primary and backup",()=>{
+test("Doctor conversation uses one configured Gemini model only",()=>{
  assert.match(worker,/channel_doctor_conversation/);
  assert.match(worker,/gemini-3\.5-flash-lite/);
  assert.match(worker,/gemini-3\.1-flash-lite/);
