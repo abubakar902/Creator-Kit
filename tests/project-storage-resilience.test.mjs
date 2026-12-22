@@ -25,3 +25,20 @@ test("Cloud project backup explicitly warns that original media remains device-l
   assert.match(sync, /Local media was not uploaded/);
   assert.match(sync, /Original media remains local/);
 });
+
+test("AI Shorts Maker saves projects with account ownership and filters reads by the signed-in UID", async () => {
+  const app = await read("shorts-maker/app.js");
+  assert.match(app, /async function dbPut\(value\)[\s\S]*?const uid=auth\?\.currentUser\?\.uid/);
+  assert.match(app, /store\.put\(\{\.\.\.value,ownerUid:uid\}\)/);
+  assert.match(app, /resolve\(req\.result\.filter\(p=>p&&p\.ownerUid===uid\)/);
+  assert.match(app, /item&&item\.ownerUid===uid\?item:null/);
+  assert.match(app, /p\.ownerUid!==auth\.currentUser\.uid/);
+});
+
+test("AI Shorts Maker provides an explicit, non-destructive legacy project recovery path", async () => {
+  const app = await read("shorts-maker/app.js");
+  const html = await read("shorts-maker/index.html");
+  assert.match(html, /id="recoverLegacyProjects"/);
+  assert.match(app, /Only continue if these projects are yours/);
+  assert.match(app, /Projects already linked to another account will not be changed/);
+});
