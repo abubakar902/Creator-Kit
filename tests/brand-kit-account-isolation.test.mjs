@@ -16,7 +16,7 @@ test("Brand Kit lists, selects, edits and deletes only kits owned by the current
   assert.match(h, /filter\(item=>item\.ownerUid===ownerUid\)/);
   assert.match(h, /current\.ownerUid!==ownerUid/);
   assert.match(h, /prior\.ownerUid!==ownerUid/);
-  assert.match(h, /trivexaai_brand_kit_selected:"\\+ownerUid/);
+  assert.ok(h.includes('trivexaai_brand_kit_selected:"+ownerUid'));
 });
 
 test("Brand Kit preserves unowned legacy records without exposing or auto-assigning them", async () => {
