@@ -6,6 +6,7 @@ on:
     paths:
       - "channel-doctor/**"
       - "cloudflare-worker/**"
+      - "privacy.html"
       - "auth/auth-client.js"
       - "tests/ai-channel-doctor-*.test.mjs"
       - "tests/provider-neutral-ui.test.mjs"
@@ -19,8 +20,12 @@ on:
     paths:
       - "channel-doctor/**"
       - "cloudflare-worker/**"
+      - "privacy.html"
       - "auth/auth-client.js"
       - "tests/ai-channel-doctor-*.test.mjs"
+      - "tests/provider-neutral-ui.test.mjs"
+      - "tests/paragraph-humanizer-image-to-text.test.mjs"
+      - "tests/ai-storyboard-maker.test.mjs"
       - ".github/workflows/ai-channel-doctor-tests.yml"
 
 jobs:
