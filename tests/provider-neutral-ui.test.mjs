@@ -65,11 +65,12 @@ test("Worker AI routes never call OpenRouter or switch to a secondary Gemini mod
   assert.doesNotMatch(worker, /env\\.OPENROUTER_API_KEY/);
   assert.doesNotMatch(worker, /fetchOpenRouterText/);
   assert.doesNotMatch(worker, /https:\\/\\/openrouter\\.ai\\//i);
+  assert.match(worker, /const geminiModels = \\[\\s*\\{ model: "gemini-3\\.5-flash-lite", provider: "gemini-primary" \\}\\s*\\]/);
+  assert.doesNotMatch(worker, /gemini-backup/);
   const routeSlices = [
     ["if (a === \"channel_doctor_conversation\")", "if (a === \"channel_doctor_medical_history\")"],
     ["// AI STORYBOARD BREAKDOWN", "// AI IMAGE GENERATOR"],
     ["// Photo Editor AI endpoints", "// AI CHANNEL DOCTOR"],
-    ["// AI CHANNEL DOCTOR", "// CREATOR INTELLIGENCE"],
     ["// AI PARAGRAPH HUMANIZER", "// EXISTING TEXT AI TOOLS"],
     ["// IMAGE TO TEXT — Math & Formulas", "// EXISTING TEXT AI TOOLS"]
   ];
