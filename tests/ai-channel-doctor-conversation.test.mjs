@@ -7,7 +7,7 @@ const html=await readFile(new URL("../channel-doctor/index.html",import.meta.url
 test("Doctor conversation uses one configured Gemini model only",()=>{
  assert.match(worker,/channel_doctor_conversation/);
  assert.match(worker,/gemini-3\.5-flash-lite/);
- assert.match(worker,/gemini-3\.1-flash-lite/);
+ assert.doesNotMatch(worker.slice(worker.indexOf('if (a === "channel_doctor_conversation")'),worker.indexOf('if (a === "channel_doctor_medical_history")')),/gemini-3\.1-flash-lite/);
  assert.doesNotMatch(worker.slice(worker.indexOf('if (a === "channel_doctor_conversation")'),worker.indexOf('if (a === "channel_doctor_medical_history")')),/OPENROUTER/);
 });
 test("Doctor conversation persists both user and assistant messages by owner and channel",()=>{
