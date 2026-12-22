@@ -64,6 +64,9 @@ test("Provider disclosures remain in privacy and consent information", async () 
 
 test("Worker AI routes never call OpenRouter or switch to a secondary Gemini model", async () => {
   const worker = await read("cloudflare-worker/trivexaai-worker-auth.js");
+  const doctorDocs = await read("channel-doctor/README.md");
+  assert.equal(doctorDocs.toLowerCase().includes("openrouter"), false);
+  assert.equal(doctorDocs.includes("gemini-3.1-flash-lite"), false);
   assert.equal(worker.includes("env.OPENROUTER_API_KEY"), false);
   assert.equal(worker.includes("fetchOpenRouterText"), false);
   assert.equal(worker.includes("https://openrouter.ai/"), false);
