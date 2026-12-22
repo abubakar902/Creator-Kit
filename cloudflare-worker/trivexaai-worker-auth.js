@@ -2786,7 +2786,7 @@ Use the uploaded reference photo as the exact same person, not a lookalike. Pres
           if (!parsedResult || typeof parsedResult !== "object" || Array.isArray(parsedResult)) throw Object.assign(new Error("AI returned an invalid highlight list."), { code: "SHORTS_AI_INVALID_JSON", status: 502 });
           return parsedResult;
         };
-        let parsed;        let parsed;
+        let parsed;
         try { parsed = await requestHighlights(userPrompt, 2800); }
         catch (e) {
           return reply({ error: e?.message || "AI could not analyze the transcript right now.", details: String(e?.message || "").slice(0, 350), code: e?.code || "SHORTS_AI_PROVIDER_FAILED" }, e?.status === 429 ? 429 : 502);
