@@ -19,7 +19,7 @@ test("all personal record actions use verified account ownership",()=>{
 test("audit flow remains Gemini-only and saves server-computed health records",()=>{
  const audit=worker.slice(worker.indexOf('if (body.action === "channel_doctor_audit")'),worker.indexOf("CREATOR INTELLIGENCE —"));
  assert.match(audit,/gemini-3\.5-flash-lite/);
- assert.match(audit,/gemini-3\.1-flash-lite/);
+ assert.doesNotMatch(audit,/gemini-3\.1-flash-lite/);
  assert.doesNotMatch(audit,/OPENROUTER/);
  assert.match(audit,/scoreCoverage >= 80/);
  assert.match(audit,/INSERT INTO channel_doctor_checkups/);
