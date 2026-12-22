@@ -146,3 +146,10 @@ test("Creator Intelligence flushes recovery saves when the page is hidden or clo
   assert.match(html, /visibilitychange[\s\S]*?void save\(\)/);
   assert.match(html, /pagehide[\s\S]*?void save\(\)/);
 });
+
+test("AI Shorts Maker verifies account ownership before deleting a project", async () => {
+  const app = await read("shorts-maker/app.js");
+  const deletion = app.slice(app.indexOf("async function dbDelete("), app.indexOf("function fmt("));
+  assert.match(deletion, /check\.result\.ownerUid!==uid/);
+  assert.match(deletion, /ownership could not be verified/);
+});
