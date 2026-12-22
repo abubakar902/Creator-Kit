@@ -7,11 +7,12 @@ function readProjects(){try{const data=JSON.parse(localStorage.getItem(storageKe
 let pendingDeleteProjectId=null,deleteReturnFocus=null,deletePreviousOverflow="";
 function openStudioDatabase(){
  return new Promise((resolve,reject)=>{
-  const request=indexedDB.open("trivexaai-video-studio",1);
+  const request=indexedDB.open("trivexaai-video-studio",2);
   request.onupgradeneeded=()=>{
    const database=request.result;
    if(!database.objectStoreNames.contains("projects"))database.createObjectStore("projects",{keyPath:"id"});
    if(!database.objectStoreNames.contains("assets"))database.createObjectStore("assets",{keyPath:"id"});
+   if(!database.objectStoreNames.contains("recovery"))database.createObjectStore("recovery",{keyPath:"id"});
   };
   request.onsuccess=()=>resolve(request.result);
   request.onerror=()=>reject(request.error||new Error("Could not open project storage."));
@@ -24,10 +25,11 @@ async function deleteProjectData(projectId){
   await new Promise((resolve,reject)=>{
    let transaction;
    try{
-    transaction=database.transaction(["projects","assets"],"readwrite");
+    transaction=database.transaction(["projects","assets","recovery"],"readwrite");
     const projectStore=transaction.objectStore("projects");
     const assetStore=transaction.objectStore("assets");
     projectStore.delete(projectId);
+    transaction.objectStore("recovery").delete(projectId);
     const request=assetStore.getAll();
     request.onsuccess=()=>{
      for(const asset of request.result||[]){
