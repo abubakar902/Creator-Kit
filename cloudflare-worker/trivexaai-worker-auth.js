@@ -2154,7 +2154,7 @@ CHARACTER REFERENCE: ${characterLook || "No fixed character reference supplied."
 STORY:
 ${story}`;
         let parsed=null, usedModel="";
-        for (const model of ["gemini-3.5-flash-lite","gemini-3.1-flash-lite"]) {
+        for (const model of ["gemini-3.5-flash-lite"]) {
           try {
             const controller=new AbortController(), timer=setTimeout(()=>controller.abort(),20000);
             let response;
@@ -4522,7 +4522,7 @@ Use the uploaded reference photo as the exact same person, not a lookalike. Pres
         latex=latex.replace(/^\x60{3}(?:latex|tex)?\s*/i,"").replace(/\s*\x60{3}$/,"").trim();return reply({latex,model:usedModel});        latex=latex.replace(/^\x60{3}(?:latex|tex)?\s*/i,"").replace(/\s*\x60{3}$/,"").trim();return reply({latex,model:usedModel});
       }
 
-      // EXISTING TEXT AI TOOLS — Gemini primary, OpenRouter free-only fallback.
+      // EXISTING TEXT AI TOOLS — configured Gemini model only.
       if (!env.GEMINI_API_KEY) {
         return reply({ error: "Gemini is not configured for text generation." }, 503);
       }
