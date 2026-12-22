@@ -52,7 +52,7 @@ function closeProjectDeleteModal(){
  if(target&&target.isConnected)target.focus();
 }
 function askDeleteProject(projectId,sourceButton){
- const item=readProjects().find(p=>p.id===projectId);
+ const item=readProjects().find(p=>p.id===projectId&&p.ownerUid===auth?.currentUser?.uid);
  if(!item)return;
  pendingDeleteProjectId=projectId;
  deleteReturnFocus=sourceButton||null;
@@ -103,7 +103,7 @@ function openProjectEditor(projectId){
  requestAnimationFrame(()=>requestAnimationFrame(()=>setTimeout(()=>{location.assign(destination);},650)));
 }
 function renderProjects(){
- projects=readProjects();const list=$("projectList");
+ const uid=auth?.currentUser?.uid;projects=readProjects().filter(p=>uid&&p&&p.ownerUid===uid);const list=$("projectList");
  if(!projects.length){list.innerHTML='<div class="empty">No projects yet. Create your first video project above.</div>';return;}
  list.innerHTML=projects.slice().reverse().map(p=>{
   const id=escapeHtml(p.id),name=escapeHtml(p.name||"Untitled project");
@@ -122,7 +122,7 @@ const presets={youtube:{ratio:"16:9",resolution:"1920x1080",fps:"30"},shorts:{ra
 function applyPreset(key){const p=presets[key];setRatio(p.ratio);const option=[...$("resolution").options].find(o=>o.value===p.resolution);if(option)$("resolution").value=p.resolution;else{const o=document.createElement("option");o.value=p.resolution;o.textContent=p.resolution.replace("x"," × ")+" (Preset)";$("resolution").append(o);$("resolution").value=p.resolution;}$("fps").value=p.fps;toast("Preset applied. You can adjust any setting.");}
 document.querySelectorAll("[data-preset]").forEach(b=>b.addEventListener("click",()=>applyPreset(b.dataset.preset)));
 $("quickPreset").addEventListener("click",()=>applyPreset("youtube"));
-$("createProject").addEventListener("click",()=>{const name=$("projectName").value.trim();if(!name){toast("Please enter a project name.");$("projectName").focus();return;}let resolution=$("resolution").value;if(selectedRatio==="custom"){const w=Number($("customWidth").value),h=Number($("customHeight").value);if(!Number.isInteger(w)||!Number.isInteger(h)||w<240||h<240||w>3840||h>3840){toast("Custom width and height must be between 240 and 3840 pixels.");return;}resolution=w+"x"+h;}const [w,h]=resolution.split("x").map(Number);const ratioLabel=selectedRatio==="custom"?"Custom ("+w+":"+h+")":selectedRatio;const project={id:crypto.randomUUID?crypto.randomUUID():String(Date.now()),name,ratio:selectedRatio,ratioLabel,resolution,resolutionLabel:w+" × "+h,fps:Number($("fps").value),createdAt:new Date().toISOString(),updatedAt:new Date().toISOString()};projects=readProjects();projects.push(project);try{localStorage.setItem(storageKey,JSON.stringify(projects));renderProjects();openProjectEditor(project.id);}catch(e){toast("Could not save this project in your browser. Check available storage.");}});
+$("createProject").addEventListener("click",()=>{const name=$("projectName").value.trim();if(!name){toast("Please enter a project name.");$("projectName").focus();return;}let resolution=$("resolution").value;if(selectedRatio==="custom"){const w=Number($("customWidth").value),h=Number($("customHeight").value);if(!Number.isInteger(w)||!Number.isInteger(h)||w<240||h<240||w>3840||h>3840){toast("Custom width and height must be between 240 and 3840 pixels.");return;}resolution=w+"x"+h;}const [w,h]=resolution.split("x").map(Number);const ratioLabel=selectedRatio==="custom"?"Custom ("+w+":"+h+")":selectedRatio;const project={id:crypto.randomUUID?crypto.randomUUID():String(Date.now()),ownerUid:auth.currentUser.uid,name,ratio:selectedRatio,ratioLabel,resolution,resolutionLabel:w+" × "+h,fps:Number($("fps").value),createdAt:new Date().toISOString(),updatedAt:new Date().toISOString()};projects=readProjects();projects.push(project);try{localStorage.setItem(storageKey,JSON.stringify(projects));renderProjects();openProjectEditor(project.id);}catch(e){toast("Could not save this project in your browser. Check available storage.");}});
 $("cancelDeleteProject").addEventListener("click",closeProjectDeleteModal);
 $("confirmDeleteProject").addEventListener("click",confirmProjectDeletion);
 $("projectDeleteModal").addEventListener("click",event=>{if(event.target===$("projectDeleteModal"))closeProjectDeleteModal();});
