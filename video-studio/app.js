@@ -61,7 +61,8 @@ async function repairProjectIndex(){
   byId.set(record.id,{...previous,id:record.id,...(record.ownerUid?{ownerUid:record.ownerUid}:{}),name:record.name||previous.name||"Untitled project",ratio:record.ratio||previous.ratio||"16:9",ratioLabel:record.ratioLabel||previous.ratioLabel||record.ratio||"16:9",resolution:record.resolution||previous.resolution||"1920x1080",resolutionLabel:record.resolutionLabel||previous.resolutionLabel||String(record.resolution||"1920x1080").replace("x"," × "),fps:Number(record.fps||previous.fps)||30,createdAt:record.createdAt||previous.createdAt||new Date().toISOString(),updatedAt:record.updatedAt||previous.updatedAt||new Date().toISOString()});
  }
  const rebuilt=[...byId.values()].sort((a,b)=>Date.parse(b.updatedAt||0)-Date.parse(a.updatedAt||0));
- localStorage.setItem(storageKey,JSON.stringify(rebuilt));
+ try{localStorage.setItem(storageKey,JSON.stringify(rebuilt));}catch(error){}
+ return rebuilt;
 }
 function closeProjectDeleteModal(){
  const modal=$("projectDeleteModal");
@@ -73,7 +74,7 @@ function closeProjectDeleteModal(){
  if(target&&target.isConnected)target.focus();
 }
 function askDeleteProject(projectId,sourceButton){
- const item=readProjects().find(p=>p.id===projectId&&p.ownerUid===auth?.currentUser?.uid);
+ const item=projects.find(p=>p.id===projectId&&p.ownerUid===auth?.currentUser?.uid);
  if(!item)return;
  pendingDeleteProjectId=projectId;
  deleteReturnFocus=sourceButton||null;
@@ -88,14 +89,13 @@ async function confirmProjectDeletion(){
  if(!projectId)return;
  const button=$("confirmDeleteProject");
  const originalLabel=button.textContent;
- const previousProjects=readProjects();
+ const storedProjects=readProjects();
+ const previousProjects=storedProjects.length?storedProjects:projects.slice();
  const remaining=previousProjects.filter(p=>p.id!==projectId);
  button.disabled=true;button.textContent="Deleting…";
- let listUpdated=false;
  try{
-  localStorage.setItem(storageKey,JSON.stringify(remaining));
-  listUpdated=true;
   await deleteProjectData(projectId);
+  try{localStorage.setItem(storageKey,JSON.stringify(remaining));}catch(error){}
   pendingDeleteProjectId=null;
   const target=deleteReturnFocus;deleteReturnFocus=null;
   $("projectDeleteModal").hidden=true;
@@ -105,7 +105,6 @@ async function confirmProjectDeletion(){
   const focusTarget=$("projectList").querySelector("[data-open]")||$("createProject");
   if(target&&target.isConnected)target.focus();else focusTarget?.focus();
  }catch(error){
-  if(listUpdated){try{localStorage.setItem(storageKey,JSON.stringify(previousProjects));}catch(rollbackError){}}
   toast("Could not delete this project. Your saved project has been kept. "+(error?.message||"Please try again."));
  }finally{
   button.disabled=false;button.textContent=originalLabel;
@@ -123,8 +122,8 @@ function openProjectEditor(projectId){
  const destination="editor.html?id="+encodeURIComponent(projectId)+"&v=20261120-loader4";
  requestAnimationFrame(()=>requestAnimationFrame(()=>setTimeout(()=>{location.assign(destination);},650)));
 }
-function renderProjects(){
- const uid=auth?.currentUser?.uid;projects=readProjects().filter(p=>uid&&p&&p.ownerUid===uid);const list=$("projectList");
+function renderProjects(rebuiltIndex){
+ const uid=auth?.currentUser?.uid;projects=(Array.isArray(rebuiltIndex)?rebuiltIndex:readProjects()).filter(p=>uid&&p&&p.ownerUid===uid);const list=$("projectList");
  if(!projects.length){list.innerHTML='<div class="empty">No projects yet. Create your first video project above.</div>';return;}
  list.innerHTML=projects.slice().reverse().map(p=>{
   const id=escapeHtml(p.id),name=escapeHtml(p.name||"Untitled project");
@@ -195,13 +194,13 @@ async function start(){
    return;
   }
   setStudioStartupMessage("Preparing your projects and creative workspace…");
-  try{await repairProjectIndex();}catch(error){toast("The project list could not be fully repaired. Saved IndexedDB project data has been kept.");}
-  renderProjects();
+  let repairedIndex=null;try{repairedIndex=await repairProjectIndex();}catch(error){toast("The project list could not be fully repaired. Saved IndexedDB project data has been kept.");}
+  renderProjects(repairedIndex);
   $("app").hidden=false;
   hideStudioStartupLoading();
   const aiDeleteProjectId=new URLSearchParams(location.search).get("aiDeleteProject");
   if(aiDeleteProjectId){
-   const target=readProjects().find(item=>item.id===aiDeleteProjectId);
+   const target=projects.find(item=>item.id===aiDeleteProjectId);
    try{history.replaceState(null,"",location.pathname+location.hash);}catch(error){}
    if(target)requestAnimationFrame(()=>askDeleteProject(aiDeleteProjectId,null));
    else toast("The project requested by AI is no longer available. Nothing was deleted.");
