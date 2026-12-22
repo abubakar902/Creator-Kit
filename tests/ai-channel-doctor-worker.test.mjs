@@ -571,7 +571,7 @@ test("6, 7, 8, 9. Server-side validation blocks invalid toolId, channelId, arbit
   }
 });
 
-test("9a. Owner-only Gemini 3.1 Flash-Lite full-audit diagnostic validates JSON without consuming audit quota", async () => {
+test("9a. Owner-only configured Gemini model diagnostic validates JSON without consuming audit quota", async () => {
   const fetched = [];
   const restore = installFetchMock({
     fetchedUrls: fetched,
@@ -587,11 +587,11 @@ test("9a. Owner-only Gemini 3.1 Flash-Lite full-audit diagnostic validates JSON 
     assert.equal(data.ok, true);
     assert.equal(data.auditQuotaUsed, false);
     assert.equal(data.providers.gemini.ok, true);
-    assert.equal(data.providers.gemini.model, "gemini-3.1-flash-lite");
+    assert.equal(data.providers.gemini.model, "gemini-3.5-flash-lite");
     assert.equal(data.providers.gemini.jsonValid, true);
     assert.equal(data.providers.gemini.auditStructureValid, true);
     assert.equal(data.providerQuotaRequests, 1);
-    assert.ok(fetched.some(url => url.includes("generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-lite:generateContent")));
+    assert.ok(fetched.some(url => url.includes("generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent")));
     assert.equal(fetched.some(url => url.includes("openrouter.ai")), false);
     const reservations = db.sqlite.prepare("SELECT COUNT(*) AS total FROM channel_doctor_rate_reservations").get();
     assert.equal(reservations.total, 0, "Provider diagnostics must not consume audit quota");
@@ -772,7 +772,7 @@ test("13. Channel Doctor retries only its configured Gemini model and never swit
     assert.equal(res.status, 503);
     assert.equal((await res.json()).code, "CHANNEL_DOCTOR_PROVIDERS_FAILED");
     assert.equal(modelCalls.filter(model => model === "gemini-3.5-flash-lite").length, 2, "The configured model gets one transient retry");
-    assert.equal(modelCalls.filter(model => model === "gemini-3.1-flash-lite").length, 0, "No secondary model is allowed");
+    assert.equal(modelCalls.filter(model => model === "gemini-3.5-flash-lite").length, 0, "No secondary model is allowed");
     assert.equal(fetched.some(url => url.includes("openrouter.ai")), false);
   } finally { restore(); }
 });
@@ -796,7 +796,7 @@ test("13a. Invalid Gemini JSON is retried on the same model, never sent to a bac
     assert.equal(res.status, 503);
     assert.equal((await res.json()).code, "CHANNEL_DOCTOR_PROVIDERS_FAILED");
     assert.equal(modelCalls.filter(model => model === "gemini-3.5-flash-lite").length, 2);
-    assert.equal(modelCalls.filter(model => model === "gemini-3.1-flash-lite").length, 0);
+    assert.equal(modelCalls.filter(model => model === "gemini-3.5-flash-lite").length, 0);
     assert.equal(fetched.some(url => url.includes("openrouter.ai")), false);
   } finally { restore(); }
 });
@@ -816,7 +816,7 @@ test("13b. Failed single-model audit releases quota and never calls another prov
     assert.equal(res.status, 503);
     assert.equal((await res.json()).code, "CHANNEL_DOCTOR_PROVIDERS_FAILED");
     assert.equal(fetched.filter(url => url.includes("gemini-3.5-flash-lite")).length, 2);
-    assert.equal(fetched.some(url => url.includes("gemini-3.1-flash-lite")), false);
+    assert.equal(fetched.some(url => url.includes("gemini-3.5-flash-lite")), false);
     assert.equal(fetched.some(url => url.includes("openrouter.ai")), false);
     const reservations = db.sqlite.prepare("SELECT COUNT(*) AS total FROM channel_doctor_rate_reservations").get();
     assert.equal(reservations.total, 0, "Failed Gemini-only audits must release all quota reservations");
