@@ -496,6 +496,23 @@ $('transcribe').onclick=async()=>{
  }
 }
 async function renderRecent(){try{const list=await dbAll();const root=$('recent');if(!list.length){root.innerHTML='<div class="empty">No saved projects yet. Choose a video, then save your first project.</div>';return;}root.replaceChildren();list.forEach(p=>{const row=document.createElement('div');row.className='project';const info=document.createElement('div');const title=document.createElement('strong');title.textContent=p.name;const meta=document.createElement('small');meta.textContent=p.count+' Shorts requested • '+fmt(p.duration)+' • '+(p.highlights?.length?p.highlights.length+' AI highlights':(p.transcript?.length?p.transcript.length+' transcript segments':'No transcript yet'))+' • Saved '+new Date(p.updated).toLocaleString();info.append(title,meta);const actions=document.createElement('div');actions.style.cssText='display:flex;gap:7px;flex-wrap:wrap;justify-content:flex-end';const load=document.createElement('button');load.className='clip-create';load.textContent=currentProject?.id===p.id?'Current project':'Resume';load.disabled=currentProject?.id===p.id;load.onclick=async()=>{try{await restoreProject(p);}catch(e){showStatus(e.message||'Could not restore this project.',true);}};const del=document.createElement('button');del.className='delete';del.textContent='Delete';del.onclick=async()=>{if(confirm('Delete this saved project and its local video?')){await dbDelete(p.id);if(currentProject?.id===p.id){currentProject=null;selected=null;}await renderRecent();}};actions.append(load,del);row.append(info,actions);root.append(row);});}catch(e){$('recent').innerHTML='<div class="empty">Local project storage is not available in this browser.</div>';}}
+$('recoverLegacyProjects').addEventListener('click',async()=>{
+ const uid=auth?.currentUser?.uid;if(!uid){showStatus('Please sign in before recovering older projects.',true);return;}
+ const button=$('recoverLegacyProjects');button.disabled=true;
+ try{
+  const db=await dbOpen();
+  const records=await new Promise((resolve,reject)=>{const req=db.transaction(STORE,'readonly').objectStore(STORE).getAll();req.onsuccess=()=>resolve(req.result||[]);req.onerror=()=>reject(req.error||new Error('Could not inspect older projects.'));});
+  db.close();
+  const legacy=records.filter(item=>item&&!item.ownerUid);
+  if(!legacy.length){showStatus('No unlinked older projects were found. Projects belonging to another account were left untouched.');return;}
+  if(!confirm('Found '+legacy.length+' older project(s) with no account owner saved. Recover them into the currently signed-in account? Only continue if these projects are yours. Projects already linked to another account will not be changed.'))return;
+  let recovered=0;
+  for(const item of legacy){try{await dbPut(item);recovered++;}catch(error){}}
+  await renderRecent();
+  showStatus(recovered+' older project(s) linked to this account. Other accounts’ projects were not changed.');
+ }catch(error){showStatus(error.message||'Older projects could not be recovered.',true);}
+ finally{button.disabled=false;}
+});
 async function restoreCloudProject(projectData){
  const existing=await dbAll(),names=new Set(existing.map(item=>String(item.name||"").toLowerCase()));
  const base=String(projectData.name||"Untitled Shorts Project").replace(/[<>]/g,"").slice(0,100)||"Untitled Shorts Project";
