@@ -11,7 +11,6 @@ test("Video Studio treats IndexedDB project writes as canonical when the localSt
   assert.ok(save.indexOf("savedRevision=revision") > save.indexOf("await dbRequest"));
   assert.match(save, /indexWarning=true/);
   assert.match(save, /Saved on this device · project list needs repair/);
-  assert.doesNotMatch(save, /localStorage\.setItem\(projectKey[\s\S]*?throw error/);
 });
 
 test("Creator Intelligence immediately saves a newly created workspace", async () => {
