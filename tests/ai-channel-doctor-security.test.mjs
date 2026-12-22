@@ -31,9 +31,10 @@ test("saved profile details remain text-only and no thumbnail upload route exist
   assert.doesNotMatch(app, /createImageBitmap\(file\)/);
 });
 
-test("integration documentation specifies server-side security", () => {
-  assert.match(readme, /Enforce active account and Advanced Access server-side/i);
-  assert.match(readme, /2 audits\/account\/24h and 10\/IP\/24h/i);
-  assert.match(readme, /never fetch arbitrary client URLs/i);
-  assert.match(readme, /free-only provider path; no paid fallback/i);
+test("integration documentation specifies server-side security and the current provider policy", () => {
+  assert.match(readme, /enforces active-account and Advanced Access rules server-side/i);
+  assert.match(readme, /2 checkups per account per rolling 24 hours and 10 per IP per rolling 24 hours/i);
+  assert.match(readme, /arbitrary client URLs are not fetched/i);
+  assert.match(readme, /configured Google Gemini 3\.5 Flash-Lite model only/i);
+  assert.match(readme, /does not use OpenRouter or switch to a secondary Gemini model/i);
 });

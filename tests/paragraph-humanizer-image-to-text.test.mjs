@@ -47,7 +47,7 @@ test("Paragraph Humanizer is authenticated, rate-limited and Gemini-only", () =>
   const route = worker.slice(start, end);
   assert.match(route, /env\.GEMINI_API_KEY/);
   assert.match(route, /gemini-3\.5-flash-lite/);
-  assert.match(route, /gemini-3\.1-flash-lite/);
+  assert.doesNotMatch(route, /gemini-3\.1-flash-lite/);
   assert.doesNotMatch(route, /OPENROUTER|openrouter/i);
   assert.match(route, /HUMANIZER_TOOL_MISMATCH/);
   assert.match(route, /HUMANIZER_OPTIONS_INVALID/);
@@ -84,7 +84,8 @@ test("Math OCR Worker route is authenticated, Gemini-only, bounded and rate-limi
   assert.ok(route.includes('imageBase64.length>5_600_000'));
   assert.ok(route.includes('4*1024*1024'));
   assert.ok(route.includes('env.GEMINI_API_KEY'));
-  assert.ok(route.includes('gemini-3.5-flash-lite') && route.includes('gemini-3.1-flash-lite'));
+  assert.ok(route.includes('gemini-3.5-flash-lite'));
+  assert.ok(!route.includes('gemini-3.1-flash-lite'), 'Math OCR must not switch to a backup model');
   assert.doesNotMatch(route,/OPENROUTER|openrouter/i);
   assert.ok(route.includes('inline_data'));
   assert.ok(route.includes('IMAGE_MATH_IMAGE_INVALID'));
@@ -143,7 +144,10 @@ test("Paragraph Humanizer includes a bounded Gemini AI-style comparison for orig
   assert.match(worker, /HUMANIZER_ANALYSIS_INPUT_INVALID/);
   assert.match(worker, /HUMANIZER_ANALYSIS_FAILED/);
   assert.match(worker, /gemini-3\.5-flash-lite/);
-  assert.match(worker, /gemini-3\.1-flash-lite/);
+  const analysisStart = worker.indexOf('if (body.action === "paragraph_humanizer_analyze")');
+  const analysisEnd = worker.indexOf("// IMAGE TO TEXT — Math & Formulas", analysisStart);
+  assert.ok(analysisStart >= 0 && analysisEnd > analysisStart);
+  assert.equal(worker.slice(analysisStart, analysisEnd).includes("gemini-3.1-flash-lite"), false);
   assert.match(worker, /subjective style estimates/);
   assert.match(privacy, /estimated writing-style comparison/i);
 });
