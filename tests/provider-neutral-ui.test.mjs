@@ -62,11 +62,16 @@ test("Provider disclosures remain in privacy and consent information", async () 
 
 test("Worker AI routes never call OpenRouter or switch to a secondary Gemini model", async () => {
   const worker = await read("cloudflare-worker/trivexaai-worker-auth.js");
-  assert.doesNotMatch(worker, /env\\.OPENROUTER_API_KEY/);
-  assert.doesNotMatch(worker, /fetchOpenRouterText/);
-  assert.doesNotMatch(worker, /https:\\/\\/openrouter\\.ai\\//i);
-  assert.match(worker, /const geminiModels = \\[\\s*\\{ model: "gemini-3\\.5-flash-lite", provider: "gemini-primary" \\}\\s*\\]/);
-  assert.doesNotMatch(worker, /gemini-backup/);
+  assert.equal(worker.includes("env.OPENROUTER_API_KEY"), false);
+  assert.equal(worker.includes("fetchOpenRouterText"), false);
+  assert.equal(worker.includes("https://openrouter.ai/"), false);
+  assert.equal(worker.includes("gemini-backup"), false);
+  const modelListStart = worker.indexOf("const geminiModels = [");
+  const modelListEnd = worker.indexOf("];", modelListStart);
+  assert.ok(modelListStart >= 0 && modelListEnd > modelListStart);
+  const channelDoctorModels = worker.slice(modelListStart, modelListEnd);
+  assert.ok(channelDoctorModels.includes('model: "gemini-3.5-flash-lite"'));
+  assert.equal(channelDoctorModels.includes("gemini-3.1-flash-lite"), false);
   const routeSlices = [
     ["if (a === \"channel_doctor_conversation\")", "if (a === \"channel_doctor_medical_history\")"],
     ["// AI STORYBOARD BREAKDOWN", "// AI IMAGE GENERATOR"],
@@ -77,7 +82,7 @@ test("Worker AI routes never call OpenRouter or switch to a secondary Gemini mod
   for (const [startMarker, endMarker] of routeSlices) {
     const start = worker.indexOf(startMarker);
     const end = worker.indexOf(endMarker, start + startMarker.length);
-    assert.ok(start >= 0 && end > start, `Expected Worker section: ${startMarker}`);
-    assert.doesNotMatch(worker.slice(start, end), /gemini-3\\.1-flash-lite/, `No backup model in ${startMarker}`);
+    assert.ok(start >= 0 && end > start, "Expected Worker section: " + startMarker);
+    assert.equal(worker.slice(start, end).includes("gemini-3.1-flash-lite"), false, "No backup model in " + startMarker);
   }
 });
