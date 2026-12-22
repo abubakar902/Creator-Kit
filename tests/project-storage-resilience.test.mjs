@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
+import { spawnSync } from "node:child_process";
 
 const read = path => readFile(new URL("../" + path, import.meta.url), "utf8");
 
@@ -89,4 +90,19 @@ test("Video Studio repairs a missing or corrupt localStorage index from canonica
   assert.match(app, /objectStore\("projects"\)\.getAll\(\)/);
   assert.match(app, /localStorage\.setItem\(storageKey,JSON\.stringify\(rebuilt\)\)/);
   assert.match(app, /await repairProjectIndex\(\)/);
+});
+
+test("Creator Intelligence inline module parses as valid JavaScript", async () => {
+  const html = await read("creator-intelligence/index.html");
+  const opening = '<script type="module">';
+  const start = html.lastIndexOf(opening);
+  assert.notEqual(start, -1, "module script must exist");
+  const contentStart = start + opening.length;
+  const end = html.indexOf("</script>", contentStart);
+  assert.notEqual(end, -1, "module script must close");
+  const result = spawnSync(process.execPath, ["--input-type=module", "--check"], {
+    input: html.slice(contentStart, end),
+    encoding: "utf8"
+  });
+  assert.equal(result.status, 0, result.stderr || result.stdout);
 });
