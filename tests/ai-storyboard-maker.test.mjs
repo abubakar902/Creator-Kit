@@ -32,7 +32,7 @@ test("Storyboard scene breakdown calls the dedicated Gemini-only Worker action",
  assert.match(js,/action:"storyboard_breakdown",toolId:"ai-storyboard-maker"/);
  assert.match(worker,/if \(body\.action === "storyboard_breakdown"\)/);
  assert.match(worker,/gemini-3\.5-flash-lite/);
- assert.match(worker,/gemini-3\.1-flash-lite/);
+ assert.doesNotMatch(worker.slice(worker.indexOf("// AI STORYBOARD BREAKDOWN"),worker.indexOf("// AI IMAGE GENERATOR")),/gemini-3\.1-flash-lite/);
  assert.match(worker,/ADVANCED_ACTIONS[\s\S]*storyboard_breakdown/);
  assert.match(worker,/GEMINI_API_KEY/);
  assert.match(worker,/INVALID_STORY/);
