@@ -47,7 +47,7 @@ test("Video Studio scopes new, listed, opened and restored projects to the signe
   const app = await read("video-studio/app.js");
   const editor = await read("video-studio/editor.js");
   assert.match(app, /ownerUid:auth\.currentUser\.uid/);
-  assert.match(app, /readProjects\(\)\.filter\(p=>uid&&p&&p\.ownerUid===uid\)/);
+  assert.match(app, /\(Array\.isArray\(rebuiltIndex\)\?rebuiltIndex:readProjects\(\)\)\.filter\(p=>uid&&p&&p\.ownerUid===uid\)/);
   assert.match(app, /p\.ownerUid===auth\?\.currentUser\?\.uid/);
   assert.match(editor, /p=>p\.id===projectId&&p\.ownerUid===auth\?\.currentUser\?\.uid/);
   assert.match(editor, /project&&project\.ownerUid!==auth\.currentUser\.uid/);
@@ -121,7 +121,7 @@ test("Video Studio recovery drafts are written to IndexedDB as well as the local
 
 test("Video Studio can display IndexedDB-rebuilt projects even when localStorage cannot be rewritten", async () => {
   const app = await read("video-studio/app.js");
-  assert.match(app, /try\{localStorage\.setItem\(storageKey,JSON\.stringify\(rebuilt\)\)\}catch\(error\)\{\}/);
+  assert.match(app, /try\{localStorage\.setItem\(storageKey,JSON\.stringify\(rebuilt\)\);\}catch\(error\)\{\}/);
   assert.match(app, /return rebuilt/);
   assert.match(app, /function renderProjects\(rebuiltIndex\)/);
   assert.match(app, /renderProjects\(repairedIndex\)/);
