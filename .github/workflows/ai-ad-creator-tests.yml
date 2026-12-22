@@ -4,22 +4,26 @@ on:
     branches: [main]
     paths:
       - "ai-ad-creator/**"
+      - "brand-kit/**"
       - "tests/ai-ad-creator.test.mjs"
+      - "tests/brand-kit-account-isolation.test.mjs"
       - "index.html"
       - ".github/workflows/ai-ad-creator-tests.yml"
   push:
     branches: [main]
     paths:
       - "ai-ad-creator/**"
+      - "brand-kit/**"
       - "tests/ai-ad-creator.test.mjs"
+      - "tests/brand-kit-account-isolation.test.mjs"
       - "index.html"
       - ".github/workflows/ai-ad-creator-tests.yml"
 jobs:
-  ad-creator-tests:
+  account-isolation-tests:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: node --test tests/ai-ad-creator.test.mjs
+      - run: node --test tests/ai-ad-creator.test.mjs tests/brand-kit-account-isolation.test.mjs
