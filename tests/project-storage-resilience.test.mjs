@@ -133,3 +133,10 @@ test("Video Studio deletes canonical IndexedDB data before best-effort index upd
   assert.ok(deletion.indexOf("await deleteProjectData(projectId)") < deletion.indexOf("localStorage.setItem(storageKey"));
   assert.match(deletion, /catch\(error\)\{\}\s*pendingDeleteProjectId=null/);
 });
+
+test("Photo Editor flushes its pending local autosave when the page is hidden or closed", async () => {
+  const app = await read("photo-editor/app.js");
+  assert.match(app, /visibilitychange[\s\S]*?saveProjectImmediately\(\)/);
+  assert.match(app, /pagehide[\s\S]*?saveProjectImmediately\(\)/);
+  assert.match(app, /await putProject\(state\)/);
+});
