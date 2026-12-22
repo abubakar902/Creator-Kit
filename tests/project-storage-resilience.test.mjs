@@ -106,3 +106,15 @@ test("Creator Intelligence inline module parses as valid JavaScript", async () =
   });
   assert.equal(result.status, 0, result.stderr || result.stdout);
 });
+
+test("Video Studio recovery drafts are written to IndexedDB as well as the localStorage fallback", async () => {
+  const editor = await read("video-studio/editor.js");
+  const app = await read("video-studio/app.js");
+  assert.match(editor, /dbVersion=2/);
+  assert.match(editor, /createObjectStore\("recovery",\{keyPath:"id"\}\)/);
+  assert.match(editor, /dbRequest\("recovery","readwrite",store=>store\.put\(draft\)\)/);
+  assert.match(editor, /dbRequest\("recovery","readonly",store=>store\.get\(projectId\)\)/);
+  assert.match(editor, /const recoveryDraft=await readRecoveryDraft\(\)/);
+  assert.match(app, /indexedDB\.open\("trivexaai-video-studio",2\)/);
+  assert.match(app, /transaction\.objectStore\("recovery"\)\.delete\(projectId\)/);
+});
