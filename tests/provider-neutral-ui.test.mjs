@@ -54,7 +54,7 @@ test("Worker removes raw provider diagnostics from public AI error responses", a
 });
 
 test("Provider disclosures remain in privacy and consent information", async () => {
-  const privacy = await read("index.html");
+  const privacy = await read("privacy.html");
   const video = await read("video-studio/editor.html");
   assert.match(privacy, /Google Gemini/);
   assert.match(video, /Gemini AI/);
