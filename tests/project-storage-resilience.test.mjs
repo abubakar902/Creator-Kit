@@ -71,3 +71,14 @@ test("Creator Intelligence workspaces are stored per account and never auto-clai
   assert.match(html, /Older source data will be kept unchanged/);
   assert.match(html, /localStorage\.getItem\(workspaceKey\(\)\)/);
 });
+
+test("Creator Intelligence uses IndexedDB recovery records when localStorage is unavailable or corrupt", async () => {
+  const html = await read("creator-intelligence/index.html");
+  assert.match(html, /indexedDB\.open\("trivexaai-creator-intelligence-assets",2\)/);
+  assert.match(html, /createObjectStore\("workspaces",\{keyPath:"id"\}\)/);
+  assert.match(html, /persistWorkspaceRecord\(active\)/);
+  assert.match(html, /readWorkspaceRecords\(\)/);
+  assert.match(html, /recovered=await readWorkspaceRecords\(\)/);
+  assert.match(html, /Browser storage is full/);
+  assert.match(html, /Saved in device recovery storage/);
+});
