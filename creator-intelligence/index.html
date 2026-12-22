@@ -172,25 +172,28 @@ function listSaved(){
  });
 }
 function save(){
- if(!active||!ownerUid)return;
+ if(!active||!ownerUid)return Promise.resolve();
  active.ownerUid=ownerUid;
  active.updated=Date.now();
  const i=saved.findIndex(x=>x.id===active.id);
  if(i>=0)saved[i]=active;else saved.unshift(active);
  saved=saved.slice(0,12);
+ let localSaved=true;
  try{
   localStorage.setItem(workspaceKey(),JSON.stringify(saved.filter(item=>item&&item.ownerUid===ownerUid).map(item=>Object.assign({},item,{images:{}}))));
-  $("saveState").textContent="● Saved on this device";
-  $("saveState").style.color="var(--green)";
  }catch{
-  $("saveState").textContent="Browser storage is full";
-  $("saveState").style.color="var(--red)";
+  localSaved=false;
  }
- persistWorkspaceAssets(active).catch(()=>{
-  $("saveState").textContent="Text saved · Image storage unavailable";
+ const recordSave=persistWorkspaceRecord(active);
+ const assetSave=persistWorkspaceAssets(active);
+ listSaved();
+ return Promise.all([recordSave,assetSave]).then(()=>{
+  $("saveState").textContent=localSaved?"● Saved on this device":"● Saved in device recovery storage";
+  $("saveState").style.color="var(--green)";
+ }).catch(()=>{
+  $("saveState").textContent=localSaved?"Text saved · recovery backup unavailable":"Browser storage is full";
   $("saveState").style.color="var(--red)";
  });
- listSaved();
 }
 function screen(which){$("home").classList.toggle("active",which==="home");$("work").classList.toggle("active",which==="work")}
 function start(mode){active=make(mode);active.ownerUid=ownerUid;saved.unshift(active);step=0;drawWorkspace();save()}
