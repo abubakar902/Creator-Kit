@@ -42,6 +42,25 @@ async function deleteProjectData(projectId){
   });
  }finally{database.close();}
 }
+async function repairProjectIndex(){
+ const database=await openStudioDatabase();
+ let records=[];
+ try{
+  records=await new Promise((resolve,reject)=>{
+   const request=database.transaction("projects","readonly").objectStore("projects").getAll();
+   request.onsuccess=()=>resolve(request.result||[]);
+   request.onerror=()=>reject(request.error||new Error("Could not rebuild the Video Studio project list."));
+  });
+ }finally{database.close();}
+ const byId=new Map(readProjects().filter(item=>item&&item.id).map(item=>[item.id,item]));
+ for(const record of records){
+  if(!record||!record.id)continue;
+  const previous=byId.get(record.id)||{};
+  byId.set(record.id,{...previous,id:record.id,...(record.ownerUid?{ownerUid:record.ownerUid}:{}),name:record.name||previous.name||"Untitled project",ratio:record.ratio||previous.ratio||"16:9",ratioLabel:record.ratioLabel||previous.ratioLabel||record.ratio||"16:9",resolution:record.resolution||previous.resolution||"1920x1080",resolutionLabel:record.resolutionLabel||previous.resolutionLabel||String(record.resolution||"1920x1080").replace("x"," × "),fps:Number(record.fps||previous.fps)||30,createdAt:record.createdAt||previous.createdAt||new Date().toISOString(),updatedAt:record.updatedAt||previous.updatedAt||new Date().toISOString()});
+ }
+ const rebuilt=[...byId.values()].sort((a,b)=>Date.parse(b.updatedAt||0)-Date.parse(a.updatedAt||0));
+ localStorage.setItem(storageKey,JSON.stringify(rebuilt));
+}
 function closeProjectDeleteModal(){
  const modal=$("projectDeleteModal");
  if(modal)modal.hidden=true;
@@ -174,6 +193,7 @@ async function start(){
    return;
   }
   setStudioStartupMessage("Preparing your projects and creative workspace…");
+  try{await repairProjectIndex();}catch(error){toast("The project list could not be fully repaired. Saved IndexedDB project data has been kept.");}
   renderProjects();
   $("app").hidden=false;
   hideStudioStartupLoading();
