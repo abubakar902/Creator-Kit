@@ -19,7 +19,7 @@ function duration(){return Math.max(10,...clips.map(c=>c.start+c.duration),0);}
 function safeName(n){return String(n||"Untitled").replace(/[<>]/g,"").slice(0,60);}
 function openDB(){return new Promise((resolve,reject)=>{const req=indexedDB.open(dbName,dbVersion);req.onupgradeneeded=()=>{const d=req.result;if(!d.objectStoreNames.contains("projects"))d.createObjectStore("projects",{keyPath:"id"});if(!d.objectStoreNames.contains("assets"))d.createObjectStore("assets",{keyPath:"id"});};req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);});}
 function dbRequest(store,mode,fn){return new Promise((resolve,reject)=>{const tx=db.transaction(store,mode),s=tx.objectStore(store);let req,result;try{req=fn(s);}catch(e){reject(e);return;}if(req){req.onsuccess=()=>{result=req.result;};req.onerror=()=>reject(req.error||new Error("Database request failed"));}tx.oncomplete=()=>resolve(result);tx.onerror=()=>reject(tx.error||new Error("Database transaction failed"));tx.onabort=()=>reject(tx.error||new Error("Database transaction was aborted"));});}
-function projectFromLocal(){try{return (JSON.parse(localStorage.getItem(projectKey)||"[]")).find(p=>p.id===projectId)||null;}catch{return null;}}
+function projectFromLocal(){try{return (JSON.parse(localStorage.getItem(projectKey)||"[]")).find(p=>p.id===projectId&&p.ownerUid===auth?.currentUser?.uid)||null;}catch{return null;}}
 function status(t){$("saveStatus").textContent=t;}
 function snapshot(){if(aiPreviewActive)return;undoStack.push(clone(clips));if(undoStack.length>40)undoStack.shift();redoStack=[];updateHistoryButtons();}
 function updateHistoryButtons(){$("undoBtn").disabled=!undoStack.length;$("redoBtn").disabled=!redoStack.length;}
@@ -3698,6 +3698,7 @@ async function initialise(){
   db=await openDB();
   let meta=projectFromLocal();
   project=await dbRequest("projects","readonly",s=>s.get(projectId));
+  if(project&&project.ownerUid!==auth.currentUser.uid)throw new Error("This project is not linked to the signed-in account.");
   if(!project){
    if(!meta){
     setEditorLoadingMessage("Project not found. Returning to Video Studio…");
