@@ -4410,7 +4410,7 @@ Use the uploaded reference photo as the exact same person, not a lookalike. Pres
         return reply({ text: generatedText.trim() });
       }
 
-      // AI PARAGRAPH HUMANIZER — Gemini only, with a Gemini model fallback.
+      // AI PARAGRAPH HUMANIZER — configured Gemini model only.
       if (body.action === "paragraph_humanize") {
         const sourceText = typeof body.text === "string" ? body.text.trim() : "";
         const tone = String(body.tone || "natural"), style = String(body.style || "balanced");
@@ -4519,7 +4519,7 @@ Use the uploaded reference photo as the exact same person, not a lookalike. Pres
           if(!latex)throw Error("Gemini returned an empty formula.");
         }catch(error){failure=error;console.warn("Math OCR Gemini request failed:",error?.message||error);}
         if(!latex)return reply({error:"Math recognition is temporarily unavailable. Please try again shortly.",details:String(failure?.message||"Gemini could not read the image.").slice(0,350),code:"IMAGE_MATH_GEMINI_FAILED"},failure?.status===429?429:502);
-        latex=latex.replace(/^\x60{3}(?:latex|tex)?\s*/i,"").replace(/\s*\x60{3}$/,"").trim();return reply({latex,model:usedModel});        latex=latex.replace(/^\x60{3}(?:latex|tex)?\s*/i,"").replace(/\s*\x60{3}$/,"").trim();return reply({latex,model:usedModel});
+        latex=latex.replace(/^\x60{3}(?:latex|tex)?\s*/i,"").replace(/\s*\x60{3}$/,"").trim();return reply({latex,model:usedModel});
       }
 
       // EXISTING TEXT AI TOOLS — configured Gemini model only.
@@ -4570,6 +4570,7 @@ Use the uploaded reference photo as the exact same person, not a lookalike. Pres
           geminiFailure = error;
           console.warn("General text AI Gemini request failed:", error?.message);
         }
+      }
       if (!generatedText.trim()) {
         return reply({
           error: "The AI could not complete this request.",
