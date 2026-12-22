@@ -1,0 +1,24 @@
+name: Full repository regression suite
+
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  regression-suite:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check Cloudflare Worker syntax
+        run: node --check cloudflare-worker/trivexaai-worker-auth.js
+      - name: Run every repository regression test
+        run: node --test tests/*.test.mjs
