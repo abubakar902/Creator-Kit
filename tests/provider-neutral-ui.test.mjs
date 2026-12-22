@@ -58,7 +58,7 @@ test("Provider disclosures remain in privacy and consent information", async () 
   const video = await read("video-studio/editor.html");
   assert.match(privacy, /Google Gemini/);
   assert.match(video, /Gemini AI/);
-  assert.equal(privacy.toLowerCase().includes("openrouter"), false);
+  assert.doesNotMatch(privacy, /<li><strong>OpenRouter<\\/strong>/i);
   assert.match(privacy, /does not automatically send the same request to OpenRouter/i);
 });
 
