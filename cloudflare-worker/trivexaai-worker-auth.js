@@ -2864,7 +2864,7 @@ Use the uploaded reference photo as the exact same person, not a lookalike. Pres
           raw=data.candidates?.[0]?.content?.parts?.map(p=>typeof p.text==="string"?p.text:"").join("")||"";
           if(!raw.trim())throw new Error("Gemini returned an empty caption.");
         }catch(e){return reply({error:"AI could not generate this caption right now.",details:String(e?.message||"Please try again shortly.").slice(0,300)},e?.status===429?429:502);}
-        let parsed;        let parsed;
+        let parsed;
         try{const cleaned=raw.trim().replace(/^\uFEFF/,"").replace(/^\x60{3}(?:json)?\s*/i,"").replace(/\s*\x60{3}$/i,"");parsed=JSON.parse(cleaned);}
         catch(e){return reply({error:"AI returned an unreadable caption. Please try again."},502);}
         const caption=String(parsed.caption||"").trim().slice(0,700);
