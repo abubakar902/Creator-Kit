@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - "index.html"
+      - "README.md"
       - "index-tools.js"
       - "*-generator.html"
       - "image-*.html"
