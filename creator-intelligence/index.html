@@ -1180,7 +1180,7 @@ $("closeChannelDetails").addEventListener("click",()=>{
 $("prev").addEventListener("click",()=>showStep(step-1));$("next").addEventListener("click",()=>{if(step===3){save();screen("home")}else{if(active.mode==="new"&&step===2&&!(active.images.logo&&active.images.banner))return;save();showStep(step+1)}});$("allModes").addEventListener("click",()=>{save();screen("home")});$("newWork").addEventListener("click",()=>{save();screen("home")});$("saveClose").addEventListener("click",()=>{save();screen("home")});
 $("copyResult").addEventListener("click",()=>{const text=active.reports[step]||"";if(navigator.clipboard)navigator.clipboard.writeText(text).then(()=>setStatus("Report copied to clipboard.",false)).catch(()=>setStatus("Clipboard access is unavailable.",true));else setStatus("Clipboard access is unavailable.",true)});
 $("clearSaved").addEventListener("click",async()=>{if(!saved.length)return;if(!confirm("Clear all Creator Intelligence workspaces saved for this account on this browser?"))return;saved=[];localStorage.removeItem(workspaceKey());listSaved();try{await deleteWorkspaceRecords()}catch(error){setStatus("Some recovery records could not be cleared from browser storage.",true)}});
-$("recoverLegacyWorkspaces").addEventListener("click",()=>{
+$("recoverLegacyWorkspaces").addEventListener("click",async()=>{
  if(!ownerUid)return;
  let legacy=[];try{const raw=JSON.parse(localStorage.getItem(KEY)||"[]");legacy=Array.isArray(raw)?raw.filter(item=>item&& !item.ownerUid&&modes[item.mode]):[];}catch(error){}
  const existingIds=new Set(saved.map(item=>item.id));
