@@ -61,3 +61,14 @@ test("Video Studio offers an explicit legacy recovery path without changing othe
   assert.match(app, /Only continue if these projects are yours/);
   assert.match(app, /record\.ownerUid!==uid/);
 });
+
+test("Creator Intelligence workspaces are stored per account and never auto-claim unowned legacy records", async () => {
+  const html = await read("creator-intelligence/index.html");
+  assert.match(html, /function workspaceKey\(\)\{return KEY\+"\."\+ownerUid;\}/);
+  assert.match(html, /saved\.filter\(item=>item&&item\.ownerUid===ownerUid\)/);
+  assert.match(html, /item\.ownerUid!==ownerUid/);
+  assert.match(html, /localStorage\.setItem\(workspaceKey\(\)/);
+  assert.match(html, /id="recoverLegacyWorkspaces"/);
+  assert.match(html, /Older source data will be kept unchanged/);
+  assert.match(html, /localStorage\.getItem\(workspaceKey\(\)\)/);
+});
