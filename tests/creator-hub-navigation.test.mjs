@@ -54,6 +54,11 @@ test("directory and hero counts use the actual launchable tool cards", async () 
   assert.ok(tools.includes('querySelectorAll(".tool[data-tool]").length'));
   assert.ok(tools.includes('getElementById("toolCount")'));
   assert.ok(html.includes('id="toolCount"'));
+  assert.match(html, /20 free tools on one dashboard/, "homepage showcase must match the 20 launchable tools");
+  const readme = await read("README.md");
+  assert.match(readme, /## 20 quick creator tools/);
+  assert.match(readme, /20\. Video Downloader/);
+  assert.match(readme, /These workspaces are separate from the 20 quick-tool count/);
   const cardCount = [...html.matchAll(/class="tool"[^>]*data-tool=/g)].length;
   const sectionStart = html.indexOf('<section id="all-tool-pages"');
   const listEnd = html.indexOf("</ul>", sectionStart);
