@@ -758,7 +758,7 @@ test("13. Channel Doctor retries only its configured Gemini model and never swit
   const restore = installFetchMock({
     fetchedUrls: fetched,
     geminiHandler: async (url) => {
-      const model = url.match(/models\\/([^:]+):generateContent/)?.[1] || "unknown";
+      const model = url.match(/models\/([^:]+):generateContent/)?.[1] || "unknown";
       modelCalls.push(model);
       return Response.json({ error: { message: "Gemini temporarily overloaded" } }, { status: 503 });
     },
@@ -783,7 +783,7 @@ test("13a. Invalid Gemini JSON is retried on the same model, never sent to a bac
   const restore = installFetchMock({
     fetchedUrls: fetched,
     geminiHandler: async (url) => {
-      modelCalls.push(url.match(/models\\/([^:]+):generateContent/)?.[1] || "unknown");
+      modelCalls.push(url.match(/models\/([^:]+):generateContent/)?.[1] || "unknown");
       return Response.json({ candidates: [{ content: { parts: [{ text: "{not valid json" }] } }] });
     },
     openRouterHandler: async () => { throw new Error("Channel Doctor must never call OpenRouter"); }
