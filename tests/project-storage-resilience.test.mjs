@@ -15,7 +15,7 @@ test("Video Studio treats IndexedDB project writes as canonical when the localSt
 
 test("Creator Intelligence immediately saves a newly created workspace", async () => {
   const html = await read("creator-intelligence/index.html");
-  assert.match(html, /function start\(mode\)\{active=make\(mode\);saved\.unshift\(active\);step=0;drawWorkspace\(\);save\(\)\}/);
+  assert.match(html, /function start\(mode\)\{active=make\(mode\);active\.ownerUid=ownerUid;saved\.unshift\(active\);step=0;drawWorkspace\(\);save\(\)\}/);
 });
 
 test("Cloud project backup explicitly warns that original media remains device-local", async () => {
