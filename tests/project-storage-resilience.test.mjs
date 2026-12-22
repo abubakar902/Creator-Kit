@@ -82,3 +82,11 @@ test("Creator Intelligence uses IndexedDB recovery records when localStorage is 
   assert.match(html, /Browser storage is full/);
   assert.match(html, /Saved in device recovery storage/);
 });
+
+test("Video Studio repairs a missing or corrupt localStorage index from canonical IndexedDB project records", async () => {
+  const app = await read("video-studio/app.js");
+  assert.match(app, /async function repairProjectIndex\(\)/);
+  assert.match(app, /objectStore\("projects"\)\.getAll\(\)/);
+  assert.match(app, /localStorage\.setItem\(storageKey,JSON\.stringify\(rebuilt\)\)/);
+  assert.match(app, /await repairProjectIndex\(\)/);
+});
