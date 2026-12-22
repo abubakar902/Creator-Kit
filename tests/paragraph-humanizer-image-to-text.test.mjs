@@ -147,7 +147,7 @@ test("Paragraph Humanizer includes a bounded Gemini AI-style comparison for orig
   const analysisStart = worker.indexOf('if (body.action === "paragraph_humanizer_analyze")');
   const analysisEnd = worker.indexOf("// IMAGE TO TEXT — Math & Formulas", analysisStart);
   assert.ok(analysisStart >= 0 && analysisEnd > analysisStart);
-  assert.doesNotMatch(worker.slice(analysisStart, analysisEnd), /gemini-3\\.1-flash-lite/);
+  assert.equal(worker.slice(analysisStart, analysisEnd).includes("gemini-3.1-flash-lite"), false);
   assert.match(worker, /subjective style estimates/);
   assert.match(privacy, /estimated writing-style comparison/i);
 });
