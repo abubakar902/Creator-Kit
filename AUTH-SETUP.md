@@ -76,4 +76,4 @@ Updating the Worker source in GitHub does not automatically prove that the Cloud
 
 GitHub Pages is static hosting. Authentication and Worker authorization protect server-backed operations; they do not make public HTML, CSS, or JavaScript files private. Never store private credentials in the website source.
 
-Turnstile or another anti-abuse service is not part of the current approved setup. Do not add paid services, new providers, or billing without explicit approval.
+The current Firebase built-in email action handler is used; no SMTP provider is used. Turnstile or another anti-abuse service is not part of the current approved setup. Do not add paid services, new providers, or billing without explicit approval.
