@@ -72,7 +72,8 @@ grow:[
 [["thumbnailPrompt","Thumbnail image prompt","textarea","Describe the best visual direction for your next video thumbnail."],["nextTopic","Next upload topic (optional)","text","A topic you want to improve"]],
 [["nextTopic","Which opportunity should your next upload target?","textarea","Choose an opportunity from your report or add your own."],["cadence","Sustainable upload cadence","select",["One video each week","Two videos each week","Three Shorts each week","One long video plus Shorts","Flexible monthly plan"]]]
 ]};
-let saved=[],active=null,step=0,busy=false;
+let ownerUid="",saved=[],active=null,step=0,busy=false;
+function workspaceKey(){return KEY+"."+ownerUid;}
 function blank(){return{interests:"",skills:"",audience:"",language:"English",format:"On-camera videos",goal:"Teach and help people",concept:"",channelName:"",challenge:"Finding fresh topics",chosenNiche:"",brandName:"",tagline:"",logoPrompt:"",bannerPrompt:"",brandPromptsReady:false,thumbnailPrompt:"",firstVideoTopic:"",firstVideoTitlesReady:false,firstVideoTitleOptions:[],firstVideoSelectedTitle:"",firstVideoCustomTitle:"",firstVideoPlanReady:false,firstVideoPlanTitle:"",videoLength:"6–8 minutes",videoStyle:"Talking to camera",nextTopic:"",cadence:"One video each week",channelUrl:"",channelDescription:"",niche:"",subscribers:"",views:"",frequency:"About once a week",recentVideos:"",priority:"Improve the whole channel strategy",focus:""}}
 function make(mode){return{id:"ci-"+Date.now()+"-"+Math.random().toString(36).slice(2,6),mode,created:Date.now(),updated:Date.now(),fields:blank(),reports:{},images:{}}}
 let assetDBPromise=null;
@@ -130,6 +131,7 @@ function listSaved(){
   b.className="saved-item";b.type="button";
   b.textContent=modes[item.mode].icon+" "+(item.fields.brandName||item.fields.channelName||modes[item.mode].name);
   b.addEventListener("click",async()=>{
+   if(!ownerUid||item.ownerUid!==ownerUid)return;
    active=JSON.parse(JSON.stringify(item));
    try{await restoreWorkspaceAssets(active)}catch(e){console.warn("Saved brand images could not be restored:",e)}
    drawWorkspace();
@@ -139,13 +141,14 @@ function listSaved(){
  });
 }
 function save(){
- if(!active)return;
+ if(!active||!ownerUid)return;
+ active.ownerUid=ownerUid;
  active.updated=Date.now();
  const i=saved.findIndex(x=>x.id===active.id);
  if(i>=0)saved[i]=active;else saved.unshift(active);
  saved=saved.slice(0,12);
  try{
-  localStorage.setItem(KEY,JSON.stringify(saved.map(item=>Object.assign({},item,{images:{}}))));
+  localStorage.setItem(workspaceKey(),JSON.stringify(saved.filter(item=>item&&item.ownerUid===ownerUid).map(item=>Object.assign({},item,{images:{}}))));
   $("saveState").textContent="● Saved on this device";
   $("saveState").style.color="var(--green)";
  }catch{
@@ -159,7 +162,7 @@ function save(){
  listSaved();
 }
 function screen(which){$("home").classList.toggle("active",which==="home");$("work").classList.toggle("active",which==="work")}
-function start(mode){active=make(mode);saved.unshift(active);step=0;drawWorkspace();save()}
+function start(mode){active=make(mode);active.ownerUid=ownerUid;saved.unshift(active);step=0;drawWorkspace();save()}
 function field(config){const key=config[0],wrap=document.createElement("div"),label=document.createElement("label");wrap.className="field"+(config[2]==="textarea"?" full":"");label.textContent=config[1];label.htmlFor="field-"+key;wrap.append(label);let el;if(config[2]==="textarea"){el=document.createElement("textarea");el.placeholder=config[3]}else if(config[2]==="select"){el=document.createElement("select");config[3].forEach(v=>{const o=document.createElement("option");o.value=v;o.textContent=v;el.append(o)})}else{el=document.createElement("input");el.placeholder=config[3]}el.id="field-"+key;el.value=active.fields[key]||"";el.dataset.field=key;el.addEventListener("input",fieldChange);el.addEventListener("change",fieldChange);wrap.append(el);return wrap}
 function clearBrandPrompts(){
  active.fields.brandPromptsReady=false;
@@ -1142,7 +1145,19 @@ $("closeChannelDetails").addEventListener("click",()=>{
 });
 $("prev").addEventListener("click",()=>showStep(step-1));$("next").addEventListener("click",()=>{if(step===3){save();screen("home")}else{if(active.mode==="new"&&step===2&&!(active.images.logo&&active.images.banner))return;save();showStep(step+1)}});$("allModes").addEventListener("click",()=>{save();screen("home")});$("newWork").addEventListener("click",()=>{save();screen("home")});$("saveClose").addEventListener("click",()=>{save();screen("home")});
 $("copyResult").addEventListener("click",()=>{const text=active.reports[step]||"";if(navigator.clipboard)navigator.clipboard.writeText(text).then(()=>setStatus("Report copied to clipboard.",false)).catch(()=>setStatus("Clipboard access is unavailable.",true));else setStatus("Clipboard access is unavailable.",true)});
-$("clearSaved").addEventListener("click",()=>{if(!saved.length)return;if(!confirm("Clear all Creator Intelligence workspaces saved in this browser?"))return;saved=[];localStorage.removeItem(KEY);listSaved()});
-async function init(){try{await authReady;await workerRequest({action:"creator_intelligence_workspace_access"});$("loading").hidden=true;$("app").hidden=false;try{const data=JSON.parse(localStorage.getItem(KEY)||"[]");saved=Array.isArray(data)?data.filter(x=>x&&modes[x.mode]):[]}catch{saved=[]}listSaved()}catch(e){$("loading").hidden=true;$("blocked").hidden=false;$("blockedTitle").textContent=e.code==="ADVANCED_ACCESS_REQUIRED"?"Advanced Access Required":"Could Not Open Creator Intelligence";$("blockedText").textContent=e.code==="ADVANCED_ACCESS_REQUIRED"?"Your account is signed in, but Creator Intelligence Studio requires Advanced Access approval. Open My Account to review your access status.":e.message||"Please sign in again or contact the TrivexaAI admin."}}
+$("clearSaved").addEventListener("click",()=>{if(!saved.length)return;if(!confirm("Clear all Creator Intelligence workspaces saved for this account on this browser?"))return;saved=[];localStorage.removeItem(workspaceKey());listSaved()});
+$("recoverLegacyWorkspaces").addEventListener("click",()=>{
+ if(!ownerUid)return;
+ let legacy=[];try{const raw=JSON.parse(localStorage.getItem(KEY)||"[]");legacy=Array.isArray(raw)?raw.filter(item=>item&& !item.ownerUid&&modes[item.mode]):[];}catch(error){}
+ const existingIds=new Set(saved.map(item=>item.id));
+ legacy=legacy.filter(item=>!existingIds.has(item.id));
+ if(!legacy.length){setStatus("No unlinked older workspaces were found.",false);return;}
+ if(!confirm("Found "+legacy.length+" older workspace(s) without account ownership. Recover them into the currently signed-in account? Only continue if these workspaces are yours. Older source data will be kept unchanged."))return;
+ const recovered=legacy.map(item=>({...item,ownerUid,updated:Number(item.updated)||Date.now()}));
+ saved=[...recovered,...saved].slice(0,12);
+ try{localStorage.setItem(workspaceKey(),JSON.stringify(saved.map(item=>Object.assign({},item,{images:{}}))));listSaved();setStatus(recovered.length+" older workspace(s) recovered for this account. Original legacy data was kept unchanged.",false);}
+ catch(error){setStatus("The older workspaces were not copied because browser storage is full.",true);}
+});
+async function init(){try{await authReady;if(!auth?.currentUser?.uid)throw new Error("Please sign in again.");ownerUid=auth.currentUser.uid;await workerRequest({action:"creator_intelligence_workspace_access"});$("loading").hidden=true;$("app").hidden=false;try{const data=JSON.parse(localStorage.getItem(workspaceKey())||"[]");saved=Array.isArray(data)?data.filter(x=>x&&x.ownerUid===ownerUid&&modes[x.mode]):[]}catch{saved=[]}listSaved()}catch(e){$("loading").hidden=true;$("blocked").hidden=false;$("blockedTitle").textContent=e.code==="ADVANCED_ACCESS_REQUIRED"?"Advanced Access Required":"Could Not Open Creator Intelligence";$("blockedText").textContent=e.code==="ADVANCED_ACCESS_REQUIRED"?"Your account is signed in, but Creator Intelligence Studio requires Advanced Access approval. Open My Account to review your access status.":e.message||"Please sign in again or contact the TrivexaAI admin."}}
 init();
 </script></body></html>
