@@ -195,6 +195,8 @@ function save(){
   $("saveState").style.color="var(--red)";
  });
 }
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden"&&active)void save();});
+window.addEventListener("pagehide",()=>{if(active)void save();});
 function screen(which){$("home").classList.toggle("active",which==="home");$("work").classList.toggle("active",which==="work")}
 function start(mode){active=make(mode);active.ownerUid=ownerUid;saved.unshift(active);step=0;drawWorkspace();save()}
 function field(config){const key=config[0],wrap=document.createElement("div"),label=document.createElement("label");wrap.className="field"+(config[2]==="textarea"?" full":"");label.textContent=config[1];label.htmlFor="field-"+key;wrap.append(label);let el;if(config[2]==="textarea"){el=document.createElement("textarea");el.placeholder=config[3]}else if(config[2]==="select"){el=document.createElement("select");config[3].forEach(v=>{const o=document.createElement("option");o.value=v;o.textContent=v;el.append(o)})}else{el=document.createElement("input");el.placeholder=config[3]}el.id="field-"+key;el.value=active.fields[key]||"";el.dataset.field=key;el.addEventListener("input",fieldChange);el.addEventListener("change",fieldChange);wrap.append(el);return wrap}
