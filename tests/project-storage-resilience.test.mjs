@@ -140,3 +140,9 @@ test("Photo Editor flushes its pending local autosave when the page is hidden or
   assert.match(app, /pagehide[\s\S]*?saveProjectImmediately\(\)/);
   assert.match(app, /await putProject\(state\)/);
 });
+
+test("Creator Intelligence flushes recovery saves when the page is hidden or closed", async () => {
+  const html = await read("creator-intelligence/index.html");
+  assert.match(html, /visibilitychange[\s\S]*?void save\(\)/);
+  assert.match(html, /pagehide[\s\S]*?void save\(\)/);
+});
