@@ -1416,7 +1416,7 @@ async function accountAction(body, env, user, reply) {
       const caseId=checkup.case_id;
       await env.TRIVEXA_DB.prepare("INSERT INTO channel_doctor_conversations(id,uid,channel_id,case_id,checkup_id,role,message,question_key,created_at) VALUES(?,?,?,?,?,?,?,?,?)").bind(crypto.randomUUID(),user.uid,channelId,caseId,checkupId,"user",message,"",now).run();
       await env.TRIVEXA_DB.prepare("INSERT INTO channel_doctor_conversations(id,uid,channel_id,case_id,checkup_id,role,message,question_key,created_at) VALUES(?,?,?,?,?,?,?,?,?)").bind(crypto.randomUUID(),user.uid,channelId,caseId,checkupId,"assistant",answer,"",now+1).run();
-      return reply({success:true,answer,model:usedModel,conversationSaved:true});
+      return reply({success:true,answer,conversationSaved:true});
     }catch(error){
       console.error("Channel Doctor conversation failed:",error?.message||error);
       return reply({error:"The Doctor conversation is temporarily unavailable.",code:"DOCTOR_CONVERSATION_UNAVAILABLE"},503);
@@ -2173,7 +2173,7 @@ ${story}`;
           } catch(error) { console.warn("Storyboard Gemini model failed:",model,error?.message||error); }
         }
         if(!parsed) return reply({error:"AI scene breakdown is temporarily unavailable. Your story has not been changed; please try again.",code:"STORYBOARD_BREAKDOWN_FAILED"},502);
-        return reply({success:true,scenes:parsed,model:usedModel});
+        return reply({success:true,scenes:parsed});
       }
 
       // AI IMAGE GENERATOR
@@ -4519,7 +4519,7 @@ Use the uploaded reference photo as the exact same person, not a lookalike. Pres
           if(!latex)throw Error("Gemini returned an empty formula.");
         }catch(error){failure=error;console.warn("Math OCR Gemini request failed:",error?.message||error);}
         if(!latex)return reply({error:"Math recognition is temporarily unavailable. Please try again shortly.",details:String(failure?.message||"Gemini could not read the image.").slice(0,350),code:"IMAGE_MATH_GEMINI_FAILED"},failure?.status===429?429:502);
-        latex=latex.replace(/^\x60{3}(?:latex|tex)?\s*/i,"").replace(/\s*\x60{3}$/,"").trim();return reply({latex,model:usedModel});
+        latex=latex.replace(/^\x60{3}(?:latex|tex)?\s*/i,"").replace(/\s*\x60{3}$/,"").trim();return reply({latex});
       }
 
       // EXISTING TEXT AI TOOLS — configured Gemini model only.
