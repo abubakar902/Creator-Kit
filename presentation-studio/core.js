@@ -8,6 +8,7 @@ export function normalizeOutline(value){
  }).filter(s=>s.title||s.body);
 }
 export function moveSlide(slides,from,to){if(!Array.isArray(slides)||from<0||to<0||from>=slides.length||to>=slides.length)return slides;const next=[...slides];const [item]=next.splice(from,1);next.splice(to,0,item);return next}
+export function normalizeAspectRatio(value){return ["16:9","4:3","9:16"].includes(value)?value:"16:9"}
 export function safeProjectName(value){return String(value||"Untitled Presentation").trim().replace(/[\\/:*?"<>|]/g,"-").slice(0,90)||"Untitled Presentation"}
 export const PRESENTATION_TEMPLATES=Object.freeze(["general","pitch","lesson","report","product","portfolio"]);
 export function normalizeSourceText(value,maxLength=100000){return String(value??"").replace(/^\uFEFF/,"").replace(/\r\n?/g,"\n").trim().slice(0,maxLength)}
