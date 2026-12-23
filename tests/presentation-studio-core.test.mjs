@@ -5,3 +5,7 @@ test("normalizes outline slide fields and limits slide count",()=>{const slides=
 test("drops empty outline and caps at thirty slides",()=>{assert.equal(normalizeOutline([{title:"",body:""}]).length,0);assert.equal(normalizeOutline(Array.from({length:35},(_,i)=>({title:"Slide "+i}))).length,30)});
 test("moves slides without mutating the original",()=>{const input=[{id:"a"},{id:"b"},{id:"c"}];const output=moveSlide(input,0,2);assert.deepEqual(output.map(x=>x.id),["b","c","a"]);assert.deepEqual(input.map(x=>x.id),["a","b","c"])});
 test("sanitizes project names",()=>{assert.equal(safeProjectName("  My/Slides: Deck  "),"My-Slides- Deck");assert.equal(safeProjectName(""),"Untitled Presentation")});
+import {normalizeSourceText,isSupportedSourceFile,PRESENTATION_TEMPLATES} from "../presentation-studio/core.js";
+test("normalizes imported text documents and applies a safe length cap",()=>{assert.equal(normalizeSourceText("\\uFEFFFirst\\r\\nSecond"),"First\\nSecond");assert.equal(normalizeSourceText("abcdef",3),"abc")});
+test("only accepts supported local text document extensions",()=>{assert.equal(isSupportedSourceFile("brief.TXT"),true);assert.equal(isSupportedSourceFile("notes.markdown"),true);assert.equal(isSupportedSourceFile("slides.pdf"),false);assert.equal(isSupportedSourceFile("deck.docx"),false)});
+test("provides the approved presentation structures",()=>{assert.deepEqual(PRESENTATION_TEMPLATES,["general","pitch","lesson","report","product","portfolio"])});
