@@ -16,7 +16,7 @@ export function isSupportedSourceFile(name){return /\.(txt|md|markdown|csv|docx|
 
 export function resolvePptxSlideOrder(presentationXml,relationshipsXml,availablePaths){
  const available=new Set(availablePaths||[]),rels=new Map();
- for(const match of String(relationshipsXml||"").matchAll(/<Relationship\b([^>]*)\\/?\s*>/g)){const attrs=match[1],id=attrs.match(/\bId="([^"]+)"/)?.[1],target=attrs.match(/\bTarget="([^"]+)"/)?.[1],mode=attrs.match(/\bTargetMode="([^"]+)"/)?.[1];if(!id||!target||mode==="External")continue;const parts=("ppt/"+target).split("/"),path=[];for(const part of parts){if(part==="..")path.pop();else if(part&&part!==".")path.push(part)}rels.set(id,path.join("/"))}
+ for(const match of String(relationshipsXml||"").matchAll(/<Relationship\b([^>]*)\/?\s*>/g)){const attrs=match[1],id=attrs.match(/\bId="([^"]+)"/)?.[1],target=attrs.match(/\bTarget="([^"]+)"/)?.[1],mode=attrs.match(/\bTargetMode="([^"]+)"/)?.[1];if(!id||!target||mode==="External")continue;const parts=("ppt/"+target).split("/"),path=[];for(const part of parts){if(part==="..")path.pop();else if(part&&part!==".")path.push(part)}rels.set(id,path.join("/"))}
  const ordered=[];for(const match of String(presentationXml||"").matchAll(/<p:sldId\b([^>]*)\/?\s*>/g)){const id=match[1].match(/\br:id="([^"]+)"/)?.[1],path=rels.get(id);if(path&&available.has(path))ordered.push(path)}
  return ordered.length?ordered:[...available].filter(path=>/^ppt\/slides\/slide\d+\.xml$/i.test(path)).sort((a,b)=>Number(a.match(/slide(\d+)/i)[1])-Number(b.match(/slide(\d+)/i)[1]))
 }
