@@ -78,3 +78,9 @@ test("Interactive editing renders at native canvas resolution", () => {
   assert.match(app, /const useScaledPreview=false/);
   assert.match(app, /currentRenderScaleX=1;currentRenderScaleY=1/);
 });
+
+
+test("Fit keeps the full Photo Editor canvas inside both stage dimensions", () => {
+  assert.match(app, /const fitRatio=Math\.min\(availableW\/Math\.max\(1,state\.width\),availableH\/Math\.max\(1,state\.height\)\)/);
+  assert.match(app, /paddingY=.*availableH=Math\.max\(1,stage\.clientHeight-paddingY\)/);
+});
