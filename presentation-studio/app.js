@@ -27,7 +27,7 @@ function renderLayerPanel(slide){
   action("↑","Move layer up",()=>{if(index){checkpoint();[elements[index-1],elements[index]]=[elements[index],elements[index-1]];renderSlideElements(slide)}});
   action("↓","Move layer down",()=>{if(index<elements.length-1){checkpoint();[elements[index+1],elements[index]]=[elements[index],elements[index+1]];renderSlideElements(slide)}});
   action("✎","Rename layer",()=>{const name=prompt("Layer name",item.name||"");if(name&&name.trim()){checkpoint();item.name=name.trim().slice(0,50);renderLayerPanel(slide)}});
-  action(item.hidden?"◉":"◌",item.hidden?"Show layer":"Hide layer",()=>{checkpoint();item.hidden=!item.hidden;renderSlideElements(slide)});
+  action(item.hidden?"◉":"◌",item.hidden?"Show layer":"Hide layer",()=>{checkpoint();item.hidden=!item.hidden;if(item.hidden&&selectedElementId===item.id)selectedElementId=null;renderSlideElements(slide)});
   action("×","Delete layer",()=>{checkpoint();elements.splice(index,1);if(selectedElementId===item.id)selectedElementId=null;renderSlideElements(slide)});
   row.append(actions);panel.append(row);
  });
