@@ -24,12 +24,26 @@ The homepage directory currently contains 20 launchable tools:
 14. Image Compressor
 15. Photo Text Editor
 16. Image Enhancer
-17. Image Upscaler
+17. Image Color Picker
 18. Image to Text
 19. Voice Generator
 20. Video Downloader
 
-The website also includes larger creative workspaces, such as Video Studio, AI Shorts Maker, Photo Editor, AI Storyboard Maker, AI Ad Creator, Brand Kit, VerseMotion Studio, Content Calendar, Creator Intelligence, and AI Channel Doctor. These workspaces are separate from the 20 quick-tool count.
+## Creative workspaces
+
+The platform also includes these larger workspaces, separate from the 20 quick tools:
+
+- AI Storyboard Maker
+- AI Ad Creator
+- Brand Kit
+- Content Calendar
+- Creator Intelligence Studio
+- AI Channel Doctor
+- AI Presentation Studio
+- Photo Editor
+- AI Shorts Maker
+- Video Studio
+- VerseMotion Studio
 
 ## Technology
 
@@ -39,9 +53,8 @@ The website also includes larger creative workspaces, such as Video Studio, AI S
 - Cloudflare D1 for selected account and application data
 - Browser storage (including IndexedDB) for supported local projects and media
 
-Some features require signing in or an eligible access level. Local project and media availability can depend on the browser and device where they were created. Check the website for current feature access and details.
+Some features require signing in or an eligible access level. Local project and media availability can depend on the browser and device where they were created. Cloud project backups store project structure and settings; original photos, videos, and audio remain on the device and must be reselected when restoring on another device.
 
 ## Project status
 
 The site and its feature set evolve over time. The homepage tool directory is the source of truth for the current quick-tool count; this README is maintained to describe the current product rather than the original starter project.
-
