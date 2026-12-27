@@ -24,3 +24,13 @@ test("keeps editor and PDF title/body anchors aligned and waits for print assets
  assert.match(app,/w\.document\.fonts\?\.ready/);
  assert.match(app,/Array\.from\(w\.document\.images\)\.map\(img=>img\.decode/);
 });
+
+test("builds PDF pages from cloned editor slides with computed styles instead of a separate layout",()=>{
+ const app=readFileSync(new URL("../presentation-studio/app.js",import.meta.url),"utf8");
+ assert.match(app,/const inlineTreeStyles=\(source,clone\)=>/);
+ assert.match(app,/window\.getComputedStyle\(source\)/);
+ assert.match(app,/const source=\$\("slideCanvas"\),clone=source\.cloneNode\(true\)/);
+ assert.match(app,/clone\.querySelectorAll\("\.studio-resize-handle"\)/);
+ assert.match(app,/clone\.outerHTML/);
+ assert.match(app,/selected=originalSelected;renderEditor\(\)/);
+});
