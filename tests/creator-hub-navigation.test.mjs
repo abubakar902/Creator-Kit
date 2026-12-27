@@ -58,7 +58,7 @@ test("directory and hero counts use the actual launchable tool cards", async () 
   const readme = await read("README.md");
   assert.match(readme, /## 20 quick creator tools/);
   assert.match(readme, /20\. Video Downloader/);
-  assert.match(readme, /These workspaces are separate from the 20 quick-tool count/);
+  assert.match(readme, /larger workspaces, separate from the 20 quick tools/);
   const cardCount = [...html.matchAll(/class="tool"[^>]*data-tool=/g)].length;
   const sectionStart = html.indexOf('<section id="all-tool-pages"');
   const listEnd = html.indexOf("</ul>", sectionStart);
