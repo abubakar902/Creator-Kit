@@ -15,3 +15,10 @@
 .studio-element{overflow:hidden;touch-action:none;cursor:move;white-space:pre-wrap;overflow-wrap:anywhere}.studio-element-shape{display:flex;align-items:center;padding:6px;font-weight:650}.studio-element.selected{outline:2px solid var(--purple);outline-offset:2px}
 
 .element-editor[hidden]{display:none!important}.studio-resize-handle{position:absolute;right:0;bottom:0;width:16px;height:16px;border:2px solid #fff;border-radius:4px;background:#9b6cff;box-shadow:0 0 0 1px #392951;cursor:nwse-resize;touch-action:none}.studio-element.selected{outline:2px solid #9b6cff;outline-offset:1px}
+
+/* Keep the editor's title and body anchors identical to the PDF export renderer. */
+.slide-canvas h2,.slide-canvas p{position:absolute;left:8%;width:62%;max-width:62%;margin:0}
+.slide-canvas h2{top:35%;max-height:34%;z-index:2}
+.slide-canvas p{top:54%;max-height:48%;z-index:2}
+.slide-canvas:fullscreen h2{top:34%}
+.slide-canvas:fullscreen p{top:54%}
