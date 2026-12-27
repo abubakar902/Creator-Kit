@@ -1,3 +1,4 @@
+import {readFileSync} from "node:fs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import {normalizeOutline,moveSlide,safeProjectName,normalizeSourceText,isSupportedSourceFile,normalizeAspectRatio,PRESENTATION_TEMPLATES,resolvePptxSlideOrder} from "../presentation-studio/core.js";
@@ -12,3 +13,14 @@ test("normalizes supported presentation slide sizes and defaults invalid values"
 
 test("follows presentation relationships for imported PPTX slide order",()=>{const p='<p:presentation><p:sldIdLst><p:sldId id="256" r:id="rId9"/><p:sldId id="257" r:id="rId2"/></p:sldIdLst></p:presentation>';const r='<Relationships><Relationship Id="rId2" Target="slides/slide3.xml"/><Relationship Id="rId9" Target="slides/slide1.xml"/></Relationships>';assert.deepEqual(resolvePptxSlideOrder(p,r,["ppt/slides/slide1.xml","ppt/slides/slide3.xml"]),["ppt/slides/slide1.xml","ppt/slides/slide3.xml"])});
 test("falls back to numeric slide order when PPTX relationships are missing",()=>{assert.deepEqual(resolvePptxSlideOrder("","",["ppt/slides/slide10.xml","ppt/slides/slide2.xml"]),["ppt/slides/slide2.xml","ppt/slides/slide10.xml"])});
+
+test("keeps editor and PDF title/body anchors aligned and waits for print assets",()=>{
+ const app=readFileSync(new URL("../presentation-studio/app.js",import.meta.url),"utf8");
+ const styles=readFileSync(new URL("../presentation-studio/styles.css",import.meta.url),"utf8");
+ assert.match(app,/\.slide-canvas h2\{position:absolute;z-index:2;left:8%;top:35%;width:62%/);
+ assert.match(app,/\.slide-canvas p\{position:absolute;z-index:2;left:8%;top:54%;width:62%/);
+ assert.match(styles,/\.slide-canvas h2\{top:35%;max-height:34%;z-index:2\}/);
+ assert.match(styles,/\.slide-canvas p\{top:54%;max-height:48%;z-index:2\}/);
+ assert.match(app,/w\.document\.fonts\?\.ready/);
+ assert.match(app,/Array\.from\(w\.document\.images\)\.map\(img=>img\.decode/);
+});
