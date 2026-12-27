@@ -518,7 +518,7 @@ async function restoreCloudProject(projectData){
  const base=String(projectData.name||"Untitled Shorts Project").replace(/[<>]/g,"").slice(0,100)||"Untitled Shorts Project";
  const stem=base+" (Restored)";let name=stem,index=2;while(names.has(name.toLowerCase()))name=stem+" "+index++;
  const restored=JSON.parse(JSON.stringify(projectData)),newId=crypto.randomUUID?crypto.randomUUID():("shorts_"+Date.now().toString(36)+"_"+Math.random().toString(36).slice(2,8)),now=Date.now();
- restored.id=newId;restored.name=name;restored.created=restored.created||now;restored.updated=now;delete restored.video;restored.mediaMissing=true;restored.mediaNote="The original source video is not included in the cloud backup. Select the same video again on this device to preview and continue editing.";
+ restored.id=newId;restored.ownerUid=auth.currentUser.uid;restored.name=name;restored.created=restored.created||now;restored.updated=now;delete restored.video;restored.mediaMissing=true;restored.mediaNote="The original source video is not included in the cloud backup. Select the same video again on this device to preview and continue editing.";
  await dbAdd(restored);await renderRecent();await restoreProject(restored);return{id:newId,name};
 }
 let shortsAccessChecking=false;
