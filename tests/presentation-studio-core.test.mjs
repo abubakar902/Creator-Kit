@@ -34,3 +34,14 @@ test("builds PDF pages from cloned editor slides with computed styles instead of
  assert.match(app,/clone\.outerHTML/);
  assert.match(app,/selected=originalSelected;renderEditor\(\)/);
 });
+
+test("keeps the previous PDF print renderer and exports PNG from the rendered slide preview",()=>{
+ const app=readFileSync(new URL("../presentation-studio/app.js",import.meta.url),"utf8");
+ const styles=readFileSync(new URL("../presentation-studio/styles.css",import.meta.url),"utf8");
+ assert.match(app,/const esc=v=>String\(v\?\?""\)/);
+ assert.match(app,/async function exportCurrentSlidePng\(\)/);
+ assert.match(app,/new XMLSerializer\(\)\.serializeToString\(clone\)/);
+ assert.match(app,/foreignObject/);
+ assert.match(app,/clone\.querySelectorAll\("\.studio-resize-handle"\)/);
+ assert.match(styles,/\.slide-canvas h2\{top:35%;max-height:34%;z-index:2\}/);
+});
