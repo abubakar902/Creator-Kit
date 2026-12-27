@@ -35,7 +35,14 @@ test("AI Shorts Maker saves projects with account ownership and filters reads by
   assert.match(app, /p\.ownerUid!==auth\.currentUser\.uid/);
 });
 
-test("AI Shorts Maker cloud restores are assigned to the signed-in account before saving", async () => {\n  const app = await read("shorts-maker/app.js");\n  const restore = app.slice(app.indexOf("async function restoreCloudProject"), app.indexOf("let shortsAccessChecking"));\n  assert.match(restore, /restored\\.ownerUid=auth\\.currentUser\\.uid/);\n  assert.ok(restore.indexOf("restored.ownerUid=auth.currentUser.uid") < restore.indexOf("await dbAdd(restored)"));\n});\n\ntest("AI Shorts Maker provides an explicit, non-destructive legacy project recovery path", async () => {
+test("AI Shorts Maker cloud restores are assigned to the signed-in account before saving", async () => {
+  const app = await read("shorts-maker/app.js");
+  const restore = app.slice(app.indexOf("async function restoreCloudProject"), app.indexOf("let shortsAccessChecking"));
+  assert.match(restore, /restored\.ownerUid=auth\.currentUser\.uid/);
+  assert.ok(restore.indexOf("restored.ownerUid=auth.currentUser.uid") < restore.indexOf("await dbAdd(restored)"));
+});
+
+test("AI Shorts Maker provides an explicit, non-destructive legacy project recovery path", async () => {
   const app = await read("shorts-maker/app.js");
   const html = await read("shorts-maker/index.html");
   assert.match(html, /id="recoverLegacyProjects"/);
