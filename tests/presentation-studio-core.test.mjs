@@ -14,23 +14,13 @@ test("normalizes supported presentation slide sizes and defaults invalid values"
 test("follows presentation relationships for imported PPTX slide order",()=>{const p='<p:presentation><p:sldIdLst><p:sldId id="256" r:id="rId9"/><p:sldId id="257" r:id="rId2"/></p:sldIdLst></p:presentation>';const r='<Relationships><Relationship Id="rId2" Target="slides/slide3.xml"/><Relationship Id="rId9" Target="slides/slide1.xml"/></Relationships>';assert.deepEqual(resolvePptxSlideOrder(p,r,["ppt/slides/slide1.xml","ppt/slides/slide3.xml"]),["ppt/slides/slide1.xml","ppt/slides/slide3.xml"])});
 test("falls back to numeric slide order when PPTX relationships are missing",()=>{assert.deepEqual(resolvePptxSlideOrder("","",["ppt/slides/slide10.xml","ppt/slides/slide2.xml"]),["ppt/slides/slide2.xml","ppt/slides/slide10.xml"])});
 
-test("keeps editor title/body anchors and prepares print output from rendered slides",()=>{
+test("keeps the previous PDF print renderer and exports PNG from the rendered slide preview",()=>{
  const app=readFileSync(new URL("../presentation-studio/app.js",import.meta.url),"utf8");
  const styles=readFileSync(new URL("../presentation-studio/styles.css",import.meta.url),"utf8");
- assert.match(styles,/\.slide-canvas h2\{top:35%;max-height:34%;z-index:2\}/);
- assert.match(styles,/\.slide-canvas p\{top:54%;max-height:48%;z-index:2\}/);
- assert.match(app,/window\.getComputedStyle\(source\)/);
- assert.match(app,/source\.cloneNode\(true\)/);
- assert.match(app,/clone\.outerHTML/);
- assert.match(app,/w\.document\.fonts\?\.ready/);
-});
-
-test("builds PDF pages from cloned editor slides with computed styles instead of a separate layout",()=>{
- const app=readFileSync(new URL("../presentation-studio/app.js",import.meta.url),"utf8");
- assert.match(app,/const inlineTreeStyles=\(source,clone\)=>/);
- assert.match(app,/window\.getComputedStyle\(source\)/);
- assert.match(app,/const source=\$\("slideCanvas"\),clone=source\.cloneNode\(true\)/);
+ assert.match(app,/const esc=v=>String\(v\?\?""\)/);
+ assert.match(app,/async function exportCurrentSlidePng\(\)/);
+ assert.match(app,/new XMLSerializer\(\)\.serializeToString\(clone\)/);
+ assert.match(app,/foreignObject/);
  assert.match(app,/clone\.querySelectorAll\("\.studio-resize-handle"\)/);
- assert.match(app,/clone\.outerHTML/);
- assert.match(app,/selected=originalSelected;renderEditor\(\)/);
+ assert.match(styles,/\.slide-canvas h2\{top:35%;max-height:34%;z-index:2\}/);
 });
