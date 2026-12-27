@@ -130,30 +130,30 @@ document.addEventListener("keydown",event=>{if(!document.fullscreenElement||docu
 $("exportPptx").onclick=exportEditablePptx;$("exportPng").onclick=exportCurrentSlidePng;
 function exportPresentationPdf(){
  const w=window.open("","_blank");if(!w){toast("Allow pop-ups to print or save as PDF.");return}
- const esc=v=>String(v??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
- const ratio=normalizeAspectRatio(project.settings?.aspectRatio),portrait=ratio==="9:16",fourThree=ratio==="4:3",pageWidth=portrait?9:fourThree?12:16,pageHeight=portrait?16:fourThree?9:9,editorWidth=portrait?390:680,scale=pageWidth*96/editorWidth;
- const validColor=(v,fallback)=>/^#[0-9a-f]{6}$/i.test(v||"")?v:fallback;
- const pages=project.slides.map((slide,index)=>{
-  const style=slide.style||{},bg=validColor(style.background,"#25183d"),color=validColor(style.textColor,"#f7f2ff"),align=["left","center","right"].includes(style.alignment)?style.alignment:"left";
-  const image=slide.imageData?'<img class="slide-image" src="'+esc(slide.imageData)+'" alt="" style="object-position:'+esc(slide.imagePosition||"center")+'">':"";
-  const layers=(slide.elements||[]).filter(item=>!item.hidden).map(item=>{
-   const pos='left:'+(item.x??12)+'%;top:'+(item.y??66)+'%;width:'+(item.width??30)+'%;height:'+(item.height??15)+'%;';
-   if(item.type==="shape")return '<div class="studio-element studio-element-shape" style="'+pos+'color:'+validColor(item.color,color)+';font-size:'+Math.max(10,Math.min(160,Number(item.fontSize)||24))*scale+'px;text-align:'+(['left','center','right'].includes(item.align)?item.align:"left")+'">'+esc(item.text||"Text")+'</div>';
-   if(item.type==="table")return '<div class="studio-element studio-element-table" style="'+pos+'"><table class="canvas-data-table">'+(item.cells||[]).map((row,ri)=>'<tr>'+row.map(cell=>'<'+(ri===0?"th":"td")+'>'+esc(cell)+'</'+(ri===0?"th":"td")+'>').join("")+'</tr>').join("")+'</table></div>';
-   const values=item.values||[35,60,85],max=Math.max(1,...values);
-   return '<div class="studio-element studio-element-chart" style="'+pos+'"><div class="canvas-bars">'+values.map((value,j)=>'<div class="canvas-bar-group"><span class="canvas-bar" style="height:'+Math.max(4,value/max*78)+'%"></span><small>'+esc((item.labels||[])[j]||String(j+1))+'</small></div>').join("")+'</div></div>';
-  }).join("");
-  const titleSize=Math.min(32,Number(style.fontSize)||32)*scale,bodySize=14*scale;
-  return '<section class="slide-canvas" style="--slide-bg:'+bg+';--slide-color:'+color+';--scale:'+scale+';--title-size:'+titleSize+'px;--body-size:'+bodySize+'px;--alignment:'+align+';aspect-ratio:'+ratio.replace(":"," / ")+'">'+
-   '<span class="slide-number">'+String(index+1).padStart(2,"0")+' / '+project.slides.length+'</span>'+image+layers+
-   '<h2>'+esc(slide.title||"Untitled slide")+'</h2><p>'+esc(slide.body||"Add content to this slide.")+'</p><span class="slide-brand">TRIVEXAAI</span></section>';
- }).join("");
- w.document.open();w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>'+esc(project.name||"Presentation")+'</title><style>'+
-  '@page{size:'+pageWidth+'in '+pageHeight+'in;margin:0}*{box-sizing:border-box}html,body{margin:0;padding:0;width:100%;background:#fff}body{font-family:Inter,Arial,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}.slide-canvas{position:relative;width:100%;height:'+pageHeight+'in;aspect-ratio:'+ratio.replace(":"," / ")+';padding:6% 8%;display:flex;flex-direction:column;justify-content:center;overflow:hidden;background:var(--slide-bg);color:var(--slide-color);page-break-after:always;break-after:page;border:0;border-radius:0;box-shadow:none}.slide-canvas:last-child{page-break-after:auto;break-after:auto}.slide-canvas h2{position:absolute;z-index:2;left:8%;top:35%;width:62%;font-size:var(--title-size);line-height:1.15;font-weight:750;margin:0;max-width:62%;max-height:34%;overflow:hidden;text-align:var(--alignment)}.slide-canvas p{position:absolute;z-index:2;left:8%;top:54%;width:62%;white-space:pre-wrap;color:var(--slide-color);font-size:var(--body-size);line-height:1.45;max-width:62%;max-height:48%;margin:0;overflow:hidden;text-align:var(--alignment)}.slide-image{display:block;position:absolute;right:7%;top:50%;transform:translateY(-50%);width:32%;height:58%;object-fit:contain;border-radius:12px;z-index:1}.slide-number{position:absolute;right:7%;top:8%;font-size:'+10*scale+'px;color:#cda2ff}.slide-brand{position:absolute;bottom:6%;left:8%;font-size:'+8*scale+'px;letter-spacing:'+2*scale+'px;color:#a997bc}.studio-element{position:absolute;z-index:3;overflow:hidden;border:1px dashed #d7a8ff;background:#392951d9;color:#fff;padding:'+5*scale+'px '+7*scale+'px;border-radius:'+5*scale+'px;line-height:1.35;text-align:center;white-space:pre-wrap;overflow-wrap:anywhere}.studio-element-shape{display:flex;align-items:center;padding:'+6*scale+'px;font-weight:650}.studio-element-table{background:#21183af2;border-style:solid}.canvas-data-table{width:100%;height:100%;border-collapse:collapse;font-size:'+Math.max(8,Math.min(15,8.84))*scale+'px;background:rgba(16,11,32,.8)}.canvas-data-table th,.canvas-data-table td{border:1px solid #9b6cff;padding:'+4*scale+'px '+6*scale+'px;text-align:left;overflow-wrap:anywhere}.canvas-data-table th{background:#392951}.studio-element-chart{display:grid;place-items:center;background:#24183af2;border-color:#8cf0bd}.canvas-bars{height:100%;width:100%;display:flex;align-items:flex-end;justify-content:space-around;gap:'+7*scale+'px;padding:'+8*scale+'px;background:rgba(16,11,32,.55);border-radius:'+8*scale+'px}.canvas-bar-group{height:100%;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:'+4*scale+'px;min-width:0}.canvas-bar{width:70%;max-width:'+42*scale+'px;min-height:'+4*scale+'px;background:linear-gradient(180deg,#e879f9,#9b6cff);border-radius:'+5*scale+'px '+5*scale+'px 0 0}.canvas-bar-group small{font-size:'+Math.max(7,Math.min(11,8.84))*scale+'px;color:#f7f2ff}@media print{html,body{width:100%;height:auto}.slide-canvas{margin:0}}'+
-  '</style></head><body>'+pages+'</body></html>');
+ const originalSelected=selected,ratio=normalizeAspectRatio(project.settings?.aspectRatio),portrait=ratio==="9:16",fourThree=ratio==="4:3";
+ const pageWidth=portrait?9:fourThree?12:16,pageHeight=portrait?16:9,editorWidth=portrait?390:680;
+ const inlineTreeStyles=(source,clone)=>{
+  const computed=window.getComputedStyle(source);
+  for(let i=0;i<computed.length;i++){const property=computed[i];clone.style.setProperty(property,computed.getPropertyValue(property),computed.getPropertyPriority(property))}
+  Array.from(source.children).forEach((child,index)=>{const copy=clone.children[index];if(copy)inlineTreeStyles(child,copy)});
+ };
+ const pages=[];
+ try{
+  project.slides.forEach((slide,index)=>{
+   selected=index;renderEditor();
+   const source=$("slideCanvas"),clone=source.cloneNode(true),rect=source.getBoundingClientRect();
+   inlineTreeStyles(source,clone);
+   clone.querySelectorAll(".studio-resize-handle").forEach(handle=>handle.remove());
+   clone.querySelectorAll(".selected").forEach(node=>node.classList.remove("selected"));
+   clone.removeAttribute("id");clone.style.setProperty("position","absolute","important");clone.style.setProperty("left","0","important");clone.style.setProperty("top","0","important");clone.style.setProperty("width",editorWidth+"px","important");clone.style.setProperty("height",Math.round(rect.height)+"px","important");clone.style.setProperty("max-width","none","important");clone.style.setProperty("max-height","none","important");clone.style.setProperty("margin","0","important");clone.style.setProperty("transform","scale("+(pageWidth*96/editorWidth)+")","important");clone.style.setProperty("transform-origin","top left","important");
+   pages.push('<section class="print-page" style="width:'+pageWidth+'in;height:'+pageHeight+'in;position:relative;overflow:hidden;page-break-after:always;break-after:page">'+clone.outerHTML+'</section>');
+  });
+ }catch(error){selected=originalSelected;renderEditor();w.close();toast("Could not prepare the presentation for PDF export.");return}
+ selected=originalSelected;renderEditor();
+ w.document.open();w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>Presentation export</title><style>@page{size:'+pageWidth+'in '+pageHeight+'in;margin:0}*{box-sizing:border-box}html,body{margin:0;padding:0;width:100%;background:#fff}body{-webkit-print-color-adjust:exact;print-color-adjust:exact}.print-page{margin:0;padding:0;break-after:page;page-break-after:always}.print-page:last-child{break-after:auto;page-break-after:auto}@media print{html,body{width:'+pageWidth+'in;margin:0}.print-page{width:'+pageWidth+'in;height:'+pageHeight+'in}}</style></head><body>'+pages.join("")+'</body></html>');
  w.document.close();
  const printWhenReady=async()=>{try{if(w.document.fonts?.ready)await w.document.fonts.ready;await Promise.all(Array.from(w.document.images).map(img=>img.decode?.().catch(()=>{})||Promise.resolve()))}catch{}w.focus();w.print()};
- w.setTimeout(()=>void printWhenReady(),150);
+ w.setTimeout(()=>void printWhenReady(),250);
 }
 $("exportPrint").onclick=exportPresentationPdf;
 async function boot(){if(!authConfigured){gate("Sign-in unavailable","Authentication is not configured.");return}try{await authReady;if(!auth?.currentUser){gate("Sign in required","Sign in to use Premium Projects.");return}const profile=await getAccountProfile();if(profile?.access?.videoStudio!==true){gate("Premium Projects access required","This workspace is available to approved Premium Projects accounts.");return}db=await openDB();await refreshSaved();$("workspace").hidden=false;$("stateScreen").hidden=true;$("appShell").setAttribute("aria-busy","false")}catch(e){gate("Unable to verify access",e.message||"Please reload and try again.")}}void boot();
