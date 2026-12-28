@@ -140,9 +140,8 @@ async function exportCurrentSlidePng(){
   const align=cs.textAlign||"left",weight=cs.fontWeight||"400",padding=(parseFloat(cs.paddingLeft)||0)*scaleX;
   drawWrapped(node.textContent,b.x,b.y,b.w,b.h,Math.max(1,fontSize)+"px "+(cs.fontFamily||"Arial"),lineHeight,color(cs.color,"#f7f2ff"),align,weight,padding);
  };
- const bg=style(source).backgroundColor,inlineBg=source.style.backgroundColor;
- ctx.fillStyle=color(inlineBg||bg,"#25183d");ctx.fillRect(0,0,width,height);
- const gradient=ctx.createLinearGradient(0,0,width,height);gradient.addColorStop(0,"#25183d");gradient.addColorStop(.7,"#120d21");gradient.addColorStop(1,"#120d21");ctx.fillStyle=gradient;ctx.fillRect(0,0,width,height);
+ const background=source.style.background;
+ if(/^#[0-9a-f]{6}$/i.test(background)){ctx.fillStyle=background;ctx.fillRect(0,0,width,height)}else{const gradient=ctx.createLinearGradient(0,0,width,height);gradient.addColorStop(0,"#25183d");gradient.addColorStop(.7,"#120d21");gradient.addColorStop(1,"#120d21");ctx.fillStyle=gradient;ctx.fillRect(0,0,width,height)}
  const title=source.querySelector("#canvasTitle"),body=source.querySelector("#canvasBody"),number=source.querySelector(".slide-number"),brand=source.querySelector(".slide-brand");
  [title,body,number,brand].filter(Boolean).forEach(drawNodeText);
  for(const node of source.querySelectorAll(".studio-element")){
