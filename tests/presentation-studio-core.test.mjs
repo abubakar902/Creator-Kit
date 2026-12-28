@@ -20,7 +20,9 @@ test("keeps the previous PDF print renderer and exports PNG from the rendered sl
  assert.match(app,/const esc=v=>String\(v\?\?""\)/);
  assert.match(app,/async function exportCurrentSlidePng\(\)/);
  assert.match(app,/source\.getBoundingClientRect\(\)/);
- assert.match(app,/source\.querySelectorAll\("\.studio-element"\)/);
+ assert.match(app,/document\.createTreeWalker\(node,NodeFilter\.SHOW_TEXT\)/);
+ assert.match(app,/getBoundingClientRect\(\)/);
+ assert.match(app,/backgroundImage/);
  assert.match(app,/node\.querySelectorAll\("th,td"\)/);
  assert.match(app,/node\.querySelectorAll\("\.canvas-bar"\)/);
  assert.match(app,/canvas\.toBlob\(value=>value\?resolve\(value\):reject/);
