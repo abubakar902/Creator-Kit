@@ -126,21 +126,27 @@ async function exportCurrentSlidePng(){
   const clone=source.cloneNode(true),inlineTreeStyles=(from,to)=>{const computed=getComputedStyle(from);for(let i=0;i<computed.length;i++){const property=computed[i];to.style.setProperty(property,computed.getPropertyValue(property),computed.getPropertyPriority(property))}Array.from(from.children).forEach((child,index)=>{const copy=to.children[index];if(copy)inlineTreeStyles(child,copy)})};
   inlineTreeStyles(source,clone);
   clone.querySelectorAll(".studio-resize-handle").forEach(handle=>handle.remove());clone.querySelectorAll(".selected").forEach(node=>node.classList.remove("selected"));clone.removeAttribute("id");
-  const sourceRect=source.getBoundingClientRect(),scale=width/sourceRect.width;
+  const sourceRect=source.getBoundingClientRect();
   clone.style.setProperty("width",width+"px","important");clone.style.setProperty("height",height+"px","important");clone.style.setProperty("min-width",width+"px","important");clone.style.setProperty("min-height",height+"px","important");clone.style.setProperty("max-width","none","important");clone.style.setProperty("max-height","none","important");clone.style.setProperty("aspect-ratio",ratio.replace(":"," / "),"important");clone.style.setProperty("transform","none","important");clone.style.setProperty("margin","0","important");clone.style.setProperty("border-radius","0","important");
-  const sourceImage=$("canvasImage"),cloneImage=clone.querySelector("#canvasImage");
-  if(sourceImage&&!sourceImage.hidden&&slide.imageData){
-   const image=new Image();if(/^https?:/i.test(slide.imageData))image.crossOrigin="anonymous";image.src=slide.imageData;await image.decode();
-   const safeCanvas=document.createElement("canvas");safeCanvas.width=image.naturalWidth;safeCanvas.height=image.naturalHeight;const safeContext=safeCanvas.getContext("2d");safeContext.drawImage(image,0,0);const safeImageData=safeCanvas.toDataURL("image/png");
-   if(cloneImage){cloneImage.src=safeImageData;cloneImage.removeAttribute("crossorigin");cloneImage.hidden=false}
-  }else if(cloneImage){cloneImage.removeAttribute("src");cloneImage.hidden=true}
+  let skippedImages=0;
+  const embedSafeImage=async(node,sourceUrl)=>{
+   if(!sourceUrl)return false;
+   const image=new Image();image.crossOrigin="anonymous";image.src=sourceUrl;
+   try{await image.decode();const safeCanvas=document.createElement("canvas");safeCanvas.width=image.naturalWidth||image.width;safeCanvas.height=image.naturalHeight||image.height;const safeContext=safeCanvas.getContext("2d");safeContext.drawImage(image,0,0);const dataUrl=safeCanvas.toDataURL("image/png");if(node.tagName.toLowerCase()==="image"){node.setAttribute("href",dataUrl);node.setAttributeNS("http://www.w3.org/1999/xlink","xlink:href",dataUrl)}else{node.src=dataUrl;node.removeAttribute("srcset");node.removeAttribute("crossorigin")}return true}catch{node.removeAttribute("src");node.removeAttribute("srcset");node.removeAttribute("href");node.removeAttribute("xlink:href");node.hidden=true;skippedImages++;return false}
+  };
+  const sourceImages=Array.from(source.querySelectorAll("img")),cloneImages=Array.from(clone.querySelectorAll("img"));
+  for(let i=0;i<cloneImages.length;i++){const original=sourceImages[i],copy=cloneImages[i];if(!original||original.hidden||getComputedStyle(original).display==="none"){copy.hidden=true;continue}await embedSafeImage(copy,original.currentSrc||original.src)}
+  const sourceSvgImages=Array.from(source.querySelectorAll("svg image")),cloneSvgImages=Array.from(clone.querySelectorAll("svg image"));
+  for(let i=0;i<cloneSvgImages.length;i++){const original=sourceSvgImages[i],copy=cloneSvgImages[i];if(!original)continue;const href=original.getAttribute("href")||original.getAttributeNS("http://www.w3.org/1999/xlink","href");if(href&&!href.startsWith("data:"))await embedSafeImage(copy,href)}
+  clone.querySelectorAll("*").forEach(node=>{node.style.backgroundImage="none";node.removeAttribute("srcset");if(node.tagName.toLowerCase()==="iframe"||node.tagName.toLowerCase()==="video"||node.tagName.toLowerCase()==="canvas")node.remove()});
   const xhtml=new XMLSerializer().serializeToString(clone),svg='<svg xmlns="http://www.w3.org/2000/svg" xmlns:xhtml="http://www.w3.org/1999/xhtml" width="'+width+'" height="'+height+'" viewBox="0 0 '+width+' '+height+'"><foreignObject width="100%" height="100%"><xhtml:div xmlns="http://www.w3.org/1999/xhtml" style="width:'+width+'px;height:'+height+'px;overflow:hidden">'+xhtml+'</xhtml:div></foreignObject></svg>';
   const url=URL.createObjectURL(new Blob([svg],{type:"image/svg+xml;charset=utf-8"})),rendered=new Image();
   try{
    await new Promise((resolve,reject)=>{rendered.onload=resolve;rendered.onerror=()=>reject(new Error("Could not render the slide preview as an image."));rendered.src=url});
    const canvas=document.createElement("canvas");canvas.width=width;canvas.height=height;const ctx=canvas.getContext("2d");if(!ctx)throw new Error("PNG export is not available in this browser.");ctx.drawImage(rendered,0,0,width,height);
-   const blob=await new Promise(resolve=>canvas.toBlob(resolve,"image/png"));if(!blob)throw new Error("Could not create the PNG file.");
-   const fileUrl=URL.createObjectURL(blob),a=document.createElement("a");a.href=fileUrl;a.download=safeProjectName(project.name)+"-slide-"+(selected+1)+".png";a.click();setTimeout(()=>URL.revokeObjectURL(fileUrl),1000);toast("Current slide exported to PNG using the slide preview.");
+   const blob=await new Promise((resolve,reject)=>{try{canvas.toBlob(value=>value?resolve(value):reject(new Error("Could not create the PNG file.")),"image/png")}catch(error){reject(new Error("A slide image is blocking PNG export. Remove that image or use an uploaded image, then try again."))}});
+   const fileUrl=URL.createObjectURL(blob),a=document.createElement("a");a.href=fileUrl;a.download=safeProjectName(project.name)+"-slide-"+(selected+1)+".png";a.click();setTimeout(()=>URL.revokeObjectURL(fileUrl),1000);
+   toast(skippedImages?"PNG exported. "+skippedImages+" external image(s) were omitted because their source blocks safe export.":"Current slide exported to PNG using the slide preview.");
   }finally{URL.revokeObjectURL(url)}
  }catch(error){toast(error?.message||"Could not export this slide as PNG.")}
 }
