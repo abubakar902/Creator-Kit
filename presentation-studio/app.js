@@ -121,40 +121,56 @@ function drawSlideElements(ctx,slide,width,height){
 }
 async function exportCurrentSlidePng(){
  const source=$("slideCanvas");if(!source)return;
- const ratio=normalizeAspectRatio(project.settings?.aspectRatio),width=ratio==="9:16"?1080:ratio==="4:3"?1440:1920,height=ratio==="9:16"?1920:ratio==="4:3"?1440:1080,rect=source.getBoundingClientRect();
+ const ratio=normalizeAspectRatio(project.settings?.aspectRatio),width=ratio==="9:16"?1080:ratio==="4:3"?1440:1920,height=ratio==="9:16"?1920:ratio==="4:3"?1080:1080,rect=source.getBoundingClientRect();
  if(!rect.width||!rect.height){toast("Slide preview is not ready for PNG export.");return}
  const canvas=document.createElement("canvas");canvas.width=width;canvas.height=height;
  const ctx=canvas.getContext("2d");if(!ctx){toast("PNG export is not available in this browser.");return}
- const scaleX=width/rect.width,scaleY=height/rect.height;
- const box=node=>{const r=node.getBoundingClientRect();return{x:(r.left-rect.left)*scaleX,y:(r.top-rect.top)*scaleY,w:r.width*scaleX,h:r.height*scaleY}};
- const style=node=>getComputedStyle(node);
- const color=(value,fallback)=>value&&value!=="transparent"?value:fallback;
- const roundRect=(x,y,w,h,r)=>{ctx.beginPath();ctx.roundRect(x,y,w,h,Math.min(r,w/2,h/2));};
- const drawWrapped=(value,x,y,maxWidth,maxHeight,font,lineHeight,fill,align="left",weight="400",padding=0)=>{
-  ctx.font=weight+" "+font;ctx.fillStyle=fill;ctx.textAlign=align;ctx.textBaseline="top";
-  const lines=[];String(value||"").split(/\r?\n/).forEach(paragraph=>{if(!paragraph){lines.push("");return}let line="";paragraph.split(/\s+/).forEach(word=>{const candidate=line?line+" "+word:word;if(line&&ctx.measureText(candidate).width>maxWidth){lines.push(line);line=word}else line=candidate});if(line)lines.push(line)});
-  const limit=Math.max(1,Math.floor(maxHeight/lineHeight));lines.slice(0,limit).forEach((line,index)=>{let tx=x+padding;if(align==="center")tx=x+maxWidth/2;if(align==="right")tx=x+maxWidth-padding;ctx.fillText(line,tx,y+padding+index*lineHeight,Math.max(1,maxWidth-padding*2))});
+ const sx=width/rect.width,sy=height/rect.height;ctx.scale(sx,sy);
+ const box=node=>{const r=node.getBoundingClientRect();return{x:r.left-rect.left,y:r.top-rect.top,w:r.width,h:r.height}};
+ const css=node=>getComputedStyle(node);
+ const paintBackground=(value,x,y,w,h,vertical=false)=>{
+  const matches=String(value||"").match(/rgba?\([^)]+\)|#[0-9a-f]{3,8}/gi)||[];
+  if(matches.length>=2){const g=ctx.createLinearGradient(x,y,vertical?x:x+w,y+h);g.addColorStop(0,matches[0]);g.addColorStop(1,matches[matches.length-1]);ctx.fillStyle=g}
+  else ctx.fillStyle=matches[0]||value||"#ffffff";
+  ctx.fillRect(x,y,w,h);
  };
- const drawNodeText=(node)=>{
-  const cs=style(node),b=box(node),fontSize=(parseFloat(cs.fontSize)||14)*scaleY,lineHeight=(cs.lineHeight==="normal"?fontSize*1.2:parseFloat(cs.lineHeight)*scaleY)||fontSize*1.35;
-  const align=cs.textAlign||"left",weight=cs.fontWeight||"400",padding=(parseFloat(cs.paddingLeft)||0)*scaleX;
-  drawWrapped(node.textContent,b.x,b.y,b.w,b.h,Math.max(1,fontSize)+"px "+(cs.fontFamily||"Arial"),lineHeight,color(cs.color,"#f7f2ff"),align,weight,padding);
+ const drawText=node=>{
+  if(!node||node.hidden||css(node).display==="none")return;
+  const cs=css(node),font=cs.font&&cs.font!=="normal normal 16px serif"?cs.font:(cs.fontWeight||"400")+" "+(cs.fontSize||"14px")+" "+(cs.fontFamily||"Arial");
+  ctx.save();ctx.font=font;ctx.fillStyle=cs.color||"#17121f";ctx.textBaseline="top";ctx.textAlign="left";
+  const walker=document.createTreeWalker(node,NodeFilter.SHOW_TEXT),lines=new Map();let textNode;
+  while((textNode=walker.nextNode())){
+   for(let i=0;i<textNode.length;i++){
+    const char=textNode.data[i];if(!char||char==="\n"||char==="\r")continue;
+    const range=document.createRange();range.setStart(textNode,i);range.setEnd(textNode,i+1);const r=range.getBoundingClientRect();if(!r.width&&!r.height)continue;
+    const top=Math.round((r.top-rect.top)*2)/2,key=String(top);if(!lines.has(key))lines.set(key,{x:r.left-rect.left,text:""});lines.get(key).text+=char;
+   }
+  }
+  for(const [top,line] of lines)ctx.fillText(line.text,line.x,Number(top));
+  ctx.restore();
  };
- const background=source.style.background;
- if(/^#[0-9a-f]{6}$/i.test(background)){ctx.fillStyle=background;ctx.fillRect(0,0,width,height)}else{const gradient=ctx.createLinearGradient(0,0,width,height);gradient.addColorStop(0,"#25183d");gradient.addColorStop(.7,"#120d21");gradient.addColorStop(1,"#120d21");ctx.fillStyle=gradient;ctx.fillRect(0,0,width,height)}
+ const bg=css(source),bgImage=bg.backgroundImage;
+ if(bgImage&&bgImage!=="none")paintBackground(bgImage,0,0,rect.width,rect.height);
+ else{ctx.fillStyle=bg.backgroundColor||"#ffffff";ctx.fillRect(0,0,rect.width,rect.height)}
  const title=source.querySelector("#canvasTitle"),body=source.querySelector("#canvasBody"),number=source.querySelector(".slide-number"),brand=source.querySelector(".slide-brand");
- [title,body,number,brand].filter(Boolean).forEach(drawNodeText);
+ [title,body,number,brand].filter(Boolean).forEach(drawText);
  for(const node of source.querySelectorAll(".studio-element")){
-  if(node.hidden||style(node).display==="none")continue;
-  const b=box(node),cs=style(node),radius=(parseFloat(cs.borderRadius)||5)*scaleX;
-  roundRect(b.x,b.y,b.w,b.h,radius);ctx.fillStyle=color(cs.backgroundColor,"rgba(57,41,81,.85)");ctx.fill();
-  const borderWidth=(parseFloat(cs.borderTopWidth)||0)*scaleX;if(borderWidth){ctx.lineWidth=borderWidth;ctx.strokeStyle=color(cs.borderTopColor,"#d7a8ff");ctx.stroke()}
+  if(node.hidden||css(node).display==="none")continue;
+  const b=box(node),cs=css(node),radius=parseFloat(cs.borderRadius)||5;
+  if(cs.backgroundImage&&cs.backgroundImage!=="none")paintBackground(cs.backgroundImage,b.x,b.y,b.w,b.h);
+  else if(cs.backgroundColor&&cs.backgroundColor!=="rgba(0, 0, 0, 0)"){ctx.fillStyle=cs.backgroundColor;ctx.beginPath();ctx.roundRect(b.x,b.y,b.w,b.h,radius);ctx.fill()}
+  if(cs.borderTopWidth!=="0px"){ctx.strokeStyle=cs.borderTopColor;ctx.lineWidth=parseFloat(cs.borderTopWidth)||1;ctx.strokeRect(b.x,b.y,b.w,b.h)}
   if(node.classList.contains("studio-element-table")){
-   for(const cell of node.querySelectorAll("th,td")){const cb=box(cell),cc=style(cell);ctx.fillStyle=color(cc.backgroundColor,cell.tagName==="TH"?"#392951":"rgba(16,11,32,.8)");ctx.fillRect(cb.x,cb.y,cb.w,cb.h);ctx.strokeStyle=color(cc.borderTopColor,"#9b6cff");ctx.lineWidth=Math.max(1,(parseFloat(cc.borderTopWidth)||1)*scaleX);ctx.strokeRect(cb.x,cb.y,cb.w,cb.h);drawNodeText(cell)}
+   for(const cell of node.querySelectorAll("th,td")){
+    const cb=box(cell),cc=css(cell);ctx.fillStyle=cc.backgroundColor==="rgba(0, 0, 0, 0)"?(cell.tagName==="TH"?"#392951":"rgba(16,11,32,.82)"):cc.backgroundColor;ctx.fillRect(cb.x,cb.y,cb.w,cb.h);
+    ctx.strokeStyle=cc.borderTopColor||"#9b6cff";ctx.lineWidth=Math.max(1,parseFloat(cc.borderTopWidth)||1);ctx.strokeRect(cb.x,cb.y,cb.w,cb.h);drawText(cell);
+   }
   }else if(node.classList.contains("studio-element-chart")){
-   for(const bar of node.querySelectorAll(".canvas-bar")){const bb=box(bar),bc=style(bar);ctx.fillStyle=color(bc.backgroundColor,"#b78aff");ctx.fillRect(bb.x,bb.y,bb.w,bb.h)}
-   node.querySelectorAll(".canvas-bar-group small").forEach(drawNodeText);
-  }else drawNodeText(node);
+   for(const bar of node.querySelectorAll(".canvas-bar")){
+    const bb=box(bar),bc=css(bar);if(bc.backgroundImage&&bc.backgroundImage!=="none")paintBackground(bc.backgroundImage,bb.x,bb.y,bb.w,bb.h,true);else{ctx.fillStyle=bc.backgroundColor||"#9b6cff";ctx.fillRect(bb.x,bb.y,bb.w,bb.h)}
+   }
+   node.querySelectorAll(".canvas-bar-group small").forEach(drawText);
+  }else drawText(node);
  }
  const blob=await new Promise((resolve,reject)=>{try{canvas.toBlob(value=>value?resolve(value):reject(new Error("Browser could not create the PNG file.")),"image/png")}catch(error){reject(error)}});
  const fileUrl=URL.createObjectURL(blob),a=document.createElement("a");a.href=fileUrl;a.download=safeProjectName(project.name)+"-slide-"+(selected+1)+".png";a.click();setTimeout(()=>URL.revokeObjectURL(fileUrl),1000);toast("Current slide exported as PNG.");
