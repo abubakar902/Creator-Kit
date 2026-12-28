@@ -46,3 +46,11 @@ test("presentation elements support optional background boxes and resize handles
  assert.match(app,/box:false/);
  assert.match(app,/mode:"resize"/);
 });
+
+
+test("styles the presentation box opacity slider as a visible, usable range control",()=>{
+ const styles=readFileSync(new URL("../presentation-studio/styles.css",import.meta.url),"utf8");
+ assert.match(styles,/\.element-opacity-control input\[type="range"\]\{display:block!important/);
+ assert.match(styles,/::-webkit-slider-runnable-track/);
+ assert.match(styles,/\.element-opacity-control output/);
+});
