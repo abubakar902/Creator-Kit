@@ -35,6 +35,7 @@ test("keeps the previous PDF print renderer and exports PNG from the rendered sl
 
 
 test("presentation elements support optional background boxes and resize handles",()=>{
+ const app=readFileSync(new URL("../presentation-studio/app.js",import.meta.url),"utf8");
  assert.match(app,/Show background box/);
  assert.match(app,/item\.box===true/);
  assert.match(app,/item\.backgroundColor/);
