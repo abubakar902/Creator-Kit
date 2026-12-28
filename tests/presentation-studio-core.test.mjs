@@ -32,3 +32,12 @@ test("keeps the previous PDF print renderer and exports PNG from the rendered sl
  assert.doesNotMatch(pngExport,/drawSlideElements\(ctx,slide,width,height\)/);
  assert.match(styles,/\.slide-canvas h2\{top:35%;max-height:34%;z-index:2\}/);
 });
+
+
+test("presentation elements support optional background boxes and resize handles",()=>{
+ assert.match(app,/Show background box/);
+ assert.match(app,/item\.box===true/);
+ assert.match(app,/item\.backgroundColor/);
+ assert.match(app,/box:false/);
+ assert.match(app,/mode:"resize"/);
+});
