@@ -120,32 +120,28 @@ function drawSlideElements(ctx,slide,width,height){
  });
 }
 async function exportCurrentSlidePng(){
- const slide=current();if(!slide)return;
- const ratio=normalizeAspectRatio(project.settings?.aspectRatio),width=ratio==="9:16"?1080:ratio==="4:3"?1440:1920,height=ratio==="9:16"?1920:1080;
- const canvas=document.createElement("canvas");canvas.width=width;canvas.height=height;
- const ctx=canvas.getContext("2d");if(!ctx){toast("PNG export is not available in this browser.");return}
- const validColor=(value,fallback)=>/^#[0-9a-f]{6}$/i.test(value||"")?value:fallback;
+ const slide=current(),source=$("slideCanvas");if(!slide||!source)return;
+ const ratio=normalizeAspectRatio(project.settings?.aspectRatio),width=ratio==="9:16"?1080:ratio==="4:3"?1440:1920,height=ratio==="9:16"?1920:ratio==="4:3"?1440:1080;
  try{
-  ctx.fillStyle=validColor(slide.style?.background,"#25183d");ctx.fillRect(0,0,width,height);
-  const textColor=validColor(slide.style?.textColor,"#f7f2ff"),alignment=["left","center","right"].includes(slide.style?.alignment)?slide.style.alignment:"left";
-  const hasImage=!!slide.imageData,left=width*.08,right=width*(hasImage ? .62 : .90),maxTextWidth=right-left,alignX=alignment==="center"?left+maxTextWidth/2:alignment==="right"?right:left;
-  const titleFont=Math.min(32,Number(slide.style?.fontSize)||32)*width/680,bodyFont=14*width/680;
-  const wrap=(value,font,maxWidth,maxLines)=>{ctx.font=font;const lines=[];String(value||"").split(/\r?\n/).forEach(paragraph=>{if(!paragraph){lines.push("");return}let line="";paragraph.split(/\s+/).forEach(word=>{const candidate=line?line+" "+word:word;if(line&&ctx.measureText(candidate).width>maxWidth){lines.push(line);line=word}else line=candidate});if(line)lines.push(line)});return lines.slice(0,maxLines)};
-  const titleLine=titleFont*1.15,bodyLine=bodyFont*1.45,titleLines=wrap(slide.title||"Untitled slide","700 "+titleFont+"px Arial, sans-serif",maxTextWidth,5),bodyLines=wrap(slide.body||"Add content to this slide.",bodyFont+"px Arial, sans-serif",maxTextWidth,16);
-  const totalHeight=titleLines.length*titleLine+(bodyLines.length?height*.03+bodyLines.length*bodyLine:0),startY=Math.max(height*.06,(height-totalHeight)/2);
-  const drawText=(lines,x,y,font,lineHeight,fill)=>{ctx.font=font;ctx.fillStyle=fill;ctx.textAlign=alignment;ctx.textBaseline="top";lines.forEach((line,index)=>ctx.fillText(line,x,y+index*lineHeight,maxTextWidth))};
-  drawText(titleLines,alignX,startY,"700 "+titleFont+"px Arial, sans-serif",titleLine,textColor);
-  drawText(bodyLines,alignX,startY+titleLines.length*titleLine+height*.03,bodyFont+"px Arial, sans-serif",bodyLine,"#d4c9e5");
-  if(hasImage){
+  const clone=source.cloneNode(true),inlineTreeStyles=(from,to)=>{const computed=getComputedStyle(from);for(let i=0;i<computed.length;i++){const property=computed[i];to.style.setProperty(property,computed.getPropertyValue(property),computed.getPropertyPriority(property))}Array.from(from.children).forEach((child,index)=>{const copy=to.children[index];if(copy)inlineTreeStyles(child,copy)})};
+  inlineTreeStyles(source,clone);
+  clone.querySelectorAll(".studio-resize-handle").forEach(handle=>handle.remove());clone.querySelectorAll(".selected").forEach(node=>node.classList.remove("selected"));clone.removeAttribute("id");
+  const sourceRect=source.getBoundingClientRect(),scale=width/sourceRect.width;
+  clone.style.setProperty("width",width+"px","important");clone.style.setProperty("height",height+"px","important");clone.style.setProperty("min-width",width+"px","important");clone.style.setProperty("min-height",height+"px","important");clone.style.setProperty("max-width","none","important");clone.style.setProperty("max-height","none","important");clone.style.setProperty("aspect-ratio",ratio.replace(":"," / "),"important");clone.style.setProperty("transform","none","important");clone.style.setProperty("margin","0","important");clone.style.setProperty("border-radius","0","important");
+  const sourceImage=$("canvasImage"),cloneImage=clone.querySelector("#canvasImage");
+  if(sourceImage&&!sourceImage.hidden&&slide.imageData){
    const image=new Image();if(/^https?:/i.test(slide.imageData))image.crossOrigin="anonymous";image.src=slide.imageData;await image.decode();
-   const box={x:width*.61,y:height*.21,w:width*.32,h:height*.58},factor=Math.min(box.w/image.naturalWidth,box.h/image.naturalHeight),w=image.naturalWidth*factor,h=image.naturalHeight*factor;
-   const position=String(slide.imagePosition||"center").split(/\s+/),px=position[0]==="left"?0:position[0]==="right"?1:.5,py=position[1]==="top"?0:position[1]==="bottom"?1:.5;
-   ctx.save();ctx.beginPath();ctx.roundRect(box.x,box.y,box.w,box.h,12);ctx.clip();ctx.drawImage(image,box.x+(box.w-w)*px,box.y+(box.h-h)*py,w,h);ctx.restore();
-  }
-  drawSlideElements(ctx,slide,width,height);
-  ctx.fillStyle="#cda2ff";ctx.font=Math.max(10,width/192)+"px Arial, sans-serif";ctx.textAlign="right";ctx.textBaseline="top";ctx.fillText(String(selected+1).padStart(2,"0"),width*.93,height*.08);
-  const blob=await new Promise(resolve=>canvas.toBlob(resolve,"image/png"));if(!blob)throw new Error("Could not create the PNG file.");
-  const fileUrl=URL.createObjectURL(blob),a=document.createElement("a");a.href=fileUrl;a.download=safeProjectName(project.name)+"-slide-"+(selected+1)+".png";a.click();setTimeout(()=>URL.revokeObjectURL(fileUrl),1000);toast("Current slide exported as PNG.");
+   const safeCanvas=document.createElement("canvas");safeCanvas.width=image.naturalWidth;safeCanvas.height=image.naturalHeight;const safeContext=safeCanvas.getContext("2d");safeContext.drawImage(image,0,0);const safeImageData=safeCanvas.toDataURL("image/png");
+   if(cloneImage){cloneImage.src=safeImageData;cloneImage.removeAttribute("crossorigin");cloneImage.hidden=false}
+  }else if(cloneImage){cloneImage.removeAttribute("src");cloneImage.hidden=true}
+  const xhtml=new XMLSerializer().serializeToString(clone),svg='<svg xmlns="http://www.w3.org/2000/svg" xmlns:xhtml="http://www.w3.org/1999/xhtml" width="'+width+'" height="'+height+'" viewBox="0 0 '+width+' '+height+'"><foreignObject width="100%" height="100%"><xhtml:div xmlns="http://www.w3.org/1999/xhtml" style="width:'+width+'px;height:'+height+'px;overflow:hidden">'+xhtml+'</xhtml:div></foreignObject></svg>';
+  const url=URL.createObjectURL(new Blob([svg],{type:"image/svg+xml;charset=utf-8"})),rendered=new Image();
+  try{
+   await new Promise((resolve,reject)=>{rendered.onload=resolve;rendered.onerror=()=>reject(new Error("Could not render the slide preview as an image."));rendered.src=url});
+   const canvas=document.createElement("canvas");canvas.width=width;canvas.height=height;const ctx=canvas.getContext("2d");if(!ctx)throw new Error("PNG export is not available in this browser.");ctx.drawImage(rendered,0,0,width,height);
+   const blob=await new Promise(resolve=>canvas.toBlob(resolve,"image/png"));if(!blob)throw new Error("Could not create the PNG file.");
+   const fileUrl=URL.createObjectURL(blob),a=document.createElement("a");a.href=fileUrl;a.download=safeProjectName(project.name)+"-slide-"+(selected+1)+".png";a.click();setTimeout(()=>URL.revokeObjectURL(fileUrl),1000);toast("Current slide exported to PNG using the slide preview.");
+  }finally{URL.revokeObjectURL(url)}
  }catch(error){toast(error?.message||"Could not export this slide as PNG.")}
 }
 function runDesignCheck(){const slides=project?.slides||[],issues=[];if(!slides.length)issues.push("Add at least one slide.");const backgrounds=new Map(),colors=new Map();slides.forEach((s,i)=>{const n=i+1,style=s.style||{},bg=style.background||"#25183d",color=style.textColor||"#f7f2ff";backgrounds.set(bg,(backgrounds.get(bg)||0)+1);colors.set(color,(colors.get(color)||0)+1);if(!String(s.title||"").trim())issues.push("Slide "+n+": add a clear title.");if(!String(s.body||"").trim())issues.push("Slide "+n+": add supporting content.");if(String(s.title||"").length>72)issues.push("Slide "+n+": title may be too long; shorten it for easier scanning.");if(String(s.body||"").length>650)issues.push("Slide "+n+": content is dense; consider splitting it into another slide.");if(String(s.body||"").split(/\s+/).filter(Boolean).length>95)issues.push("Slide "+n+": more than 95 words; reduce text for presentation readability.");if(s.imageData&&!String(s.imagePosition||"").trim())issues.push("Slide "+n+": check the image placement.");});if(backgrounds.size>3)issues.push("Design consistency: "+backgrounds.size+" different background colors are used. Consider a smaller palette.");if(colors.size>3)issues.push("Design consistency: "+colors.size+" different text colors are used. Consider a consistent text palette.");const box=$("designCheckResults");box.replaceChildren();const heading=document.createElement("b");heading.textContent=issues.length?issues.length+" suggestions to review":"No common design issues found";box.append(heading);if(issues.length){const list=document.createElement("ul");issues.forEach(message=>{const li=document.createElement("li");li.textContent=message;list.append(li)});box.append(list)}else{const p=document.createElement("p");p.textContent="Your slide titles and content look balanced, with a consistent color palette.";box.append(p)}box.hidden=false;box.scrollIntoView({behavior:"smooth",block:"nearest"});toast("Design check complete.");}
