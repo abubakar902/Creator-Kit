@@ -21,7 +21,7 @@ test("keeps the previous PDF print renderer and exports PNG from the rendered sl
  assert.match(app,/async function exportCurrentSlidePng\(\)/);
  assert.match(app,/canvas\.getContext\("2d"\)/);
  assert.match(app,/canvas\.toBlob\(resolve,"image\/png"\)/);
- assert.match(app,/loadImage=async source/);
+ assert.match(app,/drawSlideElements\(ctx,slide,width,height\)/);
  assert.doesNotMatch(app,/foreignObject/);
  assert.doesNotMatch(app,/new XMLSerializer\(\)\.serializeToString\(clone\)/);
  assert.match(styles,/\.slide-canvas h2\{top:35%;max-height:34%;z-index:2\}/);
