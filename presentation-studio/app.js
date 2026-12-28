@@ -121,33 +121,29 @@ function drawSlideElements(ctx,slide,width,height){
 }
 async function exportCurrentSlidePng(){
  const slide=current();if(!slide)return;
- const ratio=normalizeAspectRatio(project.settings?.aspectRatio),width=ratio==="9:16"?1080:ratio==="4:3"?1440:1920,height=ratio==="9:16"?1920:1080,scale=width/680;
+ const ratio=normalizeAspectRatio(project.settings?.aspectRatio),width=ratio==="9:16"?1080:ratio==="4:3"?1440:1920,height=ratio==="9:16"?1920:1080;
  const canvas=document.createElement("canvas");canvas.width=width;canvas.height=height;
  const ctx=canvas.getContext("2d");if(!ctx){toast("PNG export is not available in this browser.");return}
- const color=(value,fallback)=>/^#[0-9a-f]{6}$/i.test(value||"")?value:fallback;
- const wrap=(value,font,maxWidth,maxLines=30)=>{ctx.font=font;const lines=[];String(value||"").split(/\r?\n/).forEach(paragraph=>{if(!paragraph){lines.push("");return}let line="";paragraph.split(/\s+/).forEach(word=>{const candidate=line?line+" "+word:word;if(line&&ctx.measureText(candidate).width>maxWidth){lines.push(line);line=word}else line=candidate});if(line)lines.push(line)});return lines.slice(0,maxLines)};
- const drawText=(value,x,y,maxWidth,font,lineHeight,fill,align="left",maxLines=30)=>{ctx.font=font;ctx.fillStyle=fill;ctx.textAlign=align;ctx.textBaseline="top";const lines=wrap(value,font,maxWidth,maxLines);lines.forEach((line,index)=>ctx.fillText(line,x,y+index*lineHeight,maxWidth));return lines.length*lineHeight};
- const loadImage=async source=>{if(!source)return null;const image=new Image();if(/^https?:/i.test(source))image.crossOrigin="anonymous";image.src=source;try{await image.decode();return image}catch{throw new Error("Slide image export blocked: use an uploaded image or an image source that allows CORS.")}};
+ const validColor=(value,fallback)=>/^#[0-9a-f]{6}$/i.test(value||"")?value:fallback;
  try{
-  ctx.fillStyle=color(slide.style?.background,"#25183d");ctx.fillRect(0,0,width,height);
-  const textColor=color(slide.style?.textColor,"#f7f2ff"),alignment=["left","center","right"].includes(slide.style?.alignment)?slide.style.alignment:"left";
+  ctx.fillStyle=validColor(slide.style?.background,"#25183d");ctx.fillRect(0,0,width,height);
+  const textColor=validColor(slide.style?.textColor,"#f7f2ff"),alignment=["left","center","right"].includes(slide.style?.alignment)?slide.style.alignment:"left";
   const hasImage=!!slide.imageData,left=width*.08,right=width*(hasImage?.62:.90),maxTextWidth=right-left,alignX=alignment==="center"?left+maxTextWidth/2:alignment==="right"?right:left;
-  const titleFont=Math.min(32,Number(slide.style?.fontSize)||32)*scale,bodyFont=14*scale,titleLine=titleFont*1.15,bodyLine=bodyFont*1.45;
-  const titleLines=wrap(slide.title||"Untitled slide","700 "+titleFont+"px Arial, sans-serif",maxTextWidth,5),bodyLines=wrap(slide.body||"Add content to this slide.",bodyFont+"px Arial, sans-serif",maxTextWidth,16);
+  const titleFont=Math.min(32,Number(slide.style?.fontSize)||32)*width/680,bodyFont=14*width/680;
+  const wrap=(value,font,maxWidth,maxLines)=>{ctx.font=font;const lines=[];String(value||"").split(/\r?\n/).forEach(paragraph=>{if(!paragraph){lines.push("");return}let line="";paragraph.split(/\s+/).forEach(word=>{const candidate=line?line+" "+word:word;if(line&&ctx.measureText(candidate).width>maxWidth){lines.push(line);line=word}else line=candidate});if(line)lines.push(line)});return lines.slice(0,maxLines)};
+  const titleLine=titleFont*1.15,bodyLine=bodyFont*1.45,titleLines=wrap(slide.title||"Untitled slide","700 "+titleFont+"px Arial, sans-serif",maxTextWidth,5),bodyLines=wrap(slide.body||"Add content to this slide.",bodyFont+"px Arial, sans-serif",maxTextWidth,16);
   const totalHeight=titleLines.length*titleLine+(bodyLines.length?height*.03+bodyLines.length*bodyLine:0),startY=Math.max(height*.06,(height-totalHeight)/2);
-  drawText(slide.title||"Untitled slide",alignX,startY,maxTextWidth,"700 "+titleFont+"px Arial, sans-serif",titleLine,textColor,alignment,5);
-  drawText(slide.body||"Add content to this slide.",alignX,startY+titleLines.length*titleLine+height*.03,maxTextWidth,bodyFont+"px Arial, sans-serif",bodyLine,"#d4c9e5",alignment,16);
-  if(hasImage){const image=await loadImage(slide.imageData),box={x:width*.61,y:height*.21,w:width*.32,h:height*.58};const factor=Math.min(box.w/image.naturalWidth,box.h/image.naturalHeight),w=image.naturalWidth*factor,h=image.naturalHeight*factor;ctx.save();ctx.beginPath();ctx.roundRect(box.x,box.y,box.w,box.h,Math.max(8,12*scale));ctx.clip();ctx.drawImage(image,box.x+(box.w-w)/2,box.y+(box.h-h)/2,w,h);ctx.restore()}
-  const elements=(slide.elements||[]).filter(item=>!item.hidden);
-  for(const item of elements){
-   const x=width*(Number(item.x??12)/100),y=height*(Number(item.y??66)/100),w=width*(Number(item.width??30)/100),h=height*(Number(item.height??15)/100);
-   ctx.save();ctx.beginPath();ctx.roundRect(x,y,w,h,Math.max(5,5*scale));ctx.fillStyle=item.type==="table"?"#21183af2":item.type==="chart"?"#24183af2":"#392951d9";ctx.fill();ctx.strokeStyle=item.type==="chart"?"#8cf0bd":"#d7a8ff";ctx.lineWidth=Math.max(1,scale);ctx.stroke();
-   if(item.type==="shape"){const size=Math.max(10,Math.min(160,Number(item.fontSize)||24))*scale,align=["left","center","right"].includes(item.align)?item.align:"left",tx=align==="left"?x+8*scale:align==="right"?x+w-8*scale:x+w/2;drawText(item.text||"Text",tx,y+6*scale,Math.max(1,w-16*scale),size+"px Arial, sans-serif",size*1.3,color(item.color,textColor),align,Math.max(1,Math.floor((h-10*scale)/(size*1.3))))}
-   else if(item.type==="table"){const rows=item.cells||[],rowH=h/Math.max(1,rows.length);rows.forEach((row,ri)=>{const cellW=w/Math.max(1,row.length);row.forEach((value,ci)=>{const cx=x+ci*cellW;ctx.fillStyle=ri===0?"#73539b":"#d4c9e5";ctx.fillRect(cx,y+ri*rowH,cellW,Math.max(1,scale));drawText(String(value??""),cx+4*scale,y+ri*rowH+4*scale,cellW-8*scale,Math.max(8,10*scale)+"px Arial, sans-serif",12*scale,ri===0?"#ffffff":"#f7f2ff","left",2)})})}
-   else {const values=(item.values||[35,60,85]).map(v=>Math.max(0,Number(v)||0)),max=Math.max(1,...values),gap=w*.06,barW=(w-gap*(values.length+1))/Math.max(1,values.length),base=y+h*.78;values.forEach((value,index)=>{const bh=Math.max(3*scale,h*.58*value/max),bx=x+gap+index*(barW+gap);ctx.fillStyle="#8cf0bd";ctx.fillRect(bx,base-bh,barW,bh);drawText((item.labels||[])[index]||String(index+1),bx,base+3*scale,barW,Math.max(7,8*scale)+"px Arial, sans-serif",9*scale,"#f7f2ff","center",1)})}
-   ctx.restore();
+  const drawText=(lines,x,y,font,lineHeight,fill)=>{ctx.font=font;ctx.fillStyle=fill;ctx.textAlign=alignment;ctx.textBaseline="top";lines.forEach((line,index)=>ctx.fillText(line,x,y+index*lineHeight,maxTextWidth))};
+  drawText(titleLines,alignX,startY,"700 "+titleFont+"px Arial, sans-serif",titleLine,textColor);
+  drawText(bodyLines,alignX,startY+titleLines.length*titleLine+height*.03,bodyFont+"px Arial, sans-serif",bodyLine,"#d4c9e5");
+  if(hasImage){
+   const image=new Image();if(/^https?:/i.test(slide.imageData))image.crossOrigin="anonymous";image.src=slide.imageData;await image.decode();
+   const box={x:width*.61,y:height*.21,w:width*.32,h:height*.58},factor=Math.min(box.w/image.naturalWidth,box.h/image.naturalHeight),w=image.naturalWidth*factor,h=image.naturalHeight*factor;
+   const position=String(slide.imagePosition||"center").split(/\s+/),px=position[0]==="left"?0:position[0]==="right"?1:.5,py=position[1]==="top"?0:position[1]==="bottom"?1:.5;
+   ctx.save();ctx.beginPath();ctx.roundRect(box.x,box.y,box.w,box.h,12);ctx.clip();ctx.drawImage(image,box.x+(box.w-w)*px,box.y+(box.h-h)*py,w,h);ctx.restore();
   }
-  ctx.fillStyle="#cda2ff";ctx.font=(10*scale)+"px Arial, sans-serif";ctx.textAlign="right";ctx.textBaseline="top";ctx.fillText(String(selected+1).padStart(2,"0"),width*.93,height*.08);
+  drawSlideElements(ctx,slide,width,height);
+  ctx.fillStyle="#cda2ff";ctx.font=Math.max(10,width/192)+"px Arial, sans-serif";ctx.textAlign="right";ctx.textBaseline="top";ctx.fillText(String(selected+1).padStart(2,"0"),width*.93,height*.08);
   const blob=await new Promise(resolve=>canvas.toBlob(resolve,"image/png"));if(!blob)throw new Error("Could not create the PNG file.");
   const fileUrl=URL.createObjectURL(blob),a=document.createElement("a");a.href=fileUrl;a.download=safeProjectName(project.name)+"-slide-"+(selected+1)+".png";a.click();setTimeout(()=>URL.revokeObjectURL(fileUrl),1000);toast("Current slide exported as PNG.");
  }catch(error){toast(error?.message||"Could not export this slide as PNG.")}
