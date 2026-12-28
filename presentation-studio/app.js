@@ -120,35 +120,45 @@ function drawSlideElements(ctx,slide,width,height){
  });
 }
 async function exportCurrentSlidePng(){
- const slide=current(),source=$("slideCanvas");if(!slide||!source)return;
- const ratio=normalizeAspectRatio(project.settings?.aspectRatio),width=ratio==="9:16"?1080:ratio==="4:3"?1440:1920,height=ratio==="9:16"?1920:ratio==="4:3"?1440:1080;
- try{
-  const clone=source.cloneNode(true),inlineTreeStyles=(from,to)=>{const computed=getComputedStyle(from);for(let i=0;i<computed.length;i++){const property=computed[i];to.style.setProperty(property,computed.getPropertyValue(property),computed.getPropertyPriority(property))}Array.from(from.children).forEach((child,index)=>{const copy=to.children[index];if(copy)inlineTreeStyles(child,copy)})};
-  inlineTreeStyles(source,clone);
-  clone.querySelectorAll(".studio-resize-handle").forEach(handle=>handle.remove());clone.querySelectorAll(".selected").forEach(node=>node.classList.remove("selected"));clone.removeAttribute("id");
-  const sourceRect=source.getBoundingClientRect();
-  clone.style.setProperty("width",width+"px","important");clone.style.setProperty("height",height+"px","important");clone.style.setProperty("min-width",width+"px","important");clone.style.setProperty("min-height",height+"px","important");clone.style.setProperty("max-width","none","important");clone.style.setProperty("max-height","none","important");clone.style.setProperty("aspect-ratio",ratio.replace(":"," / "),"important");clone.style.setProperty("transform","none","important");clone.style.setProperty("margin","0","important");clone.style.setProperty("border-radius","0","important");
-  let skippedImages=0;
-  const embedSafeImage=async(node,sourceUrl)=>{
-   if(!sourceUrl)return false;
-   const image=new Image();image.crossOrigin="anonymous";image.src=sourceUrl;
-   try{await image.decode();const safeCanvas=document.createElement("canvas");safeCanvas.width=image.naturalWidth||image.width;safeCanvas.height=image.naturalHeight||image.height;const safeContext=safeCanvas.getContext("2d");safeContext.drawImage(image,0,0);const dataUrl=safeCanvas.toDataURL("image/png");if(node.tagName.toLowerCase()==="image"){node.setAttribute("href",dataUrl);node.setAttributeNS("http://www.w3.org/1999/xlink","xlink:href",dataUrl)}else{node.src=dataUrl;node.removeAttribute("srcset");node.removeAttribute("crossorigin")}return true}catch{node.removeAttribute("src");node.removeAttribute("srcset");node.removeAttribute("href");node.removeAttribute("xlink:href");node.hidden=true;skippedImages++;return false}
-  };
-  const sourceImages=Array.from(source.querySelectorAll("img")),cloneImages=Array.from(clone.querySelectorAll("img"));
-  for(let i=0;i<cloneImages.length;i++){const original=sourceImages[i],copy=cloneImages[i];if(!original||original.hidden||getComputedStyle(original).display==="none"){copy.hidden=true;continue}await embedSafeImage(copy,original.currentSrc||original.src)}
-  const sourceSvgImages=Array.from(source.querySelectorAll("svg image")),cloneSvgImages=Array.from(clone.querySelectorAll("svg image"));
-  for(let i=0;i<cloneSvgImages.length;i++){const original=sourceSvgImages[i],copy=cloneSvgImages[i];if(!original)continue;const href=original.getAttribute("href")||original.getAttributeNS("http://www.w3.org/1999/xlink","href");if(href&&!href.startsWith("data:"))await embedSafeImage(copy,href)}
-  clone.querySelectorAll("*").forEach(node=>{node.style.backgroundImage="none";node.removeAttribute("srcset");if(node.tagName.toLowerCase()==="iframe"||node.tagName.toLowerCase()==="video"||node.tagName.toLowerCase()==="canvas")node.remove()});
-  const xhtml=new XMLSerializer().serializeToString(clone),svg='<svg xmlns="http://www.w3.org/2000/svg" xmlns:xhtml="http://www.w3.org/1999/xhtml" width="'+width+'" height="'+height+'" viewBox="0 0 '+width+' '+height+'"><foreignObject width="100%" height="100%"><xhtml:div xmlns="http://www.w3.org/1999/xhtml" style="width:'+width+'px;height:'+height+'px;overflow:hidden">'+xhtml+'</xhtml:div></foreignObject></svg>';
-  const url=URL.createObjectURL(new Blob([svg],{type:"image/svg+xml;charset=utf-8"})),rendered=new Image();
-  try{
-   await new Promise((resolve,reject)=>{rendered.onload=resolve;rendered.onerror=()=>reject(new Error("Could not render the slide preview as an image."));rendered.src=url});
-   const canvas=document.createElement("canvas");canvas.width=width;canvas.height=height;const ctx=canvas.getContext("2d");if(!ctx)throw new Error("PNG export is not available in this browser.");ctx.drawImage(rendered,0,0,width,height);
-   const blob=await new Promise((resolve,reject)=>{try{canvas.toBlob(value=>value?resolve(value):reject(new Error("Could not create the PNG file.")),"image/png")}catch(error){reject(new Error("A slide image is blocking PNG export. Remove that image or use an uploaded image, then try again."))}});
-   const fileUrl=URL.createObjectURL(blob),a=document.createElement("a");a.href=fileUrl;a.download=safeProjectName(project.name)+"-slide-"+(selected+1)+".png";a.click();setTimeout(()=>URL.revokeObjectURL(fileUrl),1000);
-   toast(skippedImages?"PNG exported. "+skippedImages+" external image(s) were omitted because their source blocks safe export.":"Current slide exported to PNG using the slide preview.");
-  }finally{URL.revokeObjectURL(url)}
- }catch(error){toast(error?.message||"Could not export this slide as PNG.")}
+ const source=$("slideCanvas");if(!source)return;
+ const ratio=normalizeAspectRatio(project.settings?.aspectRatio),width=ratio==="9:16"?1080:ratio==="4:3"?1440:1920,height=ratio==="9:16"?1920:ratio==="4:3"?1440:1080,rect=source.getBoundingClientRect();
+ if(!rect.width||!rect.height){toast("Slide preview is not ready for PNG export.");return}
+ const canvas=document.createElement("canvas");canvas.width=width;canvas.height=height;
+ const ctx=canvas.getContext("2d");if(!ctx){toast("PNG export is not available in this browser.");return}
+ const scaleX=width/rect.width,scaleY=height/rect.height;
+ const box=node=>{const r=node.getBoundingClientRect();return{x:(r.left-rect.left)*scaleX,y:(r.top-rect.top)*scaleY,w:r.width*scaleX,h:r.height*scaleY}};
+ const style=node=>getComputedStyle(node);
+ const color=(value,fallback)=>value&&value!=="transparent"?value:fallback;
+ const roundRect=(x,y,w,h,r)=>{ctx.beginPath();ctx.roundRect(x,y,w,h,Math.min(r,w/2,h/2));};
+ const drawWrapped=(value,x,y,maxWidth,maxHeight,font,lineHeight,fill,align="left",weight="400",padding=0)=>{
+  ctx.font=weight+" "+font;ctx.fillStyle=fill;ctx.textAlign=align;ctx.textBaseline="top";
+  const lines=[];String(value||"").split(/\r?\n/).forEach(paragraph=>{if(!paragraph){lines.push("");return}let line="";paragraph.split(/\s+/).forEach(word=>{const candidate=line?line+" "+word:word;if(line&&ctx.measureText(candidate).width>maxWidth){lines.push(line);line=word}else line=candidate});if(line)lines.push(line)});
+  const limit=Math.max(1,Math.floor(maxHeight/lineHeight));lines.slice(0,limit).forEach((line,index)=>{let tx=x+padding;if(align==="center")tx=x+maxWidth/2;if(align==="right")tx=x+maxWidth-padding;ctx.fillText(line,tx,y+padding+index*lineHeight,Math.max(1,maxWidth-padding*2))});
+ };
+ const drawNodeText=(node)=>{
+  const cs=style(node),b=box(node),fontSize=(parseFloat(cs.fontSize)||14)*scaleY,lineHeight=(cs.lineHeight==="normal"?fontSize*1.2:parseFloat(cs.lineHeight)*scaleY)||fontSize*1.35;
+  const align=cs.textAlign||"left",weight=cs.fontWeight||"400",padding=(parseFloat(cs.paddingLeft)||0)*scaleX;
+  drawWrapped(node.textContent,b.x,b.y,b.w,b.h,Math.max(1,fontSize)+"px "+(cs.fontFamily||"Arial"),lineHeight,color(cs.color,"#f7f2ff"),align,weight,padding);
+ };
+ const bg=style(source).backgroundColor,inlineBg=source.style.backgroundColor;
+ ctx.fillStyle=color(inlineBg||bg,"#25183d");ctx.fillRect(0,0,width,height);
+ const gradient=ctx.createLinearGradient(0,0,width,height);gradient.addColorStop(0,"#25183d");gradient.addColorStop(.7,"#120d21");gradient.addColorStop(1,"#120d21");ctx.fillStyle=gradient;ctx.fillRect(0,0,width,height);
+ const title=source.querySelector("#canvasTitle"),body=source.querySelector("#canvasBody"),number=source.querySelector(".slide-number"),brand=source.querySelector(".slide-brand");
+ [title,body,number,brand].filter(Boolean).forEach(drawNodeText);
+ for(const node of source.querySelectorAll(".studio-element")){
+  if(node.hidden||style(node).display==="none")continue;
+  const b=box(node),cs=style(node),radius=(parseFloat(cs.borderRadius)||5)*scaleX;
+  roundRect(b.x,b.y,b.w,b.h,radius);ctx.fillStyle=color(cs.backgroundColor,"rgba(57,41,81,.85)");ctx.fill();
+  const borderWidth=(parseFloat(cs.borderTopWidth)||0)*scaleX;if(borderWidth){ctx.lineWidth=borderWidth;ctx.strokeStyle=color(cs.borderTopColor,"#d7a8ff");ctx.stroke()}
+  if(node.classList.contains("studio-element-table")){
+   for(const cell of node.querySelectorAll("th,td")){const cb=box(cell),cc=style(cell);ctx.fillStyle=color(cc.backgroundColor,cell.tagName==="TH"?"#392951":"rgba(16,11,32,.8)");ctx.fillRect(cb.x,cb.y,cb.w,cb.h);ctx.strokeStyle=color(cc.borderTopColor,"#9b6cff");ctx.lineWidth=Math.max(1,(parseFloat(cc.borderTopWidth)||1)*scaleX);ctx.strokeRect(cb.x,cb.y,cb.w,cb.h);drawNodeText(cell)}
+  }else if(node.classList.contains("studio-element-chart")){
+   for(const bar of node.querySelectorAll(".canvas-bar")){const bb=box(bar),bc=style(bar);ctx.fillStyle=color(bc.backgroundColor,"#b78aff");ctx.fillRect(bb.x,bb.y,bb.w,bb.h)}
+   node.querySelectorAll(".canvas-bar-group small").forEach(drawNodeText);
+  }else drawNodeText(node);
+ }
+ const blob=await new Promise((resolve,reject)=>{try{canvas.toBlob(value=>value?resolve(value):reject(new Error("Browser could not create the PNG file.")),"image/png")}catch(error){reject(error)}});
+ const fileUrl=URL.createObjectURL(blob),a=document.createElement("a");a.href=fileUrl;a.download=safeProjectName(project.name)+"-slide-"+(selected+1)+".png";a.click();setTimeout(()=>URL.revokeObjectURL(fileUrl),1000);toast("Current slide exported as PNG.");
 }
 function runDesignCheck(){const slides=project?.slides||[],issues=[];if(!slides.length)issues.push("Add at least one slide.");const backgrounds=new Map(),colors=new Map();slides.forEach((s,i)=>{const n=i+1,style=s.style||{},bg=style.background||"#25183d",color=style.textColor||"#f7f2ff";backgrounds.set(bg,(backgrounds.get(bg)||0)+1);colors.set(color,(colors.get(color)||0)+1);if(!String(s.title||"").trim())issues.push("Slide "+n+": add a clear title.");if(!String(s.body||"").trim())issues.push("Slide "+n+": add supporting content.");if(String(s.title||"").length>72)issues.push("Slide "+n+": title may be too long; shorten it for easier scanning.");if(String(s.body||"").length>650)issues.push("Slide "+n+": content is dense; consider splitting it into another slide.");if(String(s.body||"").split(/\s+/).filter(Boolean).length>95)issues.push("Slide "+n+": more than 95 words; reduce text for presentation readability.");if(s.imageData&&!String(s.imagePosition||"").trim())issues.push("Slide "+n+": check the image placement.");});if(backgrounds.size>3)issues.push("Design consistency: "+backgrounds.size+" different background colors are used. Consider a smaller palette.");if(colors.size>3)issues.push("Design consistency: "+colors.size+" different text colors are used. Consider a consistent text palette.");const box=$("designCheckResults");box.replaceChildren();const heading=document.createElement("b");heading.textContent=issues.length?issues.length+" suggestions to review":"No common design issues found";box.append(heading);if(issues.length){const list=document.createElement("ul");issues.forEach(message=>{const li=document.createElement("li");li.textContent=message;list.append(li)});box.append(list)}else{const p=document.createElement("p");p.textContent="Your slide titles and content look balanced, with a consistent color palette.";box.append(p)}box.hidden=false;box.scrollIntoView({behavior:"smooth",block:"nearest"});toast("Design check complete.");}
 $("runDesignCheck").onclick=runDesignCheck;
