@@ -128,7 +128,7 @@ async function exportCurrentSlidePng(){
  try{
   ctx.fillStyle=validColor(slide.style?.background,"#25183d");ctx.fillRect(0,0,width,height);
   const textColor=validColor(slide.style?.textColor,"#f7f2ff"),alignment=["left","center","right"].includes(slide.style?.alignment)?slide.style.alignment:"left";
-  const hasImage=!!slide.imageData,left=width*.08,right=width*(hasImage?.62:.90),maxTextWidth=right-left,alignX=alignment==="center"?left+maxTextWidth/2:alignment==="right"?right:left;
+  const hasImage=!!slide.imageData,left=width*.08,right=width*(hasImage ? .62 : .90),maxTextWidth=right-left,alignX=alignment==="center"?left+maxTextWidth/2:alignment==="right"?right:left;
   const titleFont=Math.min(32,Number(slide.style?.fontSize)||32)*width/680,bodyFont=14*width/680;
   const wrap=(value,font,maxWidth,maxLines)=>{ctx.font=font;const lines=[];String(value||"").split(/\r?\n/).forEach(paragraph=>{if(!paragraph){lines.push("");return}let line="";paragraph.split(/\s+/).forEach(word=>{const candidate=line?line+" "+word:word;if(line&&ctx.measureText(candidate).width>maxWidth){lines.push(line);line=word}else line=candidate});if(line)lines.push(line)});return lines.slice(0,maxLines)};
   const titleLine=titleFont*1.15,bodyLine=bodyFont*1.45,titleLines=wrap(slide.title||"Untitled slide","700 "+titleFont+"px Arial, sans-serif",maxTextWidth,5),bodyLines=wrap(slide.body||"Add content to this slide.",bodyFont+"px Arial, sans-serif",maxTextWidth,16);
