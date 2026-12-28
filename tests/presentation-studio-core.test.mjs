@@ -39,6 +39,10 @@ test("presentation elements support optional background boxes and resize handles
  assert.match(app,/Show background box/);
  assert.match(app,/item\.box===true/);
  assert.match(app,/item\.backgroundColor/);
+ assert.match(app,/Box opacity/);
+ assert.match(app,/boxOpacity/);
+ assert.match(app,/boxColorWithOpacity/);
+ assert.match(app,/opacityRow/);
  assert.match(app,/box:false/);
  assert.match(app,/mode:"resize"/);
 });
