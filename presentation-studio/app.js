@@ -14,6 +14,7 @@ function renderOutline(){const box=$("outlineList");box.replaceChildren();projec
 function renderEditor(){const slide=current();if(!slide){project.slides=[{id:makeId(),title:"Title slide",body:"Your presentation starts here."}];selected=0}const s=current();project.settings=project.settings||{};const ratio=normalizeAspectRatio(project.settings.aspectRatio);$("slideAspectRatio").value=ratio;$("slideCanvas").style.aspectRatio=ratio==="9:16"?"9 / 16":ratio==="4:3"?"4 / 3":"16 / 9";$("slideCanvas").style.width=ratio==="9:16"?"min(100%, 390px)":"min(100%, 680px)";selectedElementId=null;$("slideList").replaceChildren();project.slides.forEach((item,i)=>{const b=document.createElement("button");b.type="button";b.className="slide-thumb"+(i===selected?" active":"");b.textContent=String(i+1).padStart(2,"0")+" · "+(item.title||"Untitled slide");b.onclick=()=>{selected=i;renderEditor()};$("slideList").append(b)});$("slideNumber").textContent=String(selected+1).padStart(2,"0");$("canvasTitle").textContent=s.title||"Untitled slide";$("canvasBody").textContent=s.body||"Add content to this slide."; $("slideTitle").value=s.title;$("slideBody").value=s.body;applySlideStyle(s);$("slideNotes").value=s.notes||"";renderSlideElements(s);const image=$("canvasImage");image.hidden=!s.imageData;if(s.imageData)image.src=s.imageData;image.style.objectPosition=s.imagePosition||"center";$("removeSlideImage").disabled=!s.imageData;$("moveUp").disabled=selected===0;$("moveDown").disabled=selected===project.slides.length-1}
 let selectedElementId=null,elementPointer=null;
 function elementDisplay(item){return item.type==="chart"?"Bar chart · "+(item.values||[]).join(" / "):item.type==="table"?(item.cells||[]).map(row=>row.join("  |  ")).join("  •  "):item.text||"Text box"}
+function boxColorWithOpacity(color,opacity){const hex=/^#[0-9a-f]{6}$/i.test(color||"")?color:"#392951";const value=Number.parseInt(hex.slice(1),16);return "rgba("+(value>>16)+","+((value>>8)&255)+","+(value&255)+","+Math.max(0,Math.min(100,Number(opacity??100)))/100+")"}
 let elementMode="move";
 function renderLayerPanel(slide){
  const panel=$("layerList");if(!panel)return;panel.replaceChildren();
@@ -47,8 +48,15 @@ function renderElementInspector(slide){
  const boxColorLabel=document.createElement("label");boxColorLabel.textContent="Box color";
  const boxColor=document.createElement("input");boxColor.type="color";boxColor.value=/^#[0-9a-f]{6}$/i.test(item.backgroundColor||"")?item.backgroundColor:"#392951";
  boxColor.disabled=item.box!==true;boxColor.addEventListener("change",()=>{checkpoint();item.backgroundColor=boxColor.value;item.box=true;boxToggle.checked=true;renderSlideElements(slide)});
- boxToggle.addEventListener("change",()=>{boxColor.disabled=!boxToggle.checked});
- boxColorLabel.append(boxColor);boxOptions.append(boxColorLabel);panel.append(boxOptions);
+ boxToggle.addEventListener("change",()=>{boxColor.disabled=!boxToggle.checked;boxOpacity.disabled=!boxToggle.checked});
+ boxColorLabel.append(boxColor);boxOptions.append(boxColorLabel);
+ const opacityLabel=document.createElement("label");opacityLabel.textContent="Box opacity";
+ const opacityRow=document.createElement("div");opacityRow.className="element-opacity-control";
+ const boxOpacity=document.createElement("input");boxOpacity.type="range";boxOpacity.min="0";boxOpacity.max="100";boxOpacity.step="1";boxOpacity.value=String(Math.max(0,Math.min(100,Number(item.boxOpacity??100))));boxOpacity.disabled=item.box!==true;
+ const opacityValue=document.createElement("output");opacityValue.textContent=boxOpacity.value+"%";
+ boxOpacity.addEventListener("input",()=>{item.boxOpacity=Number(boxOpacity.value);opacityValue.textContent=boxOpacity.value+"%";nodeOpacityPreview(slide,item)});
+ boxOpacity.addEventListener("change",()=>{checkpoint();item.boxOpacity=Number(boxOpacity.value);renderSlideElements(slide)});
+ opacityRow.append(boxOpacity,opacityValue);opacityLabel.append(opacityRow);boxOptions.append(opacityLabel);panel.append(boxOptions);
  const addField=(labelText,value,onchange,type="text")=>{const label=document.createElement("label");label.textContent=labelText;const input=document.createElement(type==="textarea"?"textarea":"input");if(type==="textarea"){input.rows=item.type==="table"?6:4;input.value=value}else{input.type=type;input.value=value}input.addEventListener("change",()=>{checkpoint();onchange(input.value);renderSlideElements(slide)});label.append(input);panel.append(label)};
  if(item.type==="shape"){
   addField("Text",item.text||"",value=>item.text=value.slice(0,1000),"textarea");
@@ -64,12 +72,13 @@ function renderElementInspector(slide){
  const grid=document.createElement("div");grid.className="element-position-grid";
  [["Left (%)","x"],["Top (%)","y"],["Width (%)","width"],["Height (%)","height"]].forEach(([label,key])=>{const wrap=document.createElement("label");wrap.textContent=label;const input=document.createElement("input");input.type="number";input.min=key==="width"||key==="height"?"5":"0";input.max="100";input.value=Math.round(item[key]??(key==="x"?12:key==="y"?65:key==="width"?30:15));input.addEventListener("change",()=>{checkpoint();item[key]=Math.max(Number(input.min),Math.min(100,Number(input.value)||0));renderSlideElements(slide)});wrap.append(input);grid.append(wrap)});panel.append(grid);
 }
+function nodeOpacityPreview(slide,item){const node=$("slideCanvas").querySelector('.studio-element[data-element-id="'+item.id+'"]');if(node&&item.box===true)node.style.backgroundColor=boxColorWithOpacity(item.backgroundColor,item.boxOpacity)}
 function renderSlideElements(slide){
  const canvas=$("slideCanvas");canvas.querySelectorAll(".studio-element").forEach(node=>node.remove());
  (slide.elements||[]).filter(item=>!item.hidden).forEach(item=>{
   const node=document.createElement("div");node.className="studio-element studio-element-"+item.type+(item.id===selectedElementId?" selected":"");node.dataset.elementId=item.id;
   node.style.left=(item.x??12)+"%";node.style.top=(item.y??66)+"%";node.style.width=(item.width??30)+"%";node.style.height=(item.height??15)+"%";node.hidden=!!item.hidden;
-  if(item.box===true){node.style.backgroundColor=item.backgroundColor|| (item.type==="table"?"#21183af2":item.type==="chart"?"#24183af2":"#392951d9");node.style.border=item.type==="table"?"1px solid #d7a8ff":"1px dashed #d7a8ff"}
+  if(item.box===true){node.style.backgroundColor=boxColorWithOpacity(item.backgroundColor||"#392951",item.boxOpacity);node.style.border=item.type==="table"?"1px solid #d7a8ff":"1px dashed #d7a8ff"}
   else{node.style.backgroundColor="transparent";node.style.border="none";node.style.padding="0"}
   if(item.type==="shape"){node.textContent=item.text||"Text";node.style.color=item.color||"inherit";node.style.fontSize=(item.fontSize||24)+"px";node.style.textAlign=item.align||"left"}
   else if(item.type==="table"){const table=document.createElement("table");table.className="canvas-data-table";(item.cells||[]).forEach((cells,ri)=>{const tr=document.createElement("tr");cells.forEach(value=>{const cell=document.createElement(ri===0?"th":"td");cell.textContent=value;tr.append(cell)});table.append(tr)});node.append(table)}
@@ -204,7 +213,7 @@ function exportPresentationPdf(){
   const style=slide.style||{},bg=validColor(style.background,"#25183d"),color=validColor(style.textColor,"#f7f2ff"),align=["left","center","right"].includes(style.alignment)?style.alignment:"left";
   const image=slide.imageData?'<img class="slide-image" src="'+esc(slide.imageData)+'" alt="" style="object-position:'+esc(slide.imagePosition||"center")+'">':"";
   const layers=(slide.elements||[]).filter(item=>!item.hidden).map(item=>{
-   const pos='left:'+(item.x??12)+'%;top:'+(item.y??66)+'%;width:'+(item.width??30)+'%;height:'+(item.height??15)+'%;';
+   const pos='left:'+(item.x??12)+'%;top:'+(item.y??66)+'%;width:'+(item.width??30)+'%;height:'+(item.height??15)+'%;'+(item.box===true?'background-color:'+boxColorWithOpacity(item.backgroundColor,item.boxOpacity)+';border:'+(item.type==="table"?"1px solid #d7a8ff":"1px dashed #d7a8ff")+';padding:5px 7px;':'background-color:transparent;border:0;padding:0;');
    if(item.type==="shape")return '<div class="studio-element studio-element-shape" style="'+pos+'color:'+validColor(item.color,color)+';font-size:'+Math.max(10,Math.min(160,Number(item.fontSize)||24))*scale+'px;text-align:'+(['left','center','right'].includes(item.align)?item.align:"left")+'">'+esc(item.text||"Text")+'</div>';
    if(item.type==="table")return '<div class="studio-element studio-element-table" style="'+pos+'"><table class="canvas-data-table">'+(item.cells||[]).map((row,ri)=>'<tr>'+row.map(cell=>'<'+(ri===0?"th":"td")+'>'+esc(cell)+'</'+(ri===0?"th":"td")+'>').join("")+'</tr>').join("")+'</table></div>';
    const values=item.values||[35,60,85],max=Math.max(1,...values);
