@@ -19,10 +19,12 @@ test("keeps the previous PDF print renderer and exports PNG from the rendered sl
  const styles=readFileSync(new URL("../presentation-studio/styles.css",import.meta.url),"utf8");
  assert.match(app,/const esc=v=>String\(v\?\?""\)/);
  assert.match(app,/async function exportCurrentSlidePng\(\)/);
- assert.match(app,/canvas\.getContext\("2d"\)/);
+ assert.match(app,/inlineTreeStyles\(source,clone\)/);
+ assert.match(app,/clone\.querySelectorAll\("\.studio-resize-handle"\)/);
+ assert.match(app,/safeCanvas\.toDataURL\("image\/png"\)/);
+ assert.match(app,/new XMLSerializer\(\)\.serializeToString\(clone\)/);
+ assert.match(app,/foreignObject/);
  assert.match(app,/canvas\.toBlob\(resolve,"image\/png"\)/);
- assert.match(app,/drawSlideElements\(ctx,slide,width,height\)/);
- assert.doesNotMatch(app,/foreignObject/);
- assert.doesNotMatch(app,/new XMLSerializer\(\)\.serializeToString\(clone\)/);
+ assert.doesNotMatch(app,/drawSlideElements\(ctx,slide,width,height\)/);
  assert.match(styles,/\.slide-canvas h2\{top:35%;max-height:34%;z-index:2\}/);
 });
