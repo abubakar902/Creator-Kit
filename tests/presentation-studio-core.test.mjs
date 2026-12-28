@@ -21,6 +21,10 @@ test("keeps the previous PDF print renderer and exports PNG from the rendered sl
  assert.match(app,/async function exportCurrentSlidePng\(\)/);
  assert.match(app,/inlineTreeStyles\(source,clone\)/);
  assert.match(app,/clone\.querySelectorAll\("\.studio-resize-handle"\)/);
+ assert.match(app,/embedSafeImage=async\(node,sourceUrl\)/);
+ assert.match(app,/source\.querySelectorAll\("img"\)/);
+ assert.match(app,/source\.querySelectorAll\("svg image"\)/);
+ assert.match(app,/node\.style\.backgroundImage="none"/);
  assert.match(app,/safeCanvas\.toDataURL\("image\/png"\)/);
  assert.match(app,/new XMLSerializer\(\)\.serializeToString\(clone\)/);
  assert.match(app,/foreignObject/);
