@@ -217,6 +217,16 @@ function runDesignCheck(){const slides=project?.slides||[],issues=[];if(!slides.
 $("runDesignCheck").onclick=runDesignCheck;
 function drawWrappedText(ctx,value,x,y,maxWidth,lineHeight,align){const words=String(value||"").split(/\s+/),lines=[];let line="";for(const word of words){const test=line?line+" "+word:word;if(line&&ctx.measureText(test).width>maxWidth){lines.push(line);line=word}else line=test}if(line)lines.push(line);lines.slice(0,8).forEach((item,index)=>ctx.fillText(item,x,y+index*lineHeight))}
 async function startPresenter(){if(!project?.slides?.length)return;selected=Math.max(0,Math.min(selected,project.slides.length-1));renderEditor();const stage=$("slideCanvas");try{if(stage.requestFullscreen)await stage.requestFullscreen();else toast("Fullscreen is not supported in this browser.");}catch{toast("Allow fullscreen mode to start presenting.")}}
+const PRESENTATION_THEMES={midnight:{background:"#25183d",textColor:"#f7f2ff"},ocean:{background:"#142b49",textColor:"#f0f7ff"},forest:{background:"#173b32",textColor:"#f0fff7"},sunset:{background:"#4a2630",textColor:"#fff4e9"}};
+function applyPresentationTheme(name){
+ const theme=PRESENTATION_THEMES[name];if(!theme||!project?.slides?.length)return;
+ checkpoint();
+ project.settings=project.settings||{};project.settings.theme=name;
+ project.slides.forEach(slide=>{slide.style={...(slide.style||{}),background:theme.background,textColor:theme.textColor}});
+ document.querySelectorAll(".theme-option").forEach(button=>{const active=button.dataset.theme===name;button.classList.toggle("active",active);button.setAttribute("aria-pressed",String(active))});
+ renderEditor();checkpoint();toast("Theme applied to all slides.");
+}
+document.querySelectorAll(".theme-option").forEach(button=>{button.addEventListener("click",()=>applyPresentationTheme(button.dataset.theme))});
 $("slideAspectRatio").onchange=()=>{project.settings=project.settings||{};project.settings.aspectRatio=$("slideAspectRatio").value;renderEditor();checkpoint();toast("Slide size updated.")};
 $("startPresenter").onclick=startPresenter;
 document.addEventListener("keydown",event=>{if(!document.fullscreenElement||document.fullscreenElement!==$("slideCanvas"))return;if(event.key==="ArrowRight"||event.key===" "){event.preventDefault();if(selected<project.slides.length-1){selected++;renderEditor()}}else if(event.key==="ArrowLeft"){event.preventDefault();if(selected>0){selected--;renderEditor()}}});
