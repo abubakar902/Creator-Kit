@@ -220,3 +220,12 @@ main{width:min(1440px,94%);padding-top:34px}
 .theme-swatch.ocean{background:#142b49}.theme-swatch.ocean i:nth-child(1){background:#f0f7ff}.theme-swatch.ocean i:nth-child(2){background:#55a9e8}.theme-swatch.ocean i:nth-child(3){background:#77d6d0}
 .theme-swatch.forest{background:#173b32}.theme-swatch.forest i:nth-child(1){background:#f0fff7}.theme-swatch.forest i:nth-child(2){background:#5bc79a}.theme-swatch.forest i:nth-child(3){background:#c4e58c}
 .theme-swatch.sunset{background:#4a2630}.theme-swatch.sunset i:nth-child(1){background:#fff4e9}.theme-swatch.sunset i:nth-child(2){background:#ff9c69}.theme-swatch.sunset i:nth-child(3){background:#f3c66e}
+
+
+/* Ready-made slide layouts */
+.slide-canvas[data-layout="title-focus"] h2{letter-spacing:-.035em}
+.slide-canvas[data-layout="split"] h2,.slide-canvas[data-layout="split"] p{right:auto}
+.slide-canvas[data-layout="centered"] h2,.slide-canvas[data-layout="centered"] p,.slide-canvas[data-layout="quote"] h2,.slide-canvas[data-layout="quote"] p{text-align:center!important}
+.slide-canvas[data-layout="quote"] h2{font-style:italic;letter-spacing:-.025em}
+.slide-canvas[data-layout="section"] h2{font-size:clamp(24px,5.2vw,48px)!important;font-weight:800}
+.slide-canvas[data-layout="section"] p{opacity:.88}
