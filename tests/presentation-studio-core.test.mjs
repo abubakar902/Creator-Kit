@@ -57,3 +57,19 @@ test("styles the presentation box opacity slider as a visible, usable range cont
 
 
 test('slide resize handle scales the element box and its content together',()=>{const app=readFileSync(new URL('../presentation-studio/app.js',import.meta.url),'utf8');assert.match(app,/Drag to resize box and content together/);assert.match(app,/mode:"proportional-resize"/);assert.match(app,/const factor=Math\.max\(\.5,Math\.min\(2,1\+\(dx\+dy\)\/100\)\)/);assert.match(app,/item\.width=Math\.max\(5,Math\.min\(100-item\.x,p\.width\*factor\)\)/);assert.match(app,/item\.height=Math\.max\(5,Math\.min\(100-item\.y,p\.height\*factor\)\)/);assert.match(app,/item\.contentScale=Math\.max\(50,Math\.min\(200,Math\.round\(p\.contentScale\*factor\)\)\)/);assert.match(app,/Box width \(%\)/);assert.match(app,/Box height \(%\)/);assert.doesNotMatch(app,/mode:"content-resize"/);});
+
+test("renders visual slide thumbnails with slide styling and element indicators",()=>{
+ const app=readFileSync(new URL("../presentation-studio/app.js",import.meta.url),"utf8");
+ const styles=readFileSync(new URL("../presentation-studio/styles.css",import.meta.url),"utf8");
+ assert.match(app,/function renderSlideThumbnail\(slide,index,ratio\)/);
+ assert.match(app,/slide-thumb-preview/);
+ assert.match(app,/slide-thumb-title/);
+ assert.match(app,/slide-thumb-body/);
+ assert.match(app,/slide\.style\|\|\{\}/);
+ assert.match(app,/filter\(item=>!item\.hidden\)/);
+ assert.match(app,/Contains image/);
+ assert.match(app,/renderSlideThumbnail\(item,i,ratio\)/);
+ assert.match(styles,/\.slide-thumb-preview/);
+ assert.match(styles,/\.slide-thumb-elements/);
+ assert.match(styles,/\.slide-thumb-meta/);
+});
