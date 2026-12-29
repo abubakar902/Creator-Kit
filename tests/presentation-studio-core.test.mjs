@@ -147,20 +147,24 @@ test("PPTX export preserves object geometry, text formatting, table dimensions a
  assert.match(app,/slice\(0,12\),rowCount/);assert.match(app,/slice\(0,12\),max=Math\.max/);
 });
 
-test("Presentation Studio access verification has bounded startup waits and a retryable error gate",()=>{const app=readFileSync(new URL("../presentation-studio/app.js",import.meta.url),"utf8");assert.match(app,/function withStartupTimeout\(promise,ms,label\)/);assert.match(app,/withStartupTimeout\(authReady,15000,"Sign-in initialization"\)/);assert.match(app,/withStartupTimeout\(getAccountProfile\(\),15000,"Premium access verification"\)/);assert.match(app,/b\.textContent="Retry verification"/);assert.match(app,/b\.onclick=\(\)=>void boot\(\)/)});
-
-test("Presentation Studio loads authentication dynamically so import failures reach the retryable startup gate",()=>{const app=readFileSync(new URL("../presentation-studio/app.js",import.meta.url),"utf8");assert.match(app,/const authModuleReady=import\("\.\.\/auth\/auth-client\.js"\)/);assert.match(app,/withStartupTimeout\(authModuleReady,15000,"Sign-in services loading"\)/);});
-
-test("Presentation Studio app JavaScript parses before it is deployed",()=>{
+test("Presentation Studio uses a rebuilt, accessible three-stage Premium access screen",()=>{
+ const html=readFileSync(new URL("../presentation-studio/index.html",import.meta.url),"utf8");
+ const app=readFileSync(new URL("../presentation-studio/app.js",import.meta.url),"utf8");
+ const styles=readFileSync(new URL("../presentation-studio/styles.css",import.meta.url),"utf8");
+ for(const id of ["verificationTitle","verificationMessage","verificationError","retryVerification"])assert.match(html,new RegExp('id="'+id+'"'));
+ for(const label of ["Connect services","Check your account","Unlock workspace"])assert.ok(html.includes(label));
+ assert.match(html,/aria-live="polite"/);assert.match(html,/aria-busy="true"/);
+ assert.match(html,/showError=/);assert.match(html,/25000/);
+ assert.match(app,/function setVerificationStep\(step,title,message\)/);
+ assert.match(app,/async function boot\(\)\{const attempt=\+\+bootAttempt/);
+ assert.match(app,/\$\("retryVerification"\)\.onclick=\(\)=>void boot\(\)/);
+ assert.match(app,/setVerificationStep\(2,"Verifying Premium access"/);
+ assert.match(styles,/\.verification-card/);assert.match(styles,/\.verification-step\.complete/);assert.match(styles,/\.verification-error/);
+});
+test("Presentation Studio loads authentication dynamically and validates app module syntax",()=>{
+ const app=readFileSync(new URL("../presentation-studio/app.js",import.meta.url),"utf8");
  const appPath=new URL("../presentation-studio/app.js",import.meta.url);
+ assert.match(app,/const authModuleReady=import\("\.\.\/auth\/auth-client\.js"\)/);
  const result=spawnSync(process.execPath,["--check",appPath.pathname],{encoding:"utf8"});
  assert.equal(result.status,0,result.stderr||result.stdout||"Presentation Studio app.js failed syntax validation.");
-});
-test("Presentation Studio HTML has an independent startup watchdog and visible reload fallback",()=>{
- const html=readFileSync(new URL("../presentation-studio/index.html",import.meta.url),"utf8");
- assert.match(html,/Presentation Studio startup timed out/);
- assert.match(html,/setTimeout\(\(\)=>\{/);
- assert.match(html,/Reload Presentation Studio/);
- assert.match(html,/addEventListener\("error"/);
- assert.match(html,/addEventListener\("unhandledrejection"/);
 });
