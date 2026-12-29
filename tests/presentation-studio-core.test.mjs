@@ -104,3 +104,20 @@ test("provides per-slide body typography controls across preview and exports",()
  assert.match(app,/--body-line-height:/);assert.match(app,/line-height:var\(--body-line-height\)/);
  assert.match(app,/slideBodyFontSize"\)\.onchange=updateSlideStyle/);assert.match(app,/slideBodyLineHeight"\)\.onchange=updateSlideStyle/);
 });
+
+
+test("offers ready-made slide layouts and applies the selected layout to preview and exports",()=>{
+ const app=readFileSync(new URL("../presentation-studio/app.js",import.meta.url),"utf8");
+ const html=readFileSync(new URL("../presentation-studio/index.html",import.meta.url),"utf8");
+ const styles=readFileSync(new URL("../presentation-studio/styles.css",import.meta.url),"utf8");
+ for(const layout of ["standard","title-focus","split","centered","quote","section"]){
+  assert.match(app,new RegExp(layout.replace("-","\\-")));
+  assert.match(html,new RegExp('value="'+layout+'"'));
+ }
+ assert.match(html,/id="slideLayout"/);
+ assert.match(app,/canvas\.dataset\.layout=layout/);
+ assert.match(app,/layout: \$\("slideLayout"\)\.value/);
+ assert.match(app,/data-layout="\'\+layout\+\'"/);
+ assert.match(app,/layout==="split"/);
+ assert.match(styles,/\.slide-canvas\[data-layout="quote"\]/);
+});
