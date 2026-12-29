@@ -69,3 +69,6 @@ test("keeps text, table and chart content sizing independent from the outer box 
  assert.match(app,/--element-content-scale/);
  assert.match(styles,/--element-content-scale,1/);
 });
+
+
+test('slide resize handle adjusts content while box dimensions remain settings controls',()=>{const app=readFileSync(new URL('../presentation-studio/app.js',import.meta.url),'utf8');assert.match(app,/Drag to resize content/);assert.match(app,/mode:"content-resize"/);assert.match(app,/item\.contentScale=Math\.max\(50,Math\.min\(200/);assert.match(app,/Box width \(%\)/);assert.match(app,/Box height \(%\)/);assert.doesNotMatch(app,/Text size \(%\)|Table content size \(%\)|Chart content size \(%\)/);});
