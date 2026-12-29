@@ -118,6 +118,6 @@ test("offers ready-made slide layouts and applies the selected layout to preview
  assert.match(app,/canvas\.dataset\.layout=layout/);
  assert.match(app,/layout:\$\("slideLayout"\)\.value/);
  assert.match(app,/data-layout="\'\+layout\+\'"/);
- assert.match(app,/layout==="split"/);
+ assert.match(app,/layout==="split"/);assert.match(app,/--title-left:/);assert.match(app,/--body-top:/);assert.match(app,/layoutPositions=\{standard:/);
  assert.match(styles,/\.slide-canvas\[data-layout="quote"\]/);
 });
