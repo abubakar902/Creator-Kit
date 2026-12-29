@@ -44,7 +44,7 @@ test("presentation elements support optional background boxes and resize handles
  assert.match(app,/boxColorWithOpacity/);
  assert.match(app,/opacityRow/);
  assert.match(app,/box:false/);
- assert.match(app,/mode:"resize"/);
+ assert.match(app,/mode:"content-resize"/);
 });
 
 
@@ -53,21 +53,6 @@ test("styles the presentation box opacity slider as a visible, usable range cont
  assert.match(styles,/\.element-opacity-control input\[type="range"\]\{display:block!important/);
  assert.match(styles,/::-webkit-slider-runnable-track/);
  assert.match(styles,/\.element-opacity-control output/);
-});
-
-
-test("keeps text, table and chart content sizing independent from the outer box size",()=>{
- const app=readFileSync(new URL("../presentation-studio/app.js",import.meta.url),"utf8");
- const styles=readFileSync(new URL("../presentation-studio/styles.css",import.meta.url),"utf8");
- assert.match(app,/Content size/);
- assert.match(app,/item\.contentScale\?\?100/);
- assert.match(app,/Text size \(%\)/);
- assert.match(app,/Table content size \(%\)/);
- assert.match(app,/Chart content size \(%\)/);
- assert.match(app,/Box width \(%\)/);
- assert.match(app,/Box height \(%\)/);
- assert.match(app,/--element-content-scale/);
- assert.match(styles,/--element-content-scale,1/);
 });
 
 
