@@ -182,3 +182,15 @@ test("provides editor keyboard shortcuts for save, history, slide duplication, o
  assert.match(html,/class="shortcut-hint" aria-label="Keyboard shortcuts"/);
  assert.match(styles,/\.shortcut-hint/);assert.match(styles,/\.shortcut-hint kbd/);
 });
+
+test("Presentation Studio inspector follows content, layers, editing options, then themes",()=>{
+ const html=readFileSync(new URL("../presentation-studio/index.html",import.meta.url),"utf8");
+ const inspector=html.slice(html.indexOf('<aside class="inspector">'),html.indexOf('</aside></div></section>',html.indexOf('<aside class="inspector">')));
+ const positions=["class=\"slide-content-panel\"","id=\"layersPanel\"","class=\"inspector-options\"","class=\"visual-controls\"","class=\"theme-gallery\""].map(token=>inspector.indexOf(token));
+ assert.ok(positions.every(position=>position>=0));
+ assert.deepEqual(positions,[...positions].sort((a,b)=>a-b));
+ assert.match(inspector,/SLIDE CONTENT[\s\S]*id="slideTitle"[\s\S]*id="slideBody"/);
+ assert.match(inspector,/id="layersPanel"[\s\S]*class="inspector-options"/);
+ assert.match(inspector,/class="visual-controls"[\s\S]*PRESENTATION THEMES/);
+ assert.match(inspector,/id="elementEditor"/);
+});
