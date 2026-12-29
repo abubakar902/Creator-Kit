@@ -73,3 +73,21 @@ test("renders visual slide thumbnails with slide styling and element indicators"
  assert.match(styles,/\.slide-thumb-elements/);
  assert.match(styles,/\.slide-thumb-meta/);
 });
+
+
+test("provides coordinated presentation themes and applies them across every slide",()=>{
+ const app=readFileSync(new URL("../presentation-studio/app.js",import.meta.url),"utf8");
+ const html=readFileSync(new URL("../presentation-studio/index.html",import.meta.url),"utf8");
+ const styles=readFileSync(new URL("../presentation-studio/styles.css",import.meta.url),"utf8");
+ for(const name of ["midnight","ocean","forest","sunset"]){
+  assert.match(app,new RegExp(name+":\\{background:"));
+  assert.match(html,new RegExp('data-theme="'+name+'"'));
+  assert.match(styles,new RegExp("\\.theme-swatch\\."+name));
+ }
+ assert.match(app,/function applyPresentationTheme\(name\)/);
+ assert.match(app,/project\.slides\.forEach\(slide=>\{slide\.style=/);
+ assert.match(app,/project\.settings\.theme=name/);
+ assert.match(app,/syncPresentationThemeButtons\(\)/);
+ assert.match(html,/Apply to all slides/);
+ assert.match(html,/aria-pressed="true"/);
+});
