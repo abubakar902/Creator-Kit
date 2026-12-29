@@ -98,7 +98,7 @@ test("provides per-slide body typography controls across preview and exports",()
  const html=readFileSync(new URL("../presentation-studio/index.html",import.meta.url),"utf8");
  assert.match(html,/id="slideBodyFontSize"/);assert.match(html,/id="slideBodyLineHeight"/);
  assert.match(app,/style\.bodyFontSize/);assert.match(app,/style\.bodyLineHeight/);
- assert.match(app,/body\.style\.fontSize=bodySize\+"px"/);assert.match(app,/body\.style\.lineHeight=lineHeight/);
+ assert.match(app,/fitSlideText\(body,bodySize/);assert.match(app,/body\.style\.lineHeight=lineHeight/);
  assert.match(app,/bodyFontSize:Number\(\$\("slideBodyFontSize"\)\.value\)/);
  assert.match(app,/pptxTextShape\(3,"Slide body"[\s\S]*bodyLineSpacing/);
  assert.match(app,/--body-line-height:/);assert.match(app,/line-height:var\(--body-line-height\)/);
@@ -120,4 +120,28 @@ test("offers ready-made slide layouts and applies the selected layout to preview
  assert.match(app,/data-layout="\'\+layout\+\'"/);
  assert.match(app,/layout==="split"/);assert.match(app,/--title-left:/);assert.match(app,/--body-top:/);assert.match(app,/layoutPositions=\{standard:/);
  assert.match(styles,/\.slide-canvas\[data-layout="quote"\]/);
+});
+
+test("presentation title Large, XL and XXL sizes are not capped at medium",()=>{
+ const app=readFileSync(new URL("../presentation-studio/app.js",import.meta.url),"utf8");
+ assert.match(app,/fitSlideText\(title,Number\(\$\("slideFontSize"\)\.value\)/);
+ assert.doesNotMatch(app,/Math\.min\(32,Number\(style\.fontSize\)\|\|32\)/);
+ assert.match(app,/const titleSize=Math\.max\(18,Math\.min\(72,Number\(style\.fontSize\)\|\|32\)\)\*scale/);
+});
+test("slide layout selector and live slide thumbnails stay synchronized",()=>{
+ const app=readFileSync(new URL("../presentation-studio/app.js",import.meta.url),"utf8");
+ assert.match(app,/\$\("slideLayout"\)\.value=layout/);
+ assert.match(app,/active\.replaceWith\(renderSlideThumbnail\(current\(\),selected/);
+ assert.match(app,/slideBody.*replaceWith\(renderSlideThumbnail/);
+});
+test("PNG export includes the actual slide image",()=>{
+ const app=readFileSync(new URL("../presentation-studio/app.js",import.meta.url),"utf8");
+ const png=app.slice(app.indexOf("async function exportCurrentSlidePng"),app.indexOf("function runDesignCheck()",app.indexOf("async function exportCurrentSlidePng")));
+ assert.match(png,/querySelector\("#canvasImage"\)/);assert.match(png,/ctx\.drawImage\(slideImage/);
+});
+test("PPTX export preserves object geometry, text formatting, table dimensions and chart labels",()=>{
+ const app=readFileSync(new URL("../presentation-studio/app.js",import.meta.url),"utf8");
+ assert.match(app,/item\.x\?\?12/);assert.match(app,/item\.y\?\?65/);assert.match(app,/item\.width\?\?30/);assert.match(app,/item\.height\?\?15/);
+ assert.match(app,/item\.fontSize\)\|\|24\)\*75/);assert.match(app,/item\.labels\|\|\[\]/);
+ assert.match(app,/slice\(0,12\),rowCount/);assert.match(app,/slice\(0,12\),max=Math\.max/);
 });
