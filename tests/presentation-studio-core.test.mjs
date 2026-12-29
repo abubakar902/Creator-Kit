@@ -18,6 +18,7 @@ test("falls back to numeric slide order when PPTX relationships are missing",()=
 test("keeps the previous PDF print renderer and exports PNG from the rendered slide preview",()=>{
  const app=readFileSync(new URL("../presentation-studio/app.js",import.meta.url),"utf8");
  const styles=readFileSync(new URL("../presentation-studio/styles.css",import.meta.url),"utf8");
+ assert.equal((html.match(/<script type="module" src="\\.\\/app\\.js(?:\\?[^"]*)?"><\\/script>/g)||[]).length,1,"Presentation Studio must load app.js exactly once.");
  assert.match(app,/const esc=v=>String\(v\?\?""\)/);
  assert.match(app,/async function exportCurrentSlidePng\(\)/);
  assert.match(app,/source\.getBoundingClientRect\(\)/);
