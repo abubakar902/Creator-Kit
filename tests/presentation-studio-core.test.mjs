@@ -147,3 +147,5 @@ test("PPTX export preserves object geometry, text formatting, table dimensions a
 });
 
 test("Presentation Studio access verification has bounded startup waits and a retryable error gate",()=>{const app=readFileSync(new URL("../presentation-studio/app.js",import.meta.url),"utf8");assert.match(app,/function withStartupTimeout\(promise,ms,label\)/);assert.match(app,/withStartupTimeout\(authReady,15000,"Sign-in initialization"\)/);assert.match(app,/withStartupTimeout\(getAccountProfile\(\),15000,"Premium access verification"\)/);assert.match(app,/b\.textContent="Retry verification"/);assert.match(app,/b\.onclick=\(\)=>void boot\(\)/)});
+
+test("Presentation Studio loads authentication dynamically so import failures reach the retryable startup gate",()=>{const app=readFileSync(new URL("../presentation-studio/app.js",import.meta.url),"utf8");assert.match(app,/const authModuleReady=import\("\.\.\/auth\/auth-client\.js"\)/);assert.match(app,/withStartupTimeout\(authModuleReady,15000,"Sign-in services loading"\)/);});
