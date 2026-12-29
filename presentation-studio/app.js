@@ -247,7 +247,7 @@ function exportPresentationPdf(){
    const values=item.values||[35,60,85],max=Math.max(1,...values);
    return '<div class="studio-element studio-element-chart" style="'+pos+'"><div class="canvas-bars">'+values.map((value,j)=>'<div class="canvas-bar-group"><span class="canvas-bar" style="height:'+Math.max(4,value/max*78)+'%"></span><small>'+esc((item.labels||[])[j]||String(j+1))+'</small></div>').join("")+'</div></div>';
   }).join("");
-  const titleSize=Math.min(32,Number(style.fontSize)||32)*scale,bodySize=(Number(style.bodyFontSize)||14)*scale,bodyLineHeight=["1.25","1.45","1.65","1.85"].includes(String(style.bodyLineHeight))?style.bodyLineHeight:"1.45";
+  const titleSize=Math.min(32,Number(style.fontSize)||32)*scale,bodySize=(Number(style.bodyFontSize)||14)*scale,bodyLineHeight=["1.25","1.45","1.65","1.85"].includes(String(style.bodyLineHeight))?style.bodyLineHeight:"1.45",layoutPositions={standard:[8,35,62,8,54,62],"title-focus":[8,22,84,8,52,78],split:[8,20,43,8,40,43],centered:[12,25,76,12,49,76],quote:[12,20,76,12,43,76],section:[8,34,84,8,59,84]}[layout]||[8,35,62,8,54,62];
   return '<section class="slide-canvas" data-layout="'+layout+'" style="--slide-bg:'+bg+';--slide-color:'+color+';--scale:'+scale+';--title-size:'+titleSize+'px;--body-size:'+bodySize+'px;--body-line-height:'+bodyLineHeight+';--alignment:'+align+';aspect-ratio:'+ratio.replace(":"," / ")+'">'+
    '<span class="slide-number">'+String(index+1).padStart(2,"0")+' / '+project.slides.length+'</span>'+image+layers+
    '<h2>'+esc(slide.title||"Untitled slide")+'</h2><p>'+esc(slide.body||"Add content to this slide.")+'</p><span class="slide-brand">TRIVEXAAI</span></section>';
