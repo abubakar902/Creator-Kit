@@ -39,3 +39,7 @@
 .element-box-options .element-opacity-control input[type="range"]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;margin-top:-5px;border:2px solid #fff;border-radius:50%;background:#9b6cff;box-shadow:0 0 0 2px #392951}
 .element-box-options .element-opacity-control input[type="range"]::-moz-range-thumb{width:12px;height:12px;border:2px solid #fff;border-radius:50%;background:#9b6cff;box-shadow:0 0 0 2px #392951}
 .element-box-options .element-opacity-control output{min-width:42px;padding:5px 7px;border:1px solid #644b83;border-radius:7px;background:#2a1e40;color:#fff;text-align:center;font-size:12px;font-weight:800;font-variant-numeric:tabular-nums}
+
+/* Keep element content scaling independent from its outer selection box. */
+.canvas-data-table{font-size:calc(clamp(8px,1.3vw,15px) * var(--element-content-scale,1))}.canvas-data-table th,.canvas-data-table td{padding:calc(4px * var(--element-content-scale,1)) calc(6px * var(--element-content-scale,1))}.canvas-bars{transform-origin:center center}
+.element-editor h4{margin:8px 0 0;color:#e6d6f7;font-size:12px;letter-spacing:.3px}
