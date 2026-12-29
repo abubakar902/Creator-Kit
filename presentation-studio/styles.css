@@ -203,3 +203,20 @@ main{width:min(1440px,94%);padding-top:34px}
  .slide-thumb{min-width:0;width:100%;padding:8px}
  .slide-thumb-preview{min-height:74px;max-height:96px}
 }
+
+
+/* Coordinated theme gallery */
+.theme-gallery{padding:13px;border:1px solid rgba(190,151,255,.2);border-radius:14px;background:linear-gradient(145deg,rgba(43,30,64,.58),rgba(24,17,39,.8))}
+.theme-gallery-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+.theme-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.theme-option{display:grid;gap:5px;min-width:0;padding:8px;text-align:left;border:1px solid rgba(190,151,255,.16);border-radius:10px;background:#150f25;color:#eee4fb;cursor:pointer;transition:border-color .18s,transform .18s,background .18s}
+.theme-option:hover{transform:translateY(-1px);border-color:rgba(190,151,255,.5)}
+.theme-option.active{border-color:#c59aff;background:linear-gradient(145deg,#35234e,#211632);box-shadow:0 0 0 1px rgba(197,154,255,.16)}
+.theme-option b{font-size:11px}
+.theme-option small{font-size:9px;color:#b8accd}
+.theme-swatch{height:34px;display:flex;align-items:center;gap:5px;padding:5px;border-radius:6px;overflow:hidden}
+.theme-swatch i{display:block;height:18px;border-radius:3px;flex:1}
+.theme-swatch.midnight{background:#25183d}.theme-swatch.midnight i:nth-child(1){background:#f7f2ff}.theme-swatch.midnight i:nth-child(2){background:#9b6cff}.theme-swatch.midnight i:nth-child(3){background:#e879f9}
+.theme-swatch.ocean{background:#142b49}.theme-swatch.ocean i:nth-child(1){background:#f0f7ff}.theme-swatch.ocean i:nth-child(2){background:#55a9e8}.theme-swatch.ocean i:nth-child(3){background:#77d6d0}
+.theme-swatch.forest{background:#173b32}.theme-swatch.forest i:nth-child(1){background:#f0fff7}.theme-swatch.forest i:nth-child(2){background:#5bc79a}.theme-swatch.forest i:nth-child(3){background:#c4e58c}
+.theme-swatch.sunset{background:#4a2630}.theme-swatch.sunset i:nth-child(1){background:#fff4e9}.theme-swatch.sunset i:nth-child(2){background:#ff9c69}.theme-swatch.sunset i:nth-child(3){background:#f3c66e}
