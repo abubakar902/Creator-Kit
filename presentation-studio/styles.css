@@ -43,3 +43,5 @@
 /* Keep element content scaling independent from its outer selection box. */
 .canvas-data-table{font-size:calc(clamp(8px,1.3vw,15px) * var(--element-content-scale,1))}.canvas-data-table th,.canvas-data-table td{padding:calc(4px * var(--element-content-scale,1)) calc(6px * var(--element-content-scale,1))}.canvas-bars{transform-origin:center center}
 .element-editor h4{margin:8px 0 0;color:#e6d6f7;font-size:12px;letter-spacing:.3px}
+
+.canvas-data-table{font-size:calc(clamp(8px,1.3vw,15px) * var(--element-content-scale,1))}.canvas-data-table th,.canvas-data-table td{padding:calc(4px * var(--element-content-scale,1)) calc(6px * var(--element-content-scale,1))}
