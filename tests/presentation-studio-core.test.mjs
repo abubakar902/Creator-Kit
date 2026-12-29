@@ -91,3 +91,16 @@ test("provides coordinated presentation themes and applies them across every sli
  assert.match(html,/Apply to all slides/);
  assert.match(html,/aria-pressed="true"/);
 });
+
+
+test("provides per-slide body typography controls across preview and exports",()=>{
+ const app=readFileSync(new URL("../presentation-studio/app.js",import.meta.url),"utf8");
+ const html=readFileSync(new URL("../presentation-studio/index.html",import.meta.url),"utf8");
+ assert.match(html,/id="slideBodyFontSize"/);assert.match(html,/id="slideBodyLineHeight"/);
+ assert.match(app,/style\.bodyFontSize/);assert.match(app,/style\.bodyLineHeight/);
+ assert.match(app,/body\.style\.fontSize=bodySize\+"px"/);assert.match(app,/body\.style\.lineHeight=lineHeight/);
+ assert.match(app,/bodyFontSize:Number\(\$\("slideBodyFontSize"\)\.value\)/);
+ assert.match(app,/pptxTextShape\(3,"Slide body"[\s\S]*bodyLineSpacing/);
+ assert.match(app,/--body-line-height:/);assert.match(app,/line-height:var\(--body-line-height\)/);
+ assert.match(app,/slideBodyFontSize"\)\.onchange=updateSlideStyle/);assert.match(app,/slideBodyLineHeight"\)\.onchange=updateSlideStyle/);
+});
