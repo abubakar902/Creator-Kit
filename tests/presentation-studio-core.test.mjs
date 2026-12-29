@@ -170,3 +170,14 @@ test("Presentation Studio loads authentication dynamically and validates app mod
  const result=spawnSync(process.execPath,["--check",appPath.pathname],{encoding:"utf8"});
  assert.equal(result.status,0,result.stderr||result.stdout||"Presentation Studio app.js failed syntax validation.");
 });
+
+test("provides editor keyboard shortcuts for save, history, slide duplication, ordering and presenting",()=>{
+ const app=readFileSync(new URL("../presentation-studio/app.js",import.meta.url),"utf8");
+ const html=readFileSync(new URL("../presentation-studio/index.html",import.meta.url),"utf8");
+ const styles=readFileSync(new URL("../presentation-studio/styles.css",import.meta.url),"utf8");
+ for(const pattern of [/key==="s"/,/key==="z"/,/key==="y"/,/key==="d"/,/event\.key==="Enter"/,/event\.key==="ArrowUp"/,/event\.key==="ArrowDown"/,/\$\("saveProject"\)\.click\(\)/,/\$\("duplicateSlide"\)\.click\(\)/,/restore\(history\[--historyAt\]\)/,/restore\(history\[++historyAt\]\)/,/startPresenter\(\)/])assert.match(app,pattern);
+ assert.match(app,/if\(typing\)return/);
+ for(const shortcut of ["Ctrl / ⌘ S","Ctrl / ⌘ Z","Ctrl / ⌘ Y","Ctrl / ⌘ D","Alt ↑ / ↓","Ctrl / ⌘ Enter"])assert.ok(html.includes(shortcut));
+ assert.match(html,/class="shortcut-hint" aria-label="Keyboard shortcuts"/);
+ assert.match(styles,/\.shortcut-hint/);assert.match(styles,/\.shortcut-hint kbd/);
+});
