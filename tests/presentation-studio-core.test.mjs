@@ -44,7 +44,7 @@ test("presentation elements support optional background boxes and resize handles
  assert.match(app,/boxColorWithOpacity/);
  assert.match(app,/opacityRow/);
  assert.match(app,/box:false/);
- assert.match(app,/mode:"content-resize"/);
+ assert.match(app,/mode:"proportional-resize"/);
 });
 
 
