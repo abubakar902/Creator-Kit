@@ -52,7 +52,7 @@ test("Storyboard dashboard stays hidden until Premium access verification and sa
  assert.match(html,/<main id="workspace" class="workspace" hidden>/);
  assert.match(css,/\[hidden\]\{display:none!important\}/);
  assert.match(js,/async function boot\(\)\{\$\("workspace"\)\.hidden=true/);
- assert.match(js,/await getAccountProfile\(\)/);
+ assert.match(js,/await withTimeout\(getAccountProfile\(\),15000/);
  assert.ok(js.indexOf("await refreshSaved();")<js.indexOf('$("workspace").hidden=false'));
  assert.ok(js.indexOf('$("workspace").hidden=false')<js.indexOf('$("stateScreen").hidden=true'));
  assert.match(js,/retryAccess/);
