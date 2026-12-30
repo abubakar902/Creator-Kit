@@ -72,3 +72,15 @@ test("reads compressed PDF object streams used by modern PDF files",async()=>{
  assert.equal(result.pageCount,1);
  assert.equal(result.slides[0].elements[0].content.text,"Compressed page");
 });
+
+test("editor exposes PDF import and replaces the preview deck with parsed slides",async()=>{
+ const {readFileSync}=await import("node:fs");
+ const editor=readFileSync(new URL("../presentation-studio/rebuild/editor.js",import.meta.url),"utf8");
+ const html=readFileSync(new URL("../presentation-studio/rebuild/index.html",import.meta.url),"utf8");
+ assert.match(editor,/import \{parsePdfForPresentation\} from "\.\/pdf-import\.js"/);
+ assert.match(editor,/parsePdfForPresentation\(file\)/);
+ assert.match(editor,/state\.doc\.slides=result\.slides/);
+ assert.match(editor,/setSelection\(\[\]\);commit\(\)/);
+ assert.match(html,/id="importPdfBtn"/);
+ assert.match(html,/id="pdfFile" type="file" accept="application\/pdf,\.pdf"/);
+});
