@@ -208,3 +208,11 @@ test("keeps selected element properties at the top of a persistent inspector",()
  assert.ok(styles.includes(".inspector.has-selected-element{max-height:none;overflow:visible"));
  assert.ok(styles.includes(".inspector.has-selected-element .element-editor{width:100%;min-width:0;grid-column:1/-1"));
 });
+
+
+test("keeps presentation bar charts fully opaque with high-contrast bars and labels",()=>{
+ const styles=readFileSync(new URL("../presentation-studio/styles.css",import.meta.url),"utf8");
+ assert.match(styles,/\.studio-element-chart \.canvas-bars\{background:#211832!important/);
+ assert.match(styles,/\.studio-element-chart \.canvas-bar\{background:linear-gradient\(180deg,#f19bff 0%,#bd83ff 48%,#9361ff 100%\)/);
+ assert.match(styles,/\.studio-element-chart \.canvas-bar-group small\{color:#fff;font-weight:750/);
+});
