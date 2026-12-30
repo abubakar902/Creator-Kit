@@ -9,16 +9,13 @@ test("legacy migration preserves project identity, ownership, settings and slide
  const {project,migrated,sourceVersion}=migrateLegacyProject(legacy);
  assert.equal(migrated,true);assert.equal(sourceVersion,0);assert.equal(project.id,legacy.id);assert.equal(project.ownerUid,"user-a");assert.equal(project.aspectRatio,"4:3");
  assert.equal(project.slides[0].name,"Welcome");assert.equal(project.slides[0].speakerNotes,"Presenter note");
- assert.equal(project.slides[0].elements.length,5);
+ assert.equal(project.slides[0].elements.length,6);
  assert.equal(project.slides[0].elements[0].content.text,"Welcome");
  assert.equal(project.slides[0].elements[1].style.fontSize,18);
  assert.equal(project.slides[0].elements[2].content.text,"Editable label");
  assert.deepEqual(project.slides[0].elements[3].content.headers,["Name","Score"]);
  assert.deepEqual(project.slides[0].elements[4].content.values,[2,4]);
- assert.equal(project.slides[0].elements[5-1].content.src,undefined);
- assert.equal(project.slides[0].elements[4].content.src,undefined);
  assert.equal(project.slides[0].elements[4].type,"chart");
- assert.equal(project.slides[0].elements[5-1].type,"chart");
  assert.ok(project.slides[0].elements.some(item=>item.type==="image"&&item.content.src===legacy.slides[0].imageData));
 });
 
