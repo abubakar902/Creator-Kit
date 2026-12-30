@@ -203,5 +203,5 @@ test("keeps the complete selected element properties panel visible and scrollabl
  assert.match(app,/inspector\.scrollTop=0/);
  assert.match(app,/inspector\.scrollIntoView\(\{behavior:"smooth",block:"start"\}\)/);
  assert.match(styles,/\.inspector\.has-selected-element\{max-height:none;overflow:visible/);
- assert.match(styles,/\.inspector\.has-selected-element \.element-editor\{width:100%;min-width:0;grid-column:1\/ -1|\.inspector\.has-selected-element \.element-editor\{width:100%;min-width:0;grid-column:1\/\/1/);
+ assert.match(styles,/\.inspector\.has-selected-element \.element-editor\{width:100%;min-width:0;grid-column:1\/-1/);
 });
