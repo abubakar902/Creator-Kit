@@ -39,7 +39,7 @@ test("detects embedded image objects and explains the current fidelity limitatio
  const pdf=new Blob(["%PDF-1.4\n1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj\n2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj\n3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R >> endobj\n4 0 obj << /Length 0 >> stream\n\nendstream endobj\n5 0 obj << /Type /XObject /Subtype /Image /Width 2 /Height 2 >> stream\nxx\nendstream endobj"],{type:"application/pdf"});
  const result=await parsePdfForPresentation(pdf);
  assert.equal(result.imageObjects,1);
- assert.ok(result.warnings.some(message=>message.includes("image extraction is not supported")));
+ assert.ok(result.warnings.some(message=>message.includes("could not be imported")));
 });
 
 test("imports embedded JPEG image XObjects as local editable image elements",async()=>{
