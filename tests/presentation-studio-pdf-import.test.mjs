@@ -71,3 +71,12 @@ test("editor exposes PDF import and the original/editable text mode switch",asyn
  assert.match(html,/src="\.\.\/vendor\/pdfjs\/pdf\.min\.js"/);
  assert.match(html,/id="pdfFile" type="file" accept="application\/pdf,\.pdf"/);
 });
+
+test("ships the PDF.js browser build, matching worker, and license locally",async()=>{
+ const {readFileSync,statSync}=await import("node:fs");
+ const root=new URL("../presentation-studio/vendor/pdfjs/",import.meta.url);
+ assert.ok(statSync(new URL("pdf.min.js",root)).size>100000);
+ assert.ok(statSync(new URL("pdf.worker.min.js",root)).size>500000);
+ assert.match(readFileSync(new URL("LICENSE",root),"utf8"),/Apache License/);
+ assert.match(readFileSync(new URL("README.md",root),"utf8"),/3\.2\.146/);
+});
