@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TrivexaAI Presentation Studio — Rebuild Preview</title>
+<link rel="stylesheet" href="./editor.css">
+</head>
+<body>
+<div class="studio-app" id="studioApp">
+<header class="topbar">
+<a class="brand" href="../index.html" aria-label="TrivexaAI"><span class="brand-mark">T</span><span><b>TrivexaAI</b><small>PRESENTATION STUDIO</small></span></a>
+<div class="project-name"><span class="status-dot"></span><input id="projectName" value="Untitled Presentation" aria-label="Presentation name"><small>Saved locally in this preview</small></div>
+<nav class="top-actions" aria-label="Main actions"><button id="undoBtn" class="icon-button" title="Undo" disabled>↶</button><button id="redoBtn" class="icon-button" title="Redo" disabled>↷</button><button id="addSlideBtn" class="quiet-button">＋ New slide</button><button id="presentBtn" class="quiet-button">▶ Present</button><button id="exportBtn" class="primary-button">Export</button></nav>
+</header>
+<div class="commandbar"><button class="command active" data-panel="insert">Insert</button><button class="command" data-panel="design">Design</button><button class="command" data-panel="arrange">Arrange</button><span class="command-divider"></span><span class="command-hint">Select an object to edit its properties · Drag to move · Use corner handle to resize</span><span class="spacer"></span><span class="zoom-label" id="zoomLabel">Fit · 100%</span><button id="zoomOut" class="icon-button">−</button><button id="zoomIn" class="icon-button">＋</button></div>
+<main class="workspace">
+<aside class="slide-rail" aria-label="Slides"><div class="rail-heading"><span>SLIDES</span><button id="railAddSlide" class="round-add" aria-label="Add slide">＋</button></div><div id="slideList" class="slide-list"></div><div class="rail-footer"><span id="slideCount">1 slide</span><span>16:9</span></div></aside>
+<section class="canvas-workspace" aria-label="Slide editor">
+<div class="canvas-toolbar"><div><span class="canvas-kicker">CANVAS</span><strong id="activeSlideName">Slide 01</strong></div><div class="canvas-tools"><button id="addTextBtn" class="quiet-button">T&nbsp; Text</button><button id="addShapeBtn" class="quiet-button">◇ Shape</button><button id="addChartBtn" class="quiet-button">▥ Chart</button></div></div>
+<div class="canvas-stage" id="canvasStage"><div id="slideCanvas" class="slide-canvas" role="application" aria-label="Editable presentation slide"></div></div>
+<div class="canvas-footer"><span id="selectionStatus">No object selected</span><span>Slide size · 16:9 widescreen</span></div>
+</section>
+<aside class="inspector" aria-label="Properties inspector"><div class="inspector-header"><div><span class="canvas-kicker">INSPECTOR</span><h2 id="inspectorTitle">Slide properties</h2></div><button id="clearSelection" class="icon-button" title="Back to slide">↩</button></div><div id="inspectorContent" class="inspector-content"></div></aside>
+</main>
+<footer class="statusbar"><span><i class="status-dot"></i> Rebuild preview · local only</span><span>Changes in this preview are not connected to existing saved projects.</span></footer>
+</div>
+<script type="module" src="./editor.js"></script>
+</body>
+</html>
