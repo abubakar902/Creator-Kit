@@ -200,11 +200,11 @@ test("keeps selected element properties at the top of a persistent inspector",()
  const app=readFileSync(new URL("../presentation-studio/app.js",import.meta.url),"utf8");
  const html=readFileSync(new URL("../presentation-studio/index.html",import.meta.url),"utf8");
  const styles=readFileSync(new URL("../presentation-studio/styles.css",import.meta.url),"utf8");
- assert.match(app,/inspector\.classList\.toggle\\("has-selected-element",!!item\\)/);
- assert.match(app,/slideProps\.hidden=false/);
- assert.match(app,/layers\.hidden=false/);
- assert.match(app,/panel\.hidden=!item/);
+ assert.ok(app.includes('inspector.classList.toggle("has-selected-element",!!item)'));
+ assert.ok(app.includes("slideProps.hidden=false"));
+ assert.ok(app.includes("layers.hidden=false"));
+ assert.ok(app.includes("panel.hidden=!item"));
  assert.ok(html.indexOf('id="elementEditor"')<html.indexOf('id="slideProperties"'));
- assert.match(styles,/\.inspector\.has-selected-element\\{max-height:none;overflow:visible/);
- assert.match(styles,/\.inspector\.has-selected-element \.element-editor\\{width:100%;min-width:0;grid-column:1\/-1/);
+ assert.ok(styles.includes(".inspector.has-selected-element{max-height:none;overflow:visible"));
+ assert.ok(styles.includes(".inspector.has-selected-element .element-editor{width:100%;min-width:0;grid-column:1/-1"));
 });
