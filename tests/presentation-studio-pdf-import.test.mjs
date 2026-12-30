@@ -6,7 +6,22 @@ function makePdf(){return new Blob(["%PDF-1.7\nfixture"],{type:"application/pdf"
 function mockPdfJs({numPages=1,textForPage=page=>[{str:"Editable PDF text",width:120,height:12,transform:[12,0,0,12,72,720],fontName:"f1"}],failure=null}={}){
  const calls={options:[],rendered:[],destroyed:false};
  globalThis.document={createElement(tag){assert.equal(tag,"canvas");return {width:0,height:0,getContext(){return {fillRect(){}};},toDataURL(type){assert.equal(type,"image/png");return "data:image/png;base64,UE5H";}};}};
- globalThis.pdfjsLib={GlobalWorkerOptions:{},getDocument(options){calls.options.push(options);return {promise:failure?Promise.reject(failure):Promise.resolve({numPages,getPage:async pageNumber=>({getViewport:({scale})=>({width:612*scale,height:792*scale,scale,convertToViewportPoint:(x,y)=>[x*scale,(792-y)*scale]}),render:({canvasContext,viewport})=>{calls.rendered.push({pageNumber,width:viewport.width,height:viewport.height});return {promise:Promise.resolve()};},getTextContent:async()=>({items:textForPage(pageNumber),styles:{f1:{fontFamily:"Arial"}}}),cleanup(){}}),destroy(){calls.destroyed=true;}};}}};
+ globalThis.pdfjsLib={
+  GlobalWorkerOptions:{},
+  getDocument(options){
+   calls.options.push(options);
+   const promise=failure?Promise.reject(failure):Promise.resolve({
+    numPages,
+    getPage:async pageNumber=>({
+     getViewport({scale}){return {width:612*scale,height:792*scale,scale,convertToViewportPoint:(x,y)=>[x*scale,(792-y)*scale]};},
+     render({canvasContext,viewport}){calls.rendered.push({pageNumber,width:viewport.width,height:viewport.height});return {promise:Promise.resolve()};},
+     getTextContent:async()=>({items:textForPage(pageNumber),styles:{f1:{fontFamily:"Arial"}}}),
+     cleanup(){}
+    })
+   });
+   return {promise,destroy(){calls.destroyed=true;}};
+  }
+ };
  return calls;
 }
 function cleanup(){delete globalThis.document;delete globalThis.pdfjsLib;}
