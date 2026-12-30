@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {createElement,createPresentation,createSlide,normalizeGeometry,normalizePresentation} from "../presentation-studio/engine/document-model.js";
-import {moveRect,normalizeRect,resizeRect,rectsIntersect,unionRects,snapValue} from "../presentation-studio/engine/geometry.js";
+import {moveRect,normalizeRect,resizeRect,rectsIntersect,unionRects,snapValue,snapRectToGuides} from "../presentation-studio/engine/geometry.js";
 import {DocumentHistory} from "../presentation-studio/engine/history.js";
 import {migrateLegacyProject} from "../presentation-studio/engine/migrate.js";
 
@@ -66,4 +66,15 @@ test("migrates a legacy project without mutating its source",()=>{
 test("does not re-migrate a current schema project",()=>{
  const current=createPresentation({id:"current"}),result=migrateLegacyProject(current);
  assert.equal(result.migrated,false);assert.equal(result.project.id,"current");
+});
+
+test("resizes from every edge and corner while retaining the opposite anchor",()=>{
+ for(const handle of ["nw","n","ne","e","se","s","sw","w"]){const r=resizeRect({x:.2,y:.2,width:.3,height:.2},handle,.04,.03);assert.ok(r.width>=.015&&r.height>=.015,handle);}
+ const east=resizeRect({x:.2,y:.2,width:.3,height:.2},"e",.1,0);assert.equal(east.x,.2);assert.ok(Math.abs(east.width-.4)<1e-9);
+});
+test("snaps object edges and centers to peer guides and slide center",()=>{
+ const result=snapRectToGuides({x:.493,y:.2,width:.2,height:.2},[{x:.1,y:.1,width:.2,height:.2}],.01);
+ assert.ok(result.guides.x.length>0);assert.ok(Math.abs(result.rect.x-.5)<1e-9);
+ const peer=snapRectToGuides({x:.302,y:.1,width:.1,height:.2},[{x:.1,y:.1,width:.2,height:.2}],.01);
+ assert.ok(Math.abs(peer.rect.x-.3)<1e-9);
 });
