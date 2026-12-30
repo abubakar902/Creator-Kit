@@ -11,3 +11,9 @@ import {readFile} from "node:fs/promises";
 const editor=await readFile(new URL("../presentation-studio/rebuild/editor.js",import.meta.url),"utf8");
 const html=await readFile(new URL("../presentation-studio/rebuild/index.html",import.meta.url),"utf8");
 test("editor wires shift selection, marquee, grouped dragging and arrange commands",()=>{for(const token of ["e.shiftKey","function startMarquee","state.selectedIds","geometries:Object.fromEntries","groupSelection","ungroupSelection","duplicateSelection","deleteSelection","alignElements","distributeElements"])assert.ok(editor.includes(token),"missing editor behavior: "+token);for(const id of ["groupBtn","ungroupBtn","duplicateBtn","deleteSelectionBtn","alignLeftBtn","alignCenterBtn","alignRightBtn","alignTopBtn","alignMiddleBtn","alignBottomBtn","distributeHBtn","distributeVBtn"])assert.ok(html.includes('id="'+id+'"'),"missing command "+id);});
+
+test("precision geometry controls and eight resize handles are wired in the editor",()=>{
+ for(const id of ["posX","posY","posW","posH","posRotation","lockAspect"])assert.ok(editor.includes(id),"missing geometry control "+id);
+ for(const direction of ["nw","n","ne","e","se","s","sw","w"])assert.ok(editor.includes('"'+direction+'"'),"missing resize direction "+direction);
+ assert.ok(editor.includes("snapRectToGuides"));assert.ok(editor.includes("alignment-guide"));
+});

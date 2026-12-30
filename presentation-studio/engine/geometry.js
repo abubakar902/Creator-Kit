@@ -50,3 +50,16 @@ export function snapValue(value,candidates=[],threshold=0.008) {
   for(const candidate of candidates){const d=Math.abs(v-num(candidate));if(d<=distance){best=num(candidate);distance=d;}}
   return best;
 }
+
+
+export function snapRectToGuides(rect, peers=[], threshold=0.008) {
+  const r=normalizeRect(rect), xTargets=[0,.5,1], yTargets=[0,.5,1];
+  for(const peer of peers){const p=normalizeRect(peer);xTargets.push(p.x,p.x+p.width/2,p.x+p.width);yTargets.push(p.y,p.y+p.height/2,p.y+p.height);}
+  const candidatesX=[{value:r.x,offset:0},{value:r.x+r.width/2,offset:r.width/2},{value:r.x+r.width,offset:r.width}];
+  const candidatesY=[{value:r.y,offset:0},{value:r.y+r.height/2,offset:r.height/2},{value:r.y+r.height,offset:r.height}];
+  let bestX=null,bestY=null;
+  for(const c of candidatesX)for(const target of xTargets){const delta=target-c.value;if(Math.abs(delta)<=threshold&&(!bestX||Math.abs(delta)<Math.abs(bestX.delta)))bestX={delta,target};}
+  for(const c of candidatesY)for(const target of yTargets){const delta=target-c.value;if(Math.abs(delta)<=threshold&&(!bestY||Math.abs(delta)<Math.abs(bestY.delta)))bestY={delta,target};}
+  const next={...r,x:clamp(r.x+(bestX?.delta||0),0,1-r.width),y:clamp(r.y+(bestY?.delta||0),0,1-r.height)};
+  return {rect:next,guides:{x:bestX?[bestX.target]:[],y:bestY?[bestY.target]:[]}};
+}
