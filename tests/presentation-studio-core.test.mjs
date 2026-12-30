@@ -216,3 +216,11 @@ test("keeps presentation bar charts fully opaque with high-contrast bars and lab
  assert.match(styles,/\.studio-element-chart \.canvas-bar\{background:linear-gradient\(180deg,#f19bff 0%,#bd83ff 48%,#9361ff 100%\)/);
  assert.match(styles,/\.studio-element-chart \.canvas-bar-group small\{color:#fff;font-weight:750/);
 });
+
+
+test("fills the complete bar chart element with an opaque plot surface",()=>{
+ const styles=readFileSync(new URL("../presentation-studio/styles.css",import.meta.url),"utf8");
+ assert.match(styles,/\.studio-element\.studio-element-chart\{background:#211832!important;opacity:1!important/);
+ assert.match(styles,/\.studio-element\.studio-element-chart \.canvas-bars\{display:flex;width:100%;height:100%;min-width:0;min-height:0;box-sizing:border-box/);
+ assert.match(styles,/\.studio-element\.studio-element-chart \.canvas-bar-group\{opacity:1!important\}/);
+});
