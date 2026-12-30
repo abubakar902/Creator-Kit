@@ -279,3 +279,12 @@ main{width:min(1440px,94%);padding-top:34px}
 
 /* Clear, top-to-bottom Presentation Studio inspector hierarchy */
 .slide-content-panel{display:grid;gap:10px;padding:2px 0 13px}.slide-content-panel>.eyebrow{margin-bottom:2px}.inspector-options{display:grid;gap:14px}.inspector-options>.design-check,.inspector-options>.slide-ai,.inspector-options>.visual-controls{margin:0}.inspector .theme-gallery{margin-top:16px;padding-top:15px;border-top:1px solid rgba(190,151,255,.2)}.inspector .theme-gallery-heading{align-items:flex-start;flex-wrap:wrap}
+
+
+/* Keep selected text, table and chart properties fully visible in the inspector. */
+.editor-layout{grid-template-columns:190px minmax(0,1fr) minmax(320px,350px)}
+.inspector.has-selected-element{max-height:none;overflow:visible;align-self:start}
+.inspector.has-selected-element .element-editor{width:100%;min-width:0;grid-column:1/-1;overflow:visible}
+.inspector.has-selected-element .element-editor label,.inspector.has-selected-element .element-editor input,.inspector.has-selected-element .element-editor textarea{min-width:0;max-width:100%}
+@media(max-width:1100px){.editor-layout{grid-template-columns:170px minmax(0,1fr)}.inspector.has-selected-element{max-height:none;overflow:visible;grid-column:1/-1}}
+@media(max-width:700px){.editor-layout{grid-template-columns:1fr}.inspector.has-selected-element{grid-column:1;max-height:none;overflow:visible}.inspector.has-selected-element .element-position-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
