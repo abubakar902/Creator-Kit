@@ -40,3 +40,20 @@ test("detects embedded image objects and explains the current fidelity limitatio
  assert.equal(result.imageObjects,1);
  assert.ok(result.warnings.some(message=>message.includes("image extraction is not supported")));
 });
+
+test("imports embedded JPEG image XObjects as local editable image elements",async()=>{
+ const parts=["%PDF-1.4\n",
+ "1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj\n",
+ "2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj\n",
+ "3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources 5 0 R /Contents 4 0 R >> endobj\n",
+ "4 0 obj << /Length 39 >> stream\nq 120 0 0 90 72 500 cm /Im0 Do Q\nendstream endobj\n",
+ "5 0 obj << /XObject 6 0 R >> endobj\n",
+ "6 0 obj << /Im0 7 0 R >> endobj\n",
+ "7 0 obj << /Type /XObject /Subtype /Image /Filter /DCTDecode /Width 1 /Height 1 /Length 4 >> stream\n",
+ String.fromCharCode(255,216,255,217),"\nendstream endobj\n%%EOF"];
+ const result=await parsePdfForPresentation(new Blob(parts,{type:"application/pdf"}));
+ const image=result.slides[0].elements.find(element=>element.type==="image");
+ assert.equal(result.imagesImported,1);
+ assert.match(image.content.src,/^data:image\/jpeg;base64,/);
+ assert.ok(image.geometry.width>0&&image.geometry.height>0);
+});
