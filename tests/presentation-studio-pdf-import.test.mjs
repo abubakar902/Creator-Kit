@@ -66,7 +66,7 @@ test("reads compressed PDF object streams used by modern PDF files",async()=>{
  const body=definitions.join(" ")+" ";const first=header.length;const compressed=deflateSync(Buffer.from(header+body,"latin1"));
  const parts=["%PDF-1.5\n",
   "4 0 obj << /Length 47 >> stream\nBT /F1 18 Tf 60 700 Td (Compressed page) Tj ET\nendstream endobj\n",
-  \`5 0 obj << /Type /ObjStm /N 3 /First \${first} /Filter /FlateDecode /Length \${compressed.length} >> stream\n\`,
+  `5 0 obj << /Type /ObjStm /N 3 /First ${first} /Filter /FlateDecode /Length ${compressed.length} >> stream\n`,
   compressed,"\nendstream endobj\n%%EOF"];
  const result=await parsePdfForPresentation(new Blob(parts,{type:"application/pdf"}));
  assert.equal(result.pageCount,1);
