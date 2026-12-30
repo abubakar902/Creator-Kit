@@ -37,6 +37,16 @@ function parseObjects(source){
  }
  return objects;
 }
+async function expandObjectStreams(objects){
+ const containers=[...objects.values()].filter(object=>/\/Type\s*\/ObjStm\b/.test(object.dict));
+ for(const container of containers){
+  try{
+   const count=Number(container.dict.match(/\/N\s+(\d+)/)?.[1]),first=Number(container.dict.match(/\/First\s+(\d+)/)?.[1]);if(!count||!Number.isFinite(first))continue;
+   const decoded=await streamText(container),header=decoded.slice(0,first).trim().split(/\s+/).map(Number);if(header.length<count*2)continue;
+   for(let index=0;index<count;index++){const objectId=header[index*2],offset=header[index*2+1],next=index+1<count?header[(index+1)*2+1]:decoded.length-first;if(!Number.isFinite(objectId)||!Number.isFinite(offset))continue;const body=decoded.slice(first+offset,first+next).trim();if(body&&!objects.has(objectId))objects.set(objectId,{dict:body,stream:null,raw:body});}
+  }catch{}
+ }
+}
 function refsFrom(value){return [...value.matchAll(/(\d+)\s+\d+\s+R/g)].map(m=>Number(m[1]));}
 function pageRefs(objects){
  const catalog=[...objects.values()].find(o=>/\/Type\s*\/Catalog\b/.test(o.dict));if(!catalog)return [...objects.entries()].filter(([,o])=>/\/Type\s*\/Page(?!s)\b/.test(o.dict)).map(([id])=>id);
@@ -89,7 +99,7 @@ export async function parsePdfForPresentation(file){
  const bytes=new Uint8Array(await file.arrayBuffer());const source=latin1(bytes);
  if(!source.startsWith("%PDF-"))throw new Error("This file is not a valid PDF document.");
  if(/\/Encrypt\b/.test(source))throw new Error("Password-protected PDFs cannot be imported. Remove the password and try again.");
- const objects=parseObjects(source);if(!objects.size)throw new Error("The PDF structure could not be read.");
+ const objects=parseObjects(source);if(!objects.size)throw new Error("The PDF structure could not be read.");await expandObjectStreams(objects);
  const pages=pageRefs(objects);if(!pages.length)throw new Error("No readable pages were found in this PDF.");
  if(pages.length>150)throw new Error("This preview supports up to 150 PDF pages at a time.");
  const imageObjects=[...objects.values()].filter(o=>/\/Subtype\s*\/Image\b/.test(o.dict)).length;
