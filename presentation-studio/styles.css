@@ -293,3 +293,9 @@ main{width:min(1440px,94%);padding-top:34px}
 .studio-element-chart .canvas-bars{background:#211832!important;border:1px solid #72539a;box-shadow:inset 0 1px rgba(255,255,255,.08),0 2px 8px rgba(16,8,28,.16);opacity:1}
 .studio-element-chart .canvas-bar{background:linear-gradient(180deg,#f19bff 0%,#bd83ff 48%,#9361ff 100%);box-shadow:0 0 9px rgba(184,125,255,.32);opacity:1}
 .studio-element-chart .canvas-bar-group small{color:#fff;font-weight:750;text-shadow:0 1px 3px rgba(0,0,0,.55);opacity:1}
+
+/* Make the chart object and its plot area occupy the full selected box. */
+.studio-element.studio-element-chart{background:#211832!important;opacity:1!important;color:#fff!important}
+.studio-element.studio-element-chart .canvas-bars{display:flex;width:100%;height:100%;min-width:0;min-height:0;box-sizing:border-box;align-items:flex-end;background:#211832!important;opacity:1!important}
+.studio-element.studio-element-chart .canvas-bar-group{opacity:1!important}
+.studio-element.studio-element-chart .canvas-bar{opacity:1!important;filter:none}
