@@ -97,10 +97,10 @@ export async function parsePdfForPresentation(file){
  const imported=[];let extracted=0,unsupportedStreams=0,imagesImported=0;
  for(let index=0;index<pages.length;index++){
   const page=objects.get(pages[index]);const box=pageBox(page.dict);let ids=refsFrom(page.dict.match(/\/Contents\s*(\[[\s\S]*?\]|\d+\s+\d+\s+R)/)?.[1]||"");
-  const textItems=[];
+  const textItems=[];let contentSources=[];
   for(const id of ids){const obj=objects.get(id);if(!obj?.stream)continue;try{const content=await streamText(obj);contentSources.push(content);textItems.push(...textRuns(content));}catch{unsupportedStreams++;}}
   const elements=textItems.map((item,i)=>{const size=clamp(item.fontSize,8,72);const x=clamp((item.x-box.x)/box.width,0,.94);const y=clamp(1-(item.y-box.y)/box.height-size/box.height,0,.94);const width=clamp(Math.max(.08,Math.min(.94-x,(item.text.length*size*.52)/box.width)),.08,.94-x);const height=clamp(Math.max(.035,size*1.55/box.height),.035,.2);return {id:"pdf_"+(index+1)+"_"+(i+1),type:"text",name:"PDF text "+(i+1),geometry:{x,y,width,height,rotation:0},style:{fontSize:size,fontWeight:400,color:"#251637",fontFamily:"Arial",lineHeight:1.15},content:{text:item.text},visible:true,locked:false,zIndex:i};});
-  extracted+=elements.length;
+  const resources=imageResources(page,objects);const imageElements=contentSources.flatMap(source=>imagePlacements(source,resources,objects,box,index,elements.length));imagesImported+=imageElements.length;elements.push(...imageElements);extracted+=textItems.length;
   imported.push({name:"Page "+(index+1),background:{type:"solid",color:"#ffffff"},elements,speakerNotes:"Imported from PDF. Text is editable; unsupported vector/image content may not be represented.",metadata:{sourcePage:index+1,pageWidth:box.width,pageHeight:box.height}});
  }
  const warnings=[];if(!extracted)warnings.push("No editable text was detected. This PDF may contain scanned pages, outlined text, or unsupported compression.");if(imageObjects>imagesImported)warnings.push((imageObjects-imagesImported)+" embedded image object(s) could not be imported (only JPEG image streams with simple placement are currently supported).");if(unsupportedStreams)warnings.push(unsupportedStreams+" compressed content stream(s) could not be decoded in this browser.");if(imported.some(p=>!p.elements.length))warnings.push("One or more pages contain no extractable text and were imported as blank editable slides.");
