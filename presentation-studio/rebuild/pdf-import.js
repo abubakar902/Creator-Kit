@@ -31,7 +31,7 @@ async function inflateStream(bytes){
 function parseObjects(source){
  const objects=new Map();const re=/(\d+)\s+\d+\s+obj\b/g;let m;
  while((m=re.exec(source))){const start=re.lastIndex,end=source.indexOf("endobj",start);if(end<0)break;const body=source.slice(start,end);const marker=body.indexOf("stream");
-  if(marker>=0){let dataStart=marker+6;if(body[dataStart]==="\r"&&body[dataStart+1]==="\n")dataStart+=2;else if(body[dataStart]==="\n"||body[dataStart]==="\r")dataStart++;let dataEnd=body.lastIndexOf("endstream");let raw=body.slice(dataStart,dataEnd<0?body.length:dataEnd);objects.set(Number(m[1]),{dict:body.slice(0,marker),stream:raw,raw:body});}
+  if(marker>=0){let dataStart=marker+6;if(body[dataStart]==="\r"&&body[dataStart+1]==="\n")dataStart+=2;else if(body[dataStart]==="\n"||body[dataStart]==="\r")dataStart++;let dataEnd=body.lastIndexOf("endstream");const declaredLength=Number(body.match(/\/Length\s+(\d+)/)?.[1]);let raw=Number.isFinite(declaredLength)&&declaredLength>=0?body.slice(dataStart,dataStart+declaredLength):body.slice(dataStart,dataEnd<0?body.length:dataEnd).replace(/[\r\n]+$/,"");objects.set(Number(m[1]),{dict:body.slice(0,marker),stream:raw,raw:body});}
   else objects.set(Number(m[1]),{dict:body,stream:null,raw:body});
   re.lastIndex=end+6;
  }
@@ -65,8 +65,7 @@ function base64(bytes){
 }
 function imageResources(page,objects){
  let resources=page.dict;const resourceRef=refsFrom(page.dict.match(/\/Resources\s*(\d+\s+\d+\s+R)/)?.[1]||"")[0];if(resourceRef)resources=objects.get(resourceRef)?.dict||resources;
- const xObjectRef=refsFrom(resources.match(/\/XObject\s*(\d+\s+\d+\s+R)/)?.[1]||"")[0];if(xObjectRef)resources=objects.get(xObjectRef)?.dict||resources;
- const section=resources.match(/\/XObject\s*<<([\s\S]*?)>>/)?.[1]||"";
+ const xObjectRef=refsFrom(resources.match(/\/XObject\s*(\d+\s+\d+\s+R)/)?.[1]||"")[0];let section="";if(xObjectRef)section=objects.get(xObjectRef)?.dict||"";else section=resources.match(/\/XObject\s*<<([\s\S]*?)>>/)?.[1]||"";
  return new Map([...section.matchAll(/\/([A-Za-z0-9_.+-]+)\s+(\d+)\s+\d+\s+R/g)].map(m=>[m[1],Number(m[2])]));
 }
 function imagePlacements(content,resources,objects,box,pageIndex,startZ){
