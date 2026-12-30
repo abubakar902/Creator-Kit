@@ -18,3 +18,7 @@
 
 /* Phase 9 — AI assistant */
 .ai-assistant-section{border:1px solid #a879d955;background:linear-gradient(145deg,#9b6cff12,#e879f90a);border-radius:12px;padding:12px;margin-bottom:12px}.ai-assistant-section h3{margin-top:0}.ai-assistant-section .primary-button{width:100%;justify-content:center}.ai-status{min-height:14px;margin:8px 0 0;color:var(--muted);font-size:10px;line-height:1.5}.ai-assistant-section textarea{min-height:72px;resize:vertical}
+
+#pdfImportStatus{color:#c8b6dd;font-size:11px;max-width:360px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#pdfFile{display:none}
+#importPdfBtn:disabled{opacity:.55;cursor:wait}
