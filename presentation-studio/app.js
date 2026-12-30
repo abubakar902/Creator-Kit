@@ -54,6 +54,7 @@ function renderLayerPanel(slide){
 function renderElementInspector(slide){
  const panel=$("elementEditor"),slideProps=$("slideProperties"),layers=$("layersPanel"),note=$("inspectorNote"),item=(slide.elements||[]).find(entry=>entry.id===selectedElementId);
  panel.replaceChildren();panel.hidden=!item;
+ const inspector=panel.closest(".inspector");if(inspector){inspector.classList.toggle("has-selected-element",!!item);if(item){inspector.scrollTop=0;if(window.matchMedia("(max-width:1100px)").matches)inspector.scrollIntoView({behavior:"smooth",block:"start"});}}
  if(slideProps)slideProps.hidden=!!item;if(layers)layers.hidden=!!item;if(note)note.hidden=!!item;
  if(!item)return;
  const back=document.createElement("button");back.type="button";back.className="secondary";back.textContent="← Back to slide";back.onclick=()=>{selectedElementId=null;renderSlideElements(slide)};panel.append(back);
