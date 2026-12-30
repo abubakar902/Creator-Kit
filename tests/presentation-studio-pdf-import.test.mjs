@@ -46,7 +46,7 @@ test("imports embedded JPEG image XObjects as local editable image elements",asy
  "1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj\n",
  "2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj\n",
  "3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources 5 0 R /Contents 4 0 R >> endobj\n",
- "4 0 obj << /Length 39 >> stream\nq 120 0 0 90 72 500 cm /Im0 Do Q\nendstream endobj\n",
+ "4 0 obj << /Length 33 >> stream\nq 120 0 0 90 72 500 cm /Im0 Do Q\nendstream endobj\n",
  "5 0 obj << /XObject 6 0 R >> endobj\n",
  "6 0 obj << /Im0 7 0 R >> endobj\n",
  "7 0 obj << /Type /XObject /Subtype /Image /Filter /DCTDecode /Width 1 /Height 1 /Length 4 >> stream\n",
