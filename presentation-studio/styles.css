@@ -288,3 +288,6 @@ main{width:min(1440px,94%);padding-top:34px}
 .inspector.has-selected-element .element-editor label,.inspector.has-selected-element .element-editor input,.inspector.has-selected-element .element-editor textarea{min-width:0;max-width:100%}
 @media(max-width:1100px){.editor-layout{grid-template-columns:170px minmax(0,1fr)}.inspector.has-selected-element{max-height:none;overflow:visible;grid-column:1/-1}}
 @media(max-width:700px){.editor-layout{grid-template-columns:1fr}.inspector.has-selected-element{grid-column:1;max-height:none;overflow:visible}.inspector.has-selected-element .element-position-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* On tablet and mobile, bring selected object properties above the canvas so they cannot be pushed below the viewport. */
+@media(max-width:1100px){.editor-layout:has(.inspector.has-selected-element){display:flex;flex-direction:column;align-items:stretch}.editor-layout:has(.inspector.has-selected-element)>.inspector{order:-1;width:100%;grid-column:auto;max-height:none;overflow:visible}.editor-layout:has(.inspector.has-selected-element)>.slide-rail{order:0}.editor-layout:has(.inspector.has-selected-element)>.slide-workspace{order:1}}

@@ -208,3 +208,10 @@ test("keeps selected element properties at the top of a persistent inspector",()
  assert.ok(styles.includes(".inspector.has-selected-element{max-height:none;overflow:visible"));
  assert.ok(styles.includes(".inspector.has-selected-element .element-editor{width:100%;min-width:0;grid-column:1/-1"));
 });
+
+test("shows selected element properties above the slide canvas on tablet and mobile",()=>{
+ const styles=readFileSync(new URL("../presentation-studio/styles.css",import.meta.url),"utf8");
+ assert.match(styles,/@media\(max-width:1100px\)\{\.editor-layout:has\(\.inspector\.has-selected-element\)\{display:flex;flex-direction:column/);
+ assert.match(styles,/\.editor-layout:has\(\.inspector\.has-selected-element\)>.inspector\{order:-1;width:100%;grid-column:auto;max-height:none;overflow:visible\}/);
+ assert.match(styles,/\.editor-layout:has\(\.inspector\.has-selected-element\)>.slide-workspace\{order:1\}/);
+});
