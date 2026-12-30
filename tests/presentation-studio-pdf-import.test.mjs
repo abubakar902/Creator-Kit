@@ -27,8 +27,8 @@ test("renders every PDF page locally and retains editable text as a separate lay
  assert.equal(calls.options[0].isEvalSupported,false);
  assert.match(calls.options[0].data.constructor.name,/Uint8Array/);
  assert.match(calls.options[0].data.byteLength+"","\\d+");
- assert.match(calls.options[0].isEvalSupported+"","false");
- assert.match(calls.options[0].enableXfa+"","true");
+ assert.equal(calls.options[0].isEvalSupported,false);
+ assert.equal(calls.options[0].enableXfa,true);
  assert.equal(calls.destroyed,true);
 });
 
