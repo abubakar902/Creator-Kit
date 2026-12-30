@@ -26,3 +26,12 @@
 #pdfImportStatus{max-width:360px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #pdfTextModeBtn[hidden]{display:none!important}
 #pdfTextModeBtn{border-color:rgba(169,104,231,.45);color:#e3c9ff}
+
+.top-actions{position:relative}
+.export-menu{position:absolute;right:18px;top:64px;z-index:80;min-width:220px;padding:8px;border:1px solid rgba(169,104,231,.4);border-radius:14px;background:#211832;box-shadow:0 16px 42px rgba(0,0,0,.38);display:grid;gap:5px}
+.export-menu[hidden]{display:none!important}
+.export-menu button{border:0;border-radius:9px;padding:10px 12px;text-align:left;background:transparent;color:#f7f2ff;font:inherit;cursor:pointer}
+.export-menu button:hover,.export-menu button:focus-visible{background:rgba(169,104,231,.2);outline:none}
+.export-menu button:disabled{opacity:.5;cursor:wait}
+#exportBtn[aria-expanded="true"]{border-color:#a968e7}
+#pdfImportStatus{max-width:420px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
