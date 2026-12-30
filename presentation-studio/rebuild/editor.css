@@ -35,3 +35,30 @@
 .export-menu button:disabled{opacity:.5;cursor:wait}
 #exportBtn[aria-expanded="true"]{border-color:#a968e7}
 #pdfImportStatus{max-width:420px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+
+/* Phase 13 — Presenter, motion and review */
+.presenter-overlay{display:flex;flex-direction:column;align-items:stretch;justify-content:space-between;gap:12px;padding:18px 24px;background:#08060d;overflow:auto}
+.present-toolbar,.present-controls{display:flex;align-items:center;justify-content:space-between;gap:12px;flex:none}
+.present-toolbar strong,.present-controls span{font-size:12px;color:#c9bdd8}
+.present-toolbar>div{display:flex;gap:8px}
+.present-stage{flex:1;min-height:0;display:grid;place-items:center;overflow:hidden}
+.present-slide{width:min(100%,1600px);max-height:calc(100vh - 170px);box-shadow:0 18px 70px #0009;overflow:hidden}
+.presenter-object{cursor:default;user-select:text}
+.present-notes{flex:none;max-height:22vh;overflow:auto;width:min(100%,1000px);margin:0 auto;padding:14px 18px;border:1px solid #59456f;border-radius:12px;background:#1b1427;color:#f1e9fb;font-size:14px;line-height:1.6;white-space:pre-wrap}
+.present-notes[hidden]{display:none}
+.present-controls{width:min(100%,1000px);margin:0 auto}
+.present-transition-fade{animation:presentFade var(--present-duration,.4s) ease both}
+.present-transition-slide{animation:presentSlide var(--present-duration,.4s) ease both}
+.present-transition-zoom{animation:presentZoom var(--present-duration,.4s) ease both}
+.present-transition-wipe{animation:presentWipe var(--present-duration,.4s) ease both}
+@keyframes presentFade{from{opacity:0}to{opacity:1}}
+@keyframes presentSlide{from{opacity:.35;transform:translateX(4%)}to{opacity:1;transform:translateX(0)}}
+@keyframes presentZoom{from{opacity:.3;transform:scale(.94)}to{opacity:1;transform:scale(1)}}
+@keyframes presentWipe{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+.coach-results{margin-top:10px;color:#cfc2df;font-size:10px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere}
+.coach-results ul{padding-left:18px;margin:8px 0 0}
+.coach-results li{margin:5px 0}
+.coach-results strong{color:#f0e5ff}
+@media(max-width:680px){.presenter-overlay{padding:12px}.present-toolbar strong,.present-controls span{font-size:10px}.present-stage{min-height:240px}.present-slide{max-height:calc(100vh - 190px)}.present-notes{max-height:25vh;font-size:12px}.present-controls .quiet-button,.present-toolbar .quiet-button{padding:8px;font-size:10px}}
+@media(prefers-reduced-motion:reduce){.present-transition-fade,.present-transition-slide,.present-transition-zoom,.present-transition-wipe{animation:none}}
