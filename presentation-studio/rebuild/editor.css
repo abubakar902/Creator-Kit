@@ -21,4 +21,4 @@
 
 #pdfImportStatus{color:#c8b6dd;font-size:11px;max-width:360px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #pdfFile{display:none}
-#pdfImportBtn:disabled{opacity:.55;cursor:wait}
+#importPdfBtn:disabled{opacity:.55;cursor:wait}
