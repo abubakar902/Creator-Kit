@@ -12,3 +12,8 @@ test("editor exposes table and local image insertion",()=>{assert.match(html,/id
 test("text inspector includes typography controls",()=>{for(const id of ["fontFamily","fontSize","fontColor","fontWeight","textAlign","lineHeight","letterSpacing","fontStyle","textDecoration"])assert.ok(js.includes('id="'+id+'"'),"missing "+id);});
 test("rendered tables, charts and images have responsive visual styling",()=>{assert.match(css,/\.slide-table/);assert.match(css,/\.chart-plot/);assert.match(css,/\.slide-image/);});
 test("local image insertion stays browser-local and does not add external storage",()=>{assert.doesNotMatch(js,/fetch\(|firebase|workers\.dev|indexedDB|localStorage/i);});
+
+test("contextual inspector exposes shape chart table and image controls",()=>{for(const id of ["shapeColor","shapeStroke","shapeStrokeWidth","shapeOpacity","shapeRadius","shapeDash","chartType","chartTitle","chartLabels","chartValues","chartPalette","chartShowLegend","chartShowValues","chartGrid","tableRows","tableColumns","tableHeaders","tableData","tableHeaderFill","tableCellFill","tableBorderColor","tableAlternate","imageAlt","imageFit","replaceImage"])assert.ok(js.includes('id="'+id+'"'),"missing "+id);});
+test("chart and table editing helpers are connected",()=>{for(const token of ["updateChartData","resizeTable","updateImageContent","normalizeShapeStyle"])assert.ok(js.includes(token));});
+test("renderer supports pie donut line area chart types and legends",()=>{for(const token of ['type==="pie"','type==="donut"','type==="line"','type==="area"',"chart-legend","chart-value"])assert.ok(renderer.includes(token));});
+test("table renderer applies configurable cell borders",()=>{assert.match(renderer,/style\.borderColor/);});
