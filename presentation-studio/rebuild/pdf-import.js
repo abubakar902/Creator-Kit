@@ -59,7 +59,7 @@ function textRuns(content){
  return runs;
 }
 async function streamText(object){
- if(!object?.stream)return "";let bytes=new TextEncoder().encode(object.stream);
+ if(!object?.stream)return "";let bytes=Uint8Array.from(object.stream,character=>character.charCodeAt(0)&255);
  if(/\/FlateDecode\b/.test(object.dict)){bytes=await inflateStream(bytes);}
  return latin1(bytes);
 }
