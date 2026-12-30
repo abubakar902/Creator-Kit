@@ -51,9 +51,10 @@ function readAllProjects(db){
  * original records are never updated or deleted. Backup + converted copy are
  * committed together in the rebuild database transaction.
  */
-export async function migrateOwnedProjects({sourceDb,targetDb,ownerUid}){
+export async function migrateOwnedProjects({sourceDb,targetDb,ownerUid,premiumAccess}){
   if(!sourceDb||!targetDb)throw new Error("Both the existing and rebuild project databases are required.");
   if(!ownerUid||typeof ownerUid!=="string")throw new Error("A signed-in account is required before migrating saved presentations.");
+  if(premiumAccess!==true)throw new Error("Premium Projects access must be verified before migrating saved presentations.");
   const legacyProjects=await readAllProjects(sourceDb);
   const candidates=legacyProjects.filter(item=>item?.ownerUid===ownerUid);
   const results=[];
@@ -89,8 +90,9 @@ export async function migrateOwnedProjects({sourceDb,targetDb,ownerUid}){
   return {scanned:legacyProjects.length,owned:candidates.length,results};
 }
 
-export async function rollbackOwnedProject({targetDb,projectId,ownerUid}){
+export async function rollbackOwnedProject({targetDb,projectId,ownerUid,premiumAccess}){
   if(!targetDb||!projectId||!ownerUid)throw new Error("A project, account and rebuild database are required for rollback.");
+  if(premiumAccess!==true)throw new Error("Premium Projects access must be verified before rolling back a saved presentation.");
   return new Promise((resolve,reject)=>{
     const tx=targetDb.transaction(["projects",MIGRATION_BACKUP_STORE],"readwrite");
     const projects=tx.objectStore("projects"),backups=tx.objectStore(MIGRATION_BACKUP_STORE);
