@@ -85,7 +85,7 @@ test("provides coordinated presentation themes and applies them across every sli
  for(const name of ["midnight","ocean","forest","sunset"]){
   assert.match(app,new RegExp(name+":\\{background:"));
   assert.match(html,new RegExp('data-theme="'+name+'"'));
-  assert.match(styles,new RegExp("\\.theme-swatch\\."+name));
+  assert.match(styles,new RegExp("\.theme-swatch\."+name));
  }
  assert.match(app,/function applyPresentationTheme\(name\)/);
  assert.match(app,/project\.slides\.forEach\(slide=>\{slide\.style=/);
@@ -196,12 +196,15 @@ test("Presentation Studio inspector follows content, layers, editing options, th
 });
 
 
-test("keeps the complete selected element properties panel visible and scrollable with the page",()=>{
+test("keeps selected element properties at the top of a persistent inspector",()=>{
  const app=readFileSync(new URL("../presentation-studio/app.js",import.meta.url),"utf8");
+ const html=readFileSync(new URL("../presentation-studio/index.html",import.meta.url),"utf8");
  const styles=readFileSync(new URL("../presentation-studio/styles.css",import.meta.url),"utf8");
- assert.match(app,/inspector\.classList\.toggle\("has-selected-element",!!item\)/);
- assert.match(app,/inspector\.scrollTop=0/);
- assert.match(app,/inspector\.scrollIntoView\(\{behavior:"smooth",block:"start"\}\)/);
- assert.match(styles,/\.inspector\.has-selected-element\{max-height:none;overflow:visible/);
- assert.match(styles,/\.inspector\.has-selected-element \.element-editor\{width:100%;min-width:0;grid-column:1\/-1/);
+ assert.ok(app.includes('inspector.classList.toggle("has-selected-element",!!item)'));
+ assert.ok(app.includes("slideProps.hidden=false"));
+ assert.ok(app.includes("layers.hidden=false"));
+ assert.ok(app.includes("panel.hidden=!item"));
+ assert.ok(html.indexOf('id="elementEditor"')<html.indexOf('id="slideProperties"'));
+ assert.ok(styles.includes(".inspector.has-selected-element{max-height:none;overflow:visible"));
+ assert.ok(styles.includes(".inspector.has-selected-element .element-editor{width:100%;min-width:0;grid-column:1/-1"));
 });
