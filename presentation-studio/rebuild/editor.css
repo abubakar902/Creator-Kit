@@ -22,3 +22,7 @@
 #pdfImportStatus{color:#c8b6dd;font-size:11px;max-width:360px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #pdfFile{display:none}
 #importPdfBtn:disabled{opacity:.55;cursor:wait}
+
+#pdfImportStatus{max-width:360px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#pdfTextModeBtn[hidden]{display:none!important}
+#pdfTextModeBtn{border-color:rgba(169,104,231,.45);color:#e3c9ff}
