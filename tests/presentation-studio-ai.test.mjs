@@ -1,0 +1,7 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {buildSlidePrompt,buildTextPrompt,parseSlideDraft,extractAIText} from "../presentation-studio/rebuild/ai.js";
+test("slide prompt carries instruction, current slide context and factual guardrails",()=>{const p=buildSlidePrompt({instruction:"Explain solar energy",slideTitle:"Clean energy",slideText:"Sunlight becomes electricity",speakerNotes:"Audience: beginners"});assert.match(p,/Explain solar energy/);assert.match(p,/Clean energy/);assert.match(p,/beginners/);assert.match(p,/Do not invent statistics/);});
+test("text prompt supports safe editing actions and slide context",()=>{const p=buildTextPrompt({action:"shorten",text:"Long source text",slideTitle:"Overview",slideContext:"Renewable energy"});assert.match(p,/more concise/);assert.match(p,/Overview/);assert.match(p,/Long source text/);});
+test("parses valid JSON slide drafts and safely rejects malformed or incomplete output",()=>{assert.deepEqual(parseSlideDraft('{"title":"Solar","body":"Clean power"}'),{title:"Solar",body:"Clean power"});assert.deepEqual(parseSlideDraft('Here is JSON: {"title":"A","body":"B"}'),{title:"A",body:"B"});assert.equal(parseSlideDraft('{"title":"Only title"}'),null);assert.equal(parseSlideDraft("not json"),null);});
+test("extracts text from supported Worker response shapes",()=>{assert.equal(extractAIText({text:"  hello  "}),"hello");assert.equal(extractAIText({output:"world"}),"world");assert.equal(extractAIText(" raw "),"raw");});
