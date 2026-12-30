@@ -27,11 +27,11 @@ test("moves objects while keeping them inside slide bounds",()=>{
 });
 test("resizes east and south edges without scaling inner content",()=>{
  const result=resizeRect({x:.2,y:.2,width:.3,height:.2},"se",.1,.1);
- assert.equal(result.width,.4);assert.equal(result.height,.3);assert.equal(result.x,.2);assert.equal(result.y,.2);
+ assert.ok(Math.abs(result.width-.4)<1e-9);assert.ok(Math.abs(result.height-.3)<1e-9);assert.equal(result.x,.2);assert.equal(result.y,.2);
 });
 test("resizes west and north edges while preserving opposite corner",()=>{
  const result=resizeRect({x:.2,y:.2,width:.3,height:.2},"nw",-.1,-.05);
- assert.equal(result.x,.1);assert.equal(result.y,.15);assert.ok(Math.abs(result.x+result.width-.5)<1e-9);assert.ok(Math.abs(result.y+result.height-.4)<1e-9);
+ assert.ok(Math.abs(result.x-.1)<1e-9);assert.ok(Math.abs(result.y-.15)<1e-9);assert.ok(Math.abs(result.x+result.width-.5)<1e-9);assert.ok(Math.abs(result.y+result.height-.4)<1e-9);
 });
 test("respects minimum resize dimensions",()=>{
  const result=resizeRect({x:.2,y:.2,width:.2,height:.2},"se",-.8,-.8);
@@ -43,7 +43,7 @@ test("locks aspect ratio when requested",()=>{
 });
 test("detects intersecting rectangles and calculates multi-selection bounds",()=>{
  assert.equal(rectsIntersect({x:0,y:0,width:.5,height:.5},{x:.4,y:.4,width:.2,height:.2}),true);
- assert.deepEqual(unionRects([{x:.1,y:.2,width:.2,height:.2},{x:.5,y:.4,width:.1,height:.2}]),{x:.1,y:.2,width:.5,height:.4,rotation:0});
+ const bounds=unionRects([{x:.1,y:.2,width:.2,height:.2},{x:.5,y:.4,width:.1,height:.2}]);assert.ok(Math.abs(bounds.x-.1)<1e-9);assert.ok(Math.abs(bounds.y-.2)<1e-9);assert.ok(Math.abs(bounds.width-.5)<1e-9);assert.ok(Math.abs(bounds.height-.4)<1e-9);assert.equal(bounds.rotation,0);
 });
 test("snaps values only inside the configured threshold",()=>{
  assert.equal(snapValue(.497,[.5],.01),.5);assert.equal(snapValue(.47,[.5],.01),.47);
