@@ -54,7 +54,7 @@ export async function parsePdfForPresentation(file){
    const imageSource=canvasDataUrl(canvas);
    if(!imageSource)throw new Error("A PDF page could not be rendered as a local image.");
    const imageId="pdf_"+pageNumber+"_original";
-   const image={id:imageId,type:"image",name:"Original PDF page",geometry:{x:0,y:0,width:1,height:1,rotation:0},style:{},content:{src:imageSource,alt:"Original PDF page "+pageNumber,fit:"fill"},visible:true,locked:true,zIndex:0};
+   const image={id:imageId,type:"image",name:"Original PDF page",geometry:{x:0,y:0,width:1,height:1,rotation:0},style:{},content:{src:imageSource,alt:"Original PDF page "+pageNumber,fit:"contain"},visible:true,locked:true,zIndex:0};
    let textObjects=[];
    try{textObjects=editableTextObjects(await page.getTextContent({includeMarkedContent:false}),viewport,pageNumber);}catch{}
    if(!textObjects.length)scannedPages.push(pageNumber);
