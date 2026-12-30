@@ -82,7 +82,7 @@ async function importPdfFile(file){
   const result=await parsePdfForPresentation(file);
   if(!result.slides.length)throw new Error("No pages could be imported from this PDF.");
   state.doc.slides=result.slides;state.doc.name=(file.name||"Imported PDF").replace(/\.pdf$/i,"")||"Imported PDF";state.activeSlide=0;setSelection([]);commit();
-  const summary="Imported "+result.pageCount+" page(s), "+result.extractedTextObjects+" editable text object(s).";
+  const summary="Imported "+result.pageCount+" page(s), "+result.extractedTextObjects+" editable text object(s), and "+result.imagesImported+" image(s).";
   status.textContent=summary+(result.warnings.length?" Review import notes.":"");
   if(result.warnings.length)alert(summary+"\n\nImport notes:\n• "+result.warnings.join("\n• "));
  }catch(error){status.textContent=error.message||"PDF import failed.";}
