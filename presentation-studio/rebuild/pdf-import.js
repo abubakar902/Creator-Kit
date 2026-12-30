@@ -58,6 +58,27 @@ function textRuns(content){
  }
  return runs;
 }
+function base64(bytes){
+ const alphabet="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";let out="";
+ for(let i=0;i<bytes.length;i+=3){const a=bytes[i],b=bytes[i+1],d=bytes[i+2],n=(a<<16)|((b||0)<<8)|(d||0);out+=alphabet[(n>>18)&63]+alphabet[(n>>12)&63]+(i+1<bytes.length?alphabet[(n>>6)&63]:"=")+(i+2<bytes.length?alphabet[n&63]:"=");}
+ return out;
+}
+function imageResources(page,objects){
+ let resources=page.dict;const resourceRef=refsFrom(page.dict.match(/\/Resources\s*(\d+\s+\d+\s+R)/)?.[1]||"")[0];if(resourceRef)resources=objects.get(resourceRef)?.dict||resources;
+ const xObjectRef=refsFrom(resources.match(/\/XObject\s*(\d+\s+\d+\s+R)/)?.[1]||"")[0];if(xObjectRef)resources=objects.get(xObjectRef)?.dict||resources;
+ const section=resources.match(/\/XObject\s*<<([\s\S]*?)>>/)?.[1]||"";
+ return new Map([...section.matchAll(/\/([A-Za-z0-9_.+-]+)\s+(\d+)\s+\d+\s+R/g)].map(m=>[m[1],Number(m[2])]));
+}
+function imagePlacements(content,resources,objects,box,pageIndex,startZ){
+ const out=[];const re=/(-?[\d.]+)\s+(-?[\d.]+)\s+(-?[\d.]+)\s+(-?[\d.]+)\s+(-?[\d.]+)\s+(-?[\d.]+)\s+cm\s*\/([A-Za-z0-9_.+-]+)\s+Do/g;let m;
+ while((m=re.exec(content))){const id=resources.get(m[7]),obj=objects.get(id);if(!obj||!/\/Subtype\s*\/Image\b/.test(obj.dict))continue;
+  if(!/\/DCTDecode\b/.test(obj.dict)||!obj.stream)continue;
+  const bytes=Uint8Array.from(obj.stream,character=>character.charCodeAt(0)&255);const a=Number(m[1]),b=Number(m[2]),c=Number(m[3]),d=Number(m[4]),x=Number(m[5]),y=Number(m[6]);
+  const width=clamp(Math.abs(a||c)/box.width,.02,1),height=clamp(Math.abs(d||b)/box.height,.02,1),left=clamp((x-box.x)/box.width,0,1-width),top=clamp(1-(y-box.y)/box.height-height,0,1-height);
+  out.push({id:"pdf_"+(pageIndex+1)+"_image_"+(out.length+1),type:"image",name:"PDF image "+(out.length+1),geometry:{x:left,y:top,width,height,rotation:Math.atan2(b,a)*180/Math.PI},style:{},content:{src:"data:image/jpeg;base64,"+base64(bytes),alt:"Imported PDF image",fit:"contain"},visible:true,locked:false,zIndex:startZ+out.length});
+ }
+ return out;
+}
 async function streamText(object){
  if(!object?.stream)return "";let bytes=Uint8Array.from(object.stream,character=>character.charCodeAt(0)&255);
  if(/\/FlateDecode\b/.test(object.dict)){bytes=await inflateStream(bytes);}
@@ -73,15 +94,15 @@ export async function parsePdfForPresentation(file){
  const pages=pageRefs(objects);if(!pages.length)throw new Error("No readable pages were found in this PDF.");
  if(pages.length>150)throw new Error("This preview supports up to 150 PDF pages at a time.");
  const imageObjects=[...objects.values()].filter(o=>/\/Subtype\s*\/Image\b/.test(o.dict)).length;
- const imported=[];let extracted=0,unsupportedStreams=0;
+ const imported=[];let extracted=0,unsupportedStreams=0,imagesImported=0;
  for(let index=0;index<pages.length;index++){
   const page=objects.get(pages[index]);const box=pageBox(page.dict);let ids=refsFrom(page.dict.match(/\/Contents\s*(\[[\s\S]*?\]|\d+\s+\d+\s+R)/)?.[1]||"");
   const textItems=[];
-  for(const id of ids){const obj=objects.get(id);if(!obj?.stream)continue;try{const content=await streamText(obj);textItems.push(...textRuns(content));}catch{unsupportedStreams++;}}
+  for(const id of ids){const obj=objects.get(id);if(!obj?.stream)continue;try{const content=await streamText(obj);contentSources.push(content);textItems.push(...textRuns(content));}catch{unsupportedStreams++;}}
   const elements=textItems.map((item,i)=>{const size=clamp(item.fontSize,8,72);const x=clamp((item.x-box.x)/box.width,0,.94);const y=clamp(1-(item.y-box.y)/box.height-size/box.height,0,.94);const width=clamp(Math.max(.08,Math.min(.94-x,(item.text.length*size*.52)/box.width)),.08,.94-x);const height=clamp(Math.max(.035,size*1.55/box.height),.035,.2);return {id:"pdf_"+(index+1)+"_"+(i+1),type:"text",name:"PDF text "+(i+1),geometry:{x,y,width,height,rotation:0},style:{fontSize:size,fontWeight:400,color:"#251637",fontFamily:"Arial",lineHeight:1.15},content:{text:item.text},visible:true,locked:false,zIndex:i};});
   extracted+=elements.length;
   imported.push({name:"Page "+(index+1),background:{type:"solid",color:"#ffffff"},elements,speakerNotes:"Imported from PDF. Text is editable; unsupported vector/image content may not be represented.",metadata:{sourcePage:index+1,pageWidth:box.width,pageHeight:box.height}});
  }
- const warnings=[];if(!extracted)warnings.push("No editable text was detected. This PDF may contain scanned pages, outlined text, or unsupported compression.");if(imageObjects)warnings.push(imageObjects+" embedded image object(s) detected; image extraction is not supported by this lightweight importer, so those visuals were not imported.");if(unsupportedStreams)warnings.push(unsupportedStreams+" compressed content stream(s) could not be decoded in this browser.");if(imported.some(p=>!p.elements.length))warnings.push("One or more pages contain no extractable text and were imported as blank editable slides.");
- return {slides:imported,pageCount:pages.length,extractedTextObjects:extracted,imageObjects,warnings,sourceName:file.name||"Imported PDF"};
+ const warnings=[];if(!extracted)warnings.push("No editable text was detected. This PDF may contain scanned pages, outlined text, or unsupported compression.");if(imageObjects>imagesImported)warnings.push((imageObjects-imagesImported)+" embedded image object(s) could not be imported (only JPEG image streams with simple placement are currently supported).");if(unsupportedStreams)warnings.push(unsupportedStreams+" compressed content stream(s) could not be decoded in this browser.");if(imported.some(p=>!p.elements.length))warnings.push("One or more pages contain no extractable text and were imported as blank editable slides.");
+ return {slides:imported,pageCount:pages.length,extractedTextObjects:extracted,imagesImported,imageObjects,warnings,sourceName:file.name||"Imported PDF"};
 }
