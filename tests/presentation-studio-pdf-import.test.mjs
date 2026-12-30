@@ -1,3 +1,4 @@
+import {deflateSync} from "node:zlib";
 import test from "node:test";
 import assert from "node:assert/strict";
 import {parsePdfForPresentation} from "../presentation-studio/rebuild/pdf-import.js";
@@ -56,4 +57,18 @@ test("imports embedded JPEG image XObjects as local editable image elements",asy
  assert.equal(result.imagesImported,1);
  assert.match(image.content.src,/^data:image\/jpeg;base64,/);
  assert.ok(image.geometry.width>0&&image.geometry.height>0);
+});
+
+test("reads compressed PDF object streams used by modern PDF files",async()=>{
+ const definitions=["<< /Type /Catalog /Pages 2 0 R >>","<< /Type /Pages /Kids [3 0 R] /Count 1 >>","<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R >>"];
+ let offset=0;const offsets=definitions.map(value=>{const current=offset;offset+=value.length+1;return current;});
+ const header=[1,offsets[0],2,offsets[1],3,offsets[2]].join(" ")+" ";
+ const body=definitions.join(" ")+" ";const first=header.length;const compressed=deflateSync(Buffer.from(header+body,"latin1"));
+ const parts=["%PDF-1.5\n",
+  "4 0 obj << /Length 40 >> stream\nBT /F1 18 Tf 60 700 Td (Compressed page) Tj ET\nendstream endobj\n",
+  \`5 0 obj << /Type /ObjStm /N 3 /First \${first} /Filter /FlateDecode /Length \${compressed.length} >> stream\n\`,
+  compressed,"\nendstream endobj\n%%EOF"];
+ const result=await parsePdfForPresentation(new Blob(parts,{type:"application/pdf"}));
+ assert.equal(result.pageCount,1);
+ assert.equal(result.slides[0].elements[0].content.text,"Compressed page");
 });
