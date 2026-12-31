@@ -266,3 +266,24 @@ test("rebuilt Presentation Studio editor module parses as valid JavaScript",()=>
  const result=spawnSync(process.execPath,["--check",editorPath.pathname],{encoding:"utf8"});
  assert.equal(result.status,0,result.stderr||result.stdout||"Rebuilt Presentation Studio editor.js failed syntax validation.");
 });
+
+test("rebuilt Presentation Studio keeps object selection alive and opens the contextual inspector",()=>{
+ const app=readFileSync(new URL("../presentation-studio/rebuild/editor.js",import.meta.url),"utf8");
+ const html=readFileSync(new URL("../presentation-studio/rebuild/index.html",import.meta.url),"utf8");
+ const start=app.slice(app.indexOf("function startPointer"),app.indexOf("function movePointer"));
+ const canvas=app.slice(app.indexOf("function renderCanvas"),app.indexOf("function renderInspector"));
+ assert.match(app,/function syncCanvasSelection\(\)/);
+ assert.match(start,/renderInspector\(\)/);
+ assert.match(start,/syncCanvasSelection\(\)/);
+ assert.doesNotMatch(start,/render\(\)/);
+ assert.match(canvas,/node\.addEventListener\("pointerdown",startPointer\)/);
+ assert.doesNotMatch(canvas,/node\.addEventListener\("click"/);
+ assert.match(html,/aria-label="Back to slide properties"/);
+});
+test("chart and table selected-object inspectors expose typography controls",()=>{
+ const app=readFileSync(new URL("../presentation-studio/rebuild/editor.js",import.meta.url),"utf8");
+ const renderer=readFileSync(new URL("../presentation-studio/rebuild/renderers.js",import.meta.url),"utf8");
+ for(const id of ["chartFontFamily","chartTitleFontSize","chartTitleColor","chartLabelFontSize","chartLabelColor","chartValueFontSize","chartValueColor","tableFontFamily","tableFontSize","tableHeaderFontSize","tableTextAlign","tableCellPadding"])assert.ok(app.includes('id="'+id+'"'),"Missing inspector control "+id);
+ for(const field of ["titleFontSize","titleColor","labelFontSize","labelColor","valueFontSize","valueColor","headerFontSize","cellPadding"])assert.ok(renderer.includes("style."+field),"Renderer does not apply "+field);
+ assert.match(renderer,/Object\.assign\(table\.style,\{fontFamily:style\.fontFamily/);
+});
