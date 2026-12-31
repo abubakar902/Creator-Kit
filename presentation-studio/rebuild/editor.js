@@ -211,6 +211,6 @@ async function initializeAccountProjects(){
  if(projects.length){state.doc=await loadAccountProject(projectDb,projects[0].id,accountUid);state.activeSlide=0;setSelection([]);state.history=new DocumentHistory(state.doc,{onChange:doc=>{state.doc=doc;render();}});}
  else{state.doc.ownerUid=accountUid;await saveAccountProject(projectDb,state.doc,accountUid);}
  $("projectStatus").textContent=opened.migration.owned?("Migrated "+opened.migration.results.filter(x=>x.status==="migrated").length+" saved presentation(s)"):"Account projects ready";
- await refreshProjectList();render();
+ await refreshProjectList();render();$("accessGate").hidden=true;$("studioApp").hidden=false;
 }
-void initializeAccountProjects().catch(error=>{$("projectStatus").textContent=error.message||"Could not open account projects.";});
+void initializeAccountProjects().catch(error=>{$("accessGateMessage").textContent=error.message||"Could not open account projects.";});
