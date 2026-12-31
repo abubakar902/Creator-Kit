@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {listAccountProjects,saveAccountProject,loadAccountProject,deleteAccountProject} from "../presentation-studio/rebuild/project-store.js";
+import {listAccountProjects,saveAccountProject,loadAccountProject,deleteAccountProject,openExistingLegacyDatabase} from "../presentation-studio/rebuild/project-store.js";
 
 function memoryDb(seed=[]){
  const records=new Map(seed.map(item=>[item.id,structuredClone(item)]));
@@ -31,4 +31,20 @@ test("delete is restricted to the owning account",async()=>{
  await assert.rejects(deleteAccountProject(db,"p1","user-b"),/not found/);
  await deleteAccountProject(db,"p1","user-a");
  assert.equal(db.records.has("p1"),false);
+});
+
+test("legacy database detection does not create a database when enumeration is unavailable",async()=>{
+ const original=globalThis.indexedDB;
+ let aborted=false;
+ globalThis.indexedDB={open(){const request={error:null,transaction:{abort(){aborted=true;request.error={name:"AbortError"};queueMicrotask(()=>request.onerror?.());}}};queueMicrotask(()=>request.onupgradeneeded?.());return request;}};
+ try{
+  assert.equal(await openExistingLegacyDatabase(),null);
+  assert.equal(aborted,true);
+ }finally{globalThis.indexedDB=original;}
+});
+test("legacy database detection skips absent databases when enumeration is supported",async()=>{
+ const original=globalThis.indexedDB;
+ globalThis.indexedDB={databases:async()=>[],open(){throw new Error("Should not open an absent database");}};
+ try{assert.equal(await openExistingLegacyDatabase(),null);}
+ finally{globalThis.indexedDB=original;}
 });
