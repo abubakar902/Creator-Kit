@@ -238,3 +238,31 @@ test("production Presentation Studio opens the established creator screen and ke
  const rebuild=readFileSync(new URL("../presentation-studio/rebuild/index.html",import.meta.url),"utf8");
  assert.match(rebuild,/id="studioApp" hidden/);
 });
+
+test("rebuilt Presentation Studio opens a Google Slides-inspired welcome screen without auto-opening saved work",()=>{
+ const html=readFileSync(new URL("../presentation-studio/rebuild/index.html",import.meta.url),"utf8");
+ const app=readFileSync(new URL("../presentation-studio/rebuild/editor.js",import.meta.url),"utf8");
+ const styles=readFileSync(new URL("../presentation-studio/rebuild/editor.css",import.meta.url),"utf8");
+ for(const id of ["welcomeScreen","welcomeNew","welcomePrompt","welcomeGenerate","welcomeImportPptx","welcomeImportPdf","startProjectList","editorShell"])assert.match(html,new RegExp('id="'+id+'"'));
+ assert.match(app,/function showWelcome\(\)/);assert.match(app,/function createBlankPresentation\(\)/);assert.match(app,/async function createAIPresentation\(\)/);assert.match(app,/async function refreshProjectList\(\)/);
+ assert.doesNotMatch(app,/if\(projects\.length\)\{state\.doc=await loadAccountProject/);assert.match(app,/showWelcome\(\)/);
+ assert.match(styles,/\.workspace\{display:grid;grid-template-columns:218px minmax\(0,1fr\) 296px/);assert.match(styles,/\.canvas-stage\{min-height:0;flex:1/);assert.match(styles,/\.inspector\{min-height:0;overflow-y:auto/);
+});
+
+test("Presentation Studio exposes the full supported shape menu and resizes from every handle",()=>{
+ const html=readFileSync(new URL("../presentation-studio/rebuild/index.html",import.meta.url),"utf8");
+ const app=readFileSync(new URL("../presentation-studio/rebuild/editor.js",import.meta.url),"utf8");
+ const shapes=readFileSync(new URL("../presentation-studio/elements/shapes.js",import.meta.url),"utf8");
+ assert.match(html,/id="shapeMenu"/);
+ for(const shape of ["rectangle","rounded-rectangle","ellipse","triangle","diamond","chevron","callout","line","arrow"])assert.ok(html.includes('data-shape-type="'+shape+'"'));
+ assert.match(app,/function addElement\(type,shapeType="rounded-rectangle"\)/);
+ assert.match(app,/Boolean\(e\.target\.dataset\.resize\)&&targets\.length===1/);
+ assert.match(app,/addElement\("shape",button\.dataset\.shapeType\)/);
+ assert.match(shapes,/SHAPE_TYPES=Object\.freeze/);
+});
+
+test("rebuilt Presentation Studio editor module parses as valid JavaScript",()=>{
+ const editorPath=new URL("../presentation-studio/rebuild/editor.js",import.meta.url);
+ const result=spawnSync(process.execPath,["--check",editorPath.pathname],{encoding:"utf8"});
+ assert.equal(result.status,0,result.stderr||result.stdout||"Rebuilt Presentation Studio editor.js failed syntax validation.");
+});
