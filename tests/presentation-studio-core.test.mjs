@@ -285,5 +285,5 @@ test("chart and table selected-object inspectors expose typography controls",()=
  const renderer=readFileSync(new URL("../presentation-studio/rebuild/renderers.js",import.meta.url),"utf8");
  for(const id of ["chartFontFamily","chartTitleFontSize","chartTitleColor","chartLabelFontSize","chartLabelColor","chartValueFontSize","chartValueColor","tableFontFamily","tableFontSize","tableHeaderFontSize","tableTextAlign","tableCellPadding"])assert.ok(app.includes('id="'+id+'"'),"Missing inspector control "+id);
  for(const field of ["titleFontSize","titleColor","labelFontSize","labelColor","valueFontSize","valueColor","headerFontSize","cellPadding"])assert.ok(renderer.includes("style."+field),"Renderer does not apply "+field);
- assert.match(renderer,/table\.style\.fontFamily/);
+ assert.match(renderer,/Object\.assign\(table\.style,\{fontFamily:style\.fontFamily/);
 });
