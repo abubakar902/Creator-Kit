@@ -1,22 +1,41 @@
 import {migrateOwnedProjects,openRebuildProjectDatabase,LEGACY_PRESENTATION_DB} from "./project-migration.js";
 
+export function openExistingLegacyDatabase(){
+  return new Promise((resolve,reject)=>{
+    const canEnumerate=typeof indexedDB.databases==="function";
+    const openKnown=async()=>{
+      if(canEnumerate){
+        const known=await indexedDB.databases();
+        if(!known.some(item=>item.name===LEGACY_PRESENTATION_DB))return null;
+      }
+      return new Promise((done,fail)=>{
+        const request=indexedDB.open(LEGACY_PRESENTATION_DB);
+        request.onupgradeneeded=()=>{
+          // If databases() is unavailable, opening a missing DB would create it.
+          // Abort that upgrade so a fresh empty legacy database is never left behind.
+          if(!canEnumerate){try{request.transaction.abort();}catch(error){fail(error);}}
+        };
+        request.onsuccess=()=>done(request.result);
+        request.onerror=()=>{
+          if(!canEnumerate&&request.error?.name==="AbortError")done(null);
+          else fail(request.error||new Error("Could not open existing presentation projects."));
+        };
+        request.onblocked=()=>fail(new Error("Close the old Presentation Studio tab before migrating projects."));
+      });
+    };
+    openKnown().then(resolve,reject);
+  });
+}
+
 export async function openAccountProjectStore(ownerUid,premiumAccess){
   if(!ownerUid||premiumAccess!==true)throw new Error("Verified Premium Projects access is required.");
   const db=await openRebuildProjectDatabase();
   let migration={scanned:0,owned:0,results:[]};
-  if(typeof indexedDB.databases==="function"){
-    const known=await indexedDB.databases();
-    if(known.some(item=>item.name===LEGACY_PRESENTATION_DB)){
-      const source=await new Promise((resolve,reject)=>{
-        const request=indexedDB.open(LEGACY_PRESENTATION_DB);
-        request.onsuccess=()=>resolve(request.result);
-        request.onerror=()=>reject(request.error||new Error("Could not open existing presentation projects."));
-        request.onblocked=()=>reject(new Error("Close the old Presentation Studio tab before migrating projects."));
-      });
-      try{
-        if(source.objectStoreNames.contains("projects"))migration=await migrateOwnedProjects({sourceDb:source,targetDb:db,ownerUid,premiumAccess});
-      }finally{source.close();}
-    }
+  const source=await openExistingLegacyDatabase();
+  if(source){
+    try{
+      if(source.objectStoreNames.contains("projects"))migration=await migrateOwnedProjects({sourceDb:source,targetDb:db,ownerUid,premiumAccess});
+    }finally{source.close();}
   }
   return {db,migration};
 }
