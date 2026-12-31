@@ -238,3 +238,13 @@ test("production Presentation Studio opens the established creator screen and ke
  const rebuild=readFileSync(new URL("../presentation-studio/rebuild/index.html",import.meta.url),"utf8");
  assert.match(rebuild,/id="studioApp" hidden/);
 });
+
+test("rebuilt Presentation Studio opens a Google Slides-inspired welcome screen without auto-opening saved work",()=>{
+ const html=readFileSync(new URL("../presentation-studio/rebuild/index.html",import.meta.url),"utf8");
+ const app=readFileSync(new URL("../presentation-studio/rebuild/editor.js",import.meta.url),"utf8");
+ const styles=readFileSync(new URL("../presentation-studio/rebuild/editor.css",import.meta.url),"utf8");
+ for(const id of ["welcomeScreen","welcomeNew","welcomePrompt","welcomeGenerate","welcomeImportPptx","welcomeImportPdf","startProjectList","editorShell"])assert.match(html,new RegExp('id="'+id+'"'));
+ assert.match(app,/function showWelcome\(\)/);assert.match(app,/function createBlankPresentation\(\)/);assert.match(app,/async function createAIPresentation\(\)/);assert.match(app,/async function refreshProjectList\(\)/);
+ assert.doesNotMatch(app,/if\(projects\.length\)\{state\.doc=await loadAccountProject/);assert.match(app,/showWelcome\(\)/);
+ assert.match(styles,/\.workspace\{display:grid;grid-template-columns:218px minmax\(0,1fr\) 296px/);assert.match(styles,/\.canvas-stage\{min-height:0;flex:1/);assert.match(styles,/\.inspector\{min-height:0;overflow-y:auto/);
+});
