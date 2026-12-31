@@ -6,7 +6,7 @@ function memoryDb(seed=[]){
  const records=new Map(seed.map(item=>[item.id,structuredClone(item)]));
  return {records,transaction(_storeName,mode){
   const tx={mode,objectStore(){return {
-   getAll(){const request={result:[...records.values()].map(structuredClone)};queueMicrotask(()=>request.onsuccess?.());return request;},
+   getAll(){const request={result:[...records.values()].map(item=>structuredClone(item))};queueMicrotask(()=>request.onsuccess?.());return request;},
    get(id){const request={result:records.has(id)?structuredClone(records.get(id)):undefined};queueMicrotask(()=>request.onsuccess?.());return request;},
    put(value){records.set(value.id,structuredClone(value));return {result:value.id};},
    delete(id){records.delete(id);return {result:undefined};}
@@ -24,7 +24,7 @@ test("saving requires matching ownership and updates stored project",async()=>{
  const db=memoryDb(),project={id:"p1",ownerUid:"user-a",name:"Deck",slides:[]};
  await saveAccountProject(db,project,"user-a");
  assert.equal((await loadAccountProject(db,"p1","user-a")).name,"Deck");
- await assert.rejects(saveAccountProject(db,{...project,ownerUid:"user-b"},"user-a"),/does not belong/);
+ assert.throws(()=>saveAccountProject(db,{...project,ownerUid:"user-b"},"user-a"),/does not belong/);
 });
 test("delete is restricted to the owning account",async()=>{
  const db=memoryDb([{id:"p1",ownerUid:"user-a",name:"Deck"}]);
