@@ -260,3 +260,9 @@ test("Presentation Studio exposes the full supported shape menu and resizes from
  assert.match(app,/addElement\("shape",button\.dataset\.shapeType\)/);
  assert.match(shapes,/SHAPE_TYPES=Object\.freeze/);
 });
+
+test("rebuilt Presentation Studio editor module parses as valid JavaScript",()=>{
+ const editorPath=new URL("../presentation-studio/rebuild/editor.js",import.meta.url);
+ const result=spawnSync(process.execPath,["--check",editorPath.pathname],{encoding:"utf8"});
+ assert.equal(result.status,0,result.stderr||result.stdout||"Rebuilt Presentation Studio editor.js failed syntax validation.");
+});
