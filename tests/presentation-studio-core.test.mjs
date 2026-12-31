@@ -225,11 +225,16 @@ test("fills the complete bar chart element with an opaque plot surface",()=>{
 });
 
 
-test("production Presentation Studio entry redirects to the verified rebuild without deleting the legacy editor",()=>{
+test("production Presentation Studio opens the established creator screen and keeps the rebuild isolated",()=>{
  const html=readFileSync(new URL("../presentation-studio/index.html",import.meta.url),"utf8");
  const legacy=readFileSync(new URL("../presentation-studio/legacy-editor.html",import.meta.url),"utf8");
- assert.match(html,/window\.location\.replace\("\.\/rebuild\/"\)/);
- assert.match(html,/http-equiv="refresh" content="0; url=\.\/rebuild\//);
- assert.match(legacy,/src="\.\/app\.js/);
+ assert.match(html,/id="stateScreen"/);
+ assert.match(html,/id="workspace" hidden/);
+ assert.match(html,/id="generateOutline"/);
+ assert.match(html,/id="sourceFile"/);
+ assert.match(html,/id="savedList"/);
+ assert.match(html,/src="\.\/app\.js/);
  assert.match(legacy,/id="verificationTitle"/);
+ const rebuild=readFileSync(new URL("../presentation-studio/rebuild/index.html",import.meta.url),"utf8");
+ assert.match(rebuild,/id="studioApp" hidden/);
 });
