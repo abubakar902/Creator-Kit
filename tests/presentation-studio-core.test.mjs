@@ -18,7 +18,7 @@ test("falls back to numeric slide order when PPTX relationships are missing",()=
 test("keeps the previous PDF print renderer and exports PNG from the rendered slide preview",()=>{
  const app=readFileSync(new URL("../presentation-studio/app.js",import.meta.url),"utf8");
  const styles=readFileSync(new URL("../presentation-studio/styles.css",import.meta.url),"utf8");
-  const html=readFileSync(new URL("../presentation-studio/index.html",import.meta.url),"utf8");
+  const html=readFileSync(new URL("../presentation-studio/legacy-editor.html",import.meta.url),"utf8");
   assert.equal((html.match(/<script type="module"/g)||[]).length,1,"Presentation Studio must load app.js exactly once.");
  assert.match(app,/const esc=v=>String\(v\?\?""\)/);
  assert.match(app,/async function exportCurrentSlidePng\(\)/);
@@ -79,7 +79,7 @@ test("renders visual slide thumbnails with slide styling and element indicators"
 
 test("provides coordinated presentation themes and applies them across every slide",()=>{
  const app=readFileSync(new URL("../presentation-studio/app.js",import.meta.url),"utf8");
- const html=readFileSync(new URL("../presentation-studio/index.html",import.meta.url),"utf8");
+ const html=readFileSync(new URL("../presentation-studio/legacy-editor.html",import.meta.url),"utf8");
  const styles=readFileSync(new URL("../presentation-studio/styles.css",import.meta.url),"utf8");
  for(const name of ["midnight","ocean","forest","sunset"]){
   assert.match(app,new RegExp(name+":\\{background:"));
@@ -97,7 +97,7 @@ test("provides coordinated presentation themes and applies them across every sli
 
 test("provides per-slide body typography controls across preview and exports",()=>{
  const app=readFileSync(new URL("../presentation-studio/app.js",import.meta.url),"utf8");
- const html=readFileSync(new URL("../presentation-studio/index.html",import.meta.url),"utf8");
+ const html=readFileSync(new URL("../presentation-studio/legacy-editor.html",import.meta.url),"utf8");
  assert.match(html,/id="slideBodyFontSize"/);assert.match(html,/id="slideBodyLineHeight"/);
  assert.match(app,/style\.bodyFontSize/);assert.match(app,/style\.bodyLineHeight/);
  assert.match(app,/fitSlideText\(body,bodySize/);assert.match(app,/body\.style\.lineHeight=lineHeight/);
@@ -110,7 +110,7 @@ test("provides per-slide body typography controls across preview and exports",()
 
 test("offers ready-made slide layouts and applies the selected layout to preview and exports",()=>{
  const app=readFileSync(new URL("../presentation-studio/app.js",import.meta.url),"utf8");
- const html=readFileSync(new URL("../presentation-studio/index.html",import.meta.url),"utf8");
+ const html=readFileSync(new URL("../presentation-studio/legacy-editor.html",import.meta.url),"utf8");
  const styles=readFileSync(new URL("../presentation-studio/styles.css",import.meta.url),"utf8");
  for(const layout of ["standard","title-focus","split","centered","quote","section"]){
   assert.match(app,new RegExp(layout.replace("-","\\-")));
@@ -149,7 +149,7 @@ test("PPTX export preserves object geometry, text formatting, table dimensions a
 });
 
 test("Presentation Studio uses a rebuilt, accessible three-stage Premium access screen",()=>{
- const html=readFileSync(new URL("../presentation-studio/index.html",import.meta.url),"utf8");
+ const html=readFileSync(new URL("../presentation-studio/legacy-editor.html",import.meta.url),"utf8");
  const app=readFileSync(new URL("../presentation-studio/app.js",import.meta.url),"utf8");
  const styles=readFileSync(new URL("../presentation-studio/styles.css",import.meta.url),"utf8");
  for(const id of ["verificationTitle","verificationMessage","verificationError","retryVerification"])assert.match(html,new RegExp('id="'+id+'"'));
@@ -172,7 +172,7 @@ test("Presentation Studio loads authentication dynamically and validates app mod
 
 test("provides editor keyboard shortcuts for save, history, slide duplication, ordering and presenting",()=>{
  const app=readFileSync(new URL("../presentation-studio/app.js",import.meta.url),"utf8");
- const html=readFileSync(new URL("../presentation-studio/index.html",import.meta.url),"utf8");
+ const html=readFileSync(new URL("../presentation-studio/legacy-editor.html",import.meta.url),"utf8");
  const styles=readFileSync(new URL("../presentation-studio/styles.css",import.meta.url),"utf8");
  for(const pattern of [/key==="s"/,/key==="z"/,/key==="y"/,/key==="d"/,/event\.key==="Enter"/,/event\.key==="ArrowUp"/,/event\.key==="ArrowDown"/,/\$\("saveProject"\)\.click\(\)/,/\$\("duplicateSlide"\)\.click\(\)/,/startPresenter\(\)/])assert.match(app,pattern);
  assert.ok(app.includes("restore(history[--historyAt])"));assert.ok(app.includes("restore(history[++historyAt])"));
@@ -183,7 +183,7 @@ test("provides editor keyboard shortcuts for save, history, slide duplication, o
 });
 
 test("Presentation Studio inspector follows content, layers, editing options, then themes",()=>{
- const html=readFileSync(new URL("../presentation-studio/index.html",import.meta.url),"utf8");
+ const html=readFileSync(new URL("../presentation-studio/legacy-editor.html",import.meta.url),"utf8");
  const inspector=html.slice(html.indexOf('<aside class="inspector">'),html.indexOf('</aside></div></section>',html.indexOf('<aside class="inspector">')));
  const positions=["class=\"slide-content-panel\"","id=\"layersPanel\"","class=\"inspector-options\"","class=\"visual-controls\"","class=\"theme-gallery\""].map(token=>inspector.indexOf(token));
  assert.ok(positions.every(position=>position>=0));
@@ -197,7 +197,7 @@ test("Presentation Studio inspector follows content, layers, editing options, th
 
 test("keeps selected element properties at the top of a persistent inspector",()=>{
  const app=readFileSync(new URL("../presentation-studio/app.js",import.meta.url),"utf8");
- const html=readFileSync(new URL("../presentation-studio/index.html",import.meta.url),"utf8");
+ const html=readFileSync(new URL("../presentation-studio/legacy-editor.html",import.meta.url),"utf8");
  const styles=readFileSync(new URL("../presentation-studio/styles.css",import.meta.url),"utf8");
  assert.ok(app.includes('inspector.classList.toggle("has-selected-element",!!item)'));
  assert.ok(app.includes("slideProps.hidden=false"));
@@ -222,4 +222,14 @@ test("fills the complete bar chart element with an opaque plot surface",()=>{
  assert.match(styles,/\.studio-element\.studio-element-chart\{background:#211832!important;opacity:1!important/);
  assert.match(styles,/\.studio-element\.studio-element-chart \.canvas-bars\{display:flex;width:100%;height:100%;min-width:0;min-height:0;box-sizing:border-box/);
  assert.match(styles,/\.studio-element\.studio-element-chart \.canvas-bar-group\{opacity:1!important\}/);
+});
+
+
+test("production Presentation Studio entry redirects to the verified rebuild without deleting the legacy editor",()=>{
+ const html=readFileSync(new URL("../presentation-studio/index.html",import.meta.url),"utf8");
+ const legacy=readFileSync(new URL("../presentation-studio/legacy-editor.html",import.meta.url),"utf8");
+ assert.match(html,/window\.location\.replace\("\.\/rebuild\/"\)/);
+ assert.match(html,/http-equiv="refresh" content="0; url=\.\/rebuild\//);
+ assert.match(legacy,/src="\.\/app\.js/);
+ assert.match(legacy,/id="verificationTitle"/);
 });
